@@ -1,4 +1,12 @@
-import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -9,12 +17,7 @@ import { FileExplorer, WorkspaceExplorer, treeOf } from "./workspace-explorer";
 import type { WorkspaceFile, WorkspaceFiles } from "@/lib/sandbox-workspaces-api";
 
 vi.mock("./workspace-graph", () => ({
-  WorkspaceGraph: ({ source, onClose }: { source: { id: string }; onClose: () => void }) => (
-    <>
-      <p>Graph for {source.id}</p>
-      <button onClick={onClose}>Back to files</button>
-    </>
-  ),
+  WorkspaceGraph: ({ source }: { source: { id: string } }) => <p>Graph for {source.id}</p>,
 }));
 
 const state = vi.hoisted(() => ({
@@ -131,18 +134,16 @@ beforeEach(() => {
  * to answer.
  */
 describe("the workspace explorer", () => {
-  it("opens the live graph for this source and returns to the file tree", async () => {
+  it("switches between the file tree and the graph of the same files", async () => {
     render(<WorkspaceExplorer workspaceId="wiki" />);
-    await userEvent.click(screen.getByRole("button", { name: "Graph view" }));
+    const views = within(screen.getByRole("group", { name: "Show files as" }));
+    expect(views.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(views.getByRole("button", { name: "Graph" }));
     expect(await screen.findByText("Graph for wiki")).toBeVisible();
     expect(
       screen.queryByRole("textbox", { name: "Search workspace files" }),
     ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Back to files" }));
-    expect(screen.queryByText("Graph for wiki")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Graph view" }));
-    expect(await screen.findByText("Graph for wiki")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "File view" }));
+    await userEvent.click(views.getByRole("button", { name: "List" }));
     expect(screen.queryByText("Graph for wiki")).not.toBeInTheDocument();
     expect(screen.getByText("report.md")).toBeVisible();
   });

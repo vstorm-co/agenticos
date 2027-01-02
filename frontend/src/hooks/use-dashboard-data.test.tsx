@@ -28,17 +28,25 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const PERIOD = { from: "2026-07-06", to: "2026-08-04" };
+const CHOSEN = { ...PERIOD, preset: "custom" as const };
 
 describe("useRecentFailures", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("asks for exactly the statuses that mean trouble", async () => {
+  it("asks for exactly the statuses that mean trouble, over the whole period", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "r1" }], total: 1 });
-    const { result } = renderHook(() => useRecentFailures(), { wrapper });
+    const { result } = renderHook(() => useRecentFailures(CHOSEN), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/runs", {
-      params: { status: "failed,budget_exceeded,loop_stopped", partial: "true", limit: "5" },
+      params: {
+        started_from: "2026-07-06T00:00:00.000Z",
+        started_to: "2026-08-04T23:59:59.999Z",
+        status: "failed,budget_exceeded,loop_stopped",
+        partial: "true",
+        include_background: "false",
+        limit: "5",
+      },
     });
     expect(result.current.failures).toHaveLength(1);
     expect(result.current.total).toBe(1);
@@ -46,7 +54,7 @@ describe("useRecentFailures", () => {
 
   it("also asks for the completed runs whose answer was only partial", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
-    renderHook(() => useRecentFailures(), { wrapper });
+    renderHook(() => useRecentFailures(CHOSEN), { wrapper });
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
     expect(vi.mocked(apiClient.get).mock.calls[0]?.[1]).toMatchObject({
@@ -54,8 +62,24 @@ describe("useRecentFailures", () => {
     });
   });
 
+  it("says the last period's list is old while the next one loads", async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ items: [{ id: "r1" }], total: 1 });
+    const { result, rerender } = renderHook(({ period }) => useRecentFailures(period), {
+      wrapper,
+      initialProps: { period: CHOSEN },
+    });
+    await waitFor(() => expect(result.current.failures).toHaveLength(1));
+    expect(result.current.isStale).toBe(false);
+
+    vi.mocked(apiClient.get).mockReturnValueOnce(new Promise(() => {}));
+    rerender({ period: { ...CHOSEN, from: "2026-08-01" } });
+
+    expect(result.current.isStale).toBe(true);
+    expect(result.current.failures).toHaveLength(1);
+  });
+
   it("fetches nothing when the gate said no", () => {
-    renderHook(() => useRecentFailures(5, { enabled: false }), { wrapper });
+    renderHook(() => useRecentFailures(CHOSEN, 5, { enabled: false }), { wrapper });
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
@@ -175,13 +199,14 @@ describe("the deployment strip's hooks", () => {
     // key: without it a second period is answered from the first one's cache
     // and the chart never moves.
     vi.mocked(apiClient.get).mockResolvedValue({ total_ratings: 1 });
-    const { rerender } = renderHook(({ period }) => useAdminRatingsSummary(period), {
+    const { result, rerender } = renderHook(({ period }) => useAdminRatingsSummary(period), {
       wrapper,
       initialProps: { period: PERIOD },
     });
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(1));
 
     rerender({ period: { from: "2026-06-01", to: "2026-06-30" } });
+    expect(result.current.isStale).toBe(true);
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
     expect(apiClient.get).toHaveBeenLastCalledWith("/admin/ratings/summary", {

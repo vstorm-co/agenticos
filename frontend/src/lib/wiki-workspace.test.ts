@@ -47,7 +47,7 @@ describe("wiki workspace reads", () => {
     vi.mocked(readFileText).mockResolvedValue({ content: "[[c]]", truncated: false });
     const updated = await readWikiWorkspace(source, signal());
     expect(updated.pages.map((page) => page.path)).toEqual(["a.md", "c.md"]);
-    expect(updated.edges).toEqual([{ source: "a.md", target: "c.md" }]);
+    expect(updated.edges).toEqual([{ source: "a.md", target: "c.md", quote: "" }]);
   });
 
   it("uses each source's own authorization path and never uploads local files", async () => {

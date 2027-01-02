@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { z } from "zod";
 
-import { EntityAvatar } from "@/components/ui";
-import { useAppDiscussion } from "./app-review";
+import { useAppDiscussion } from "./app-discussion";
 import { CommentAction, type QuotePosition } from "./comment-action";
+import { CommentPin } from "./comment-thread";
 
 const coordinate = z.number().min(-100000).max(100000);
 const box = z.tuple([
@@ -51,7 +50,8 @@ export type FrameDiscussion = {
   active: string | null;
   select: (quote: string) => void;
   compose: (quote: string) => void;
-  show: (thread: string) => void;
+  /** A comment opened from its pin, beside it. */
+  thread: (threadId: string, at: { x: number; y: number }, close: () => void) => ReactNode;
 };
 
 export function FrameComments({
@@ -63,13 +63,13 @@ export function FrameComments({
   id: string;
   review: FrameDiscussion;
 }) {
-  const t = useTranslations("appWorkspace");
   const { discussion } = useAppDiscussion(id, review.version, !review.open);
   const threads =
     discussion && discussion.access !== "hidden"
       ? discussion.comments.filter((c) => !c.parent_id && !c.resolved && c.quote)
       : [];
   const enabled = threads.length > 0;
+  const [shown, setShown] = useState<string | null>(null);
   const [page, setPage] = useState<(Layout & { width: number }) | null>(null);
   const [selection, setSelection] = useState<{ quote: string; at: QuotePosition } | null>(null);
   const { canPost, select } = review;
@@ -121,7 +121,6 @@ export function FrameComments({
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {threads.map((thread) => {
             const lines = locate(page, thread.quote);
-            const name = thread.author || t("anonymous");
             const first = lines[0];
             if (!first) return null;
             // Keep the avatar out of the text even for a quote midway through a line.
@@ -135,41 +134,30 @@ export function FrameComments({
             }
             const before = left >= 40;
             const narrow = !before && right + 40 > page.width;
+            const pin = before ? left - 40 : narrow ? 0 : right + 6;
             return (
               <div key={thread.id}>
                 {lines.map((rect, i) => (
                   <span
                     key={i}
                     style={rect}
-                    className="absolute rounded-sm bg-amber-400/25 data-[active=true]:bg-amber-400/45"
-                    data-active={review.active === thread.id}
+                    className="bg-foreground/10 data-[active=true]:bg-foreground/20 absolute rounded-sm"
+                    data-active={shown === thread.id || review.active === thread.id}
                   />
                 ))}
-                <button
-                  type="button"
-                  className="pointer-events-auto absolute grid size-8 place-items-center rounded-full shadow-sm ring-2 ring-amber-400/60 transition-transform hover:scale-105 data-[narrow=true]:w-3 data-[narrow=true]:shadow-none data-[narrow=true]:ring-0"
-                  data-narrow={narrow}
-                  style={{
-                    top: first.top + first.height / 2 - 16,
-                    left: before ? left - 40 : narrow ? 0 : right + 6,
-                  }}
-                  aria-label={[t("comments"), name, thread.quote].join(" · ")}
-                  onClick={() => review.show(thread.id)}
-                >
-                  {narrow ? (
-                    <span className="h-5 w-1.5 rounded-full bg-amber-400" />
-                  ) : (
-                    <EntityAvatar
-                      size="sm"
-                      seed={thread.author_id ?? thread.id}
-                      name={name}
-                      imageSrc={
-                        thread.author_id ? "/api/users/avatar/" + thread.author_id : undefined
-                      }
-                      ariaHidden
-                    />
+                <CommentPin
+                  comment={thread}
+                  open={shown === thread.id}
+                  narrow={narrow}
+                  style={{ top: first.top + first.height / 2 - 16, left: pin }}
+                  onClick={() => setShown(shown === thread.id ? null : thread.id)}
+                />
+                {shown === thread.id &&
+                  review.thread(
+                    thread.id,
+                    { x: pin + (narrow ? 16 : 40), y: first.top + first.height / 2 - 16 },
+                    () => setShown(null),
                   )}
-                </button>
               </div>
             );
           })}

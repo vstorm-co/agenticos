@@ -381,7 +381,7 @@ export function DocumentsTable({
             {doc.status === "done" &&
             doc.ingestion_warnings?.image_description?.failed &&
             doc.error_message ? (
-              <span className="text-destructive">{doc.error_message}</span>
+              <span>{doc.error_message}</span>
             ) : null}
           </div>
           {mayEdit &&
@@ -502,7 +502,7 @@ export function DocumentsTable({
                   </DropdownMenuItem>
                 )}
                 {mayEdit && (
-                  <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
+                  <DropdownMenuItem onSelect={() => onRemove(doc)}>
                     <Trash2 aria-hidden />
                     {t("removeDocument")}
                   </DropdownMenuItem>

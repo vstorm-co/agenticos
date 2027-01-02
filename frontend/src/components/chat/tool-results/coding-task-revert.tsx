@@ -48,7 +48,7 @@ export function RevertTask({
         </p>
       )}
       {changes.revert_status === "failed" && (
-        <div role="alert" className="text-destructive text-sm">
+        <div role="alert" className="text-destructive-ink text-sm">
           <p>
             {changes.revert_conflicting_files.length > 0 ? t("revertConflict") : t("revertFailed")}
           </p>
@@ -78,7 +78,7 @@ export function RevertTask({
         onConfirm={() => revert.mutate(changes.id, { onSuccess: () => setOpen(false) })}
       >
         {revert.error && (
-          <div role="alert" className="text-destructive text-sm">
+          <div role="alert" className="text-destructive-ink text-sm">
             <p>
               {files.length > 0
                 ? t("revertConflict")

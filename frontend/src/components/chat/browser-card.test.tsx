@@ -95,7 +95,7 @@ function BrowserSelection({ browses }: { browses: Browse[] }) {
       <button onClick={() => workspace.openPanel("files")}>Show files</button>
       <output aria-label="Selected browser">{selected}</output>
       <output aria-label="Active workspace">{workspace.activePanel}</output>
-      <ChatOverview messages={[]} />
+      <ChatOverview />
       <BrowserPanelAutoOpen browses={browses} />
     </>
   );

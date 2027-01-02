@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "13f8b8a5bcf9"
+source_sha: "267ac0239496"
 ---
 
 # Projekte { #projects }
@@ -405,23 +405,24 @@ Workflow nutzte. Wer das Projekt ansehen darf, liest den Tab.
 
 ## Graphansicht { #graph-view }
 
-Wähle im Dateiexplorer **Graphansicht** (Graph view), um verknüpfte Markdown-Notizen zu erkunden.
-Die Ansicht funktioniert für gemeinsame Projektdateien, Sandbox-Workspaces und
-einen freigegebenen Desktop-Ordner. Jeder Ort hat seinen eigenen Graphen;
-lokale Notizen werden nicht hochgeladen.
+Wechsle im Dateiexplorer von **Liste** (List) zu **Graph** (Graph), um zu sehen, wie die
+Dateien zusammenhängen. Die Ansicht funktioniert für gemeinsame Projektdateien,
+Sandbox-Workspaces und einen freigegebenen Desktop-Ordner. Jeder Ort hat seinen eigenen
+Graphen; lokale Notizen werden nicht hochgeladen.
 
-Der Graph öffnet sich im Vollbild mit farbigen Punkten, dünnen Verbindungen und
-Beschriftungen beim Vergrößern oder Auswählen einer Notiz. Richtungspfeile und
-ständige Beschriftungen sind optional. Suche, Dateien, Details und Zoom befinden
-sich in schwebenden Panels. Gruppen färben Notizen standardmäßig nach Ordner,
-wahlweise nach dem ersten Tag. Gruppen lassen sich ausblenden, Ordner einschließlich
-Unterordner filtern und Filter zurücksetzen.
+Jeder Ordner ist ein Bereich mit seinen Dateien darin, und eine gebogene Linie verbindet
+zwei Dateien, wenn die eine auf die andere verlinkt. Je mehr Links eine Datei hat, desto
+größer ist ihr Punkt. Zeige auf eine Datei, um ihre Verbindungen hervorzuheben. Beim
+erneuten Lesen bleiben die Dateien an ihrem Platz.
 
-Der Dateibrowser verwendet denselben Ordnerbaum und dieselben Symbole wie andere Arbeitsbereiche. Nur indexierte
-Markdown-Notizen werden Knoten; andere Dateien öffnen sich in der gemeinsamen
-Vorschau. Das Verschieben von Punkten ändert nur die Ansicht, keine Dateien oder
-Links. Die Vollbildsteuerung oder Escape stellt die eingebettete Ansicht wieder
-her; der Zurück-Pfeil führt zu den Dateien.
+Wähle eine Datei, um sie in die Mitte zu stellen: links die Dateien, die sie erwähnen,
+rechts die Dateien, die sie verwendet, jeweils mit der Zeile, die den Link erklärt. Wähle
+eine davon, um ihr zu folgen, oder den Pfeil für alle Dateien. **Datei öffnen** (Open file)
+zeigt den Inhalt; gemeinsame Projektdateien behalten **Datei bearbeiten** (Edit file) und
+bestehende Berechtigungen.
+
+Links werden aus Markdown-Dateien gelesen. Ein PDF, eine Tabelle oder eine andere Datei
+erscheint im Graphen, sobald eine Markdown-Datei darauf verlinkt; der Rest bleibt in der Liste.
 
 Verknüpfe Notizen mit `[[notes/topic|Beschriftung]]`, Inline-Markdown-Links wie
 `[Thema](topic.md)` oder Beziehungen im Frontmatter:
@@ -441,14 +442,12 @@ bleiben Quellenangaben. Wiki-Links verwenden exakte Pfade oder eindeutige
 Dateinamen, Titel oder Aliase; doppelte Namen bleiben unaufgelöst. Markdown-Links
 sind relativ zur Notiz. Codebeispiele und HTML-Kommentare werden ignoriert.
 
-Suche nach Titeln, Pfaden, Aliasen oder Tags. Wähle einen Knoten für seine Links,
-Rückverweise und unaufgelösten Verweise; **Notiz öffnen** (Open note) öffnet die Notiz. Gemeinsame
-Projektdateien behalten **Datei bearbeiten** (Edit file) und bestehende Berechtigungen. Die Tasten
-steuern den Zoom, Ziehen auf leerem Hintergrund verschiebt den Graphen. Die
-Notizliste lässt sich auch mit der Tastatur bedienen.
+Suche eine Datei nach Titel, Pfad, Alias oder Tag; die übrigen verblassen, und die
+Eingabetaste öffnet den ersten Treffer. Links, die ins Leere führen, stehen unter der
+Datei, die sie enthält. Die Leiste unten steuert den Zoom, Ziehen auf leerem Hintergrund
+verschiebt den Graphen.
 
-Die Ansicht liest Dateien alle 30 Sekunden, solange sie geöffnet ist, bei
-Fensterfokus oder mit **Aktualisieren** (Refresh). Agenten aktualisieren Notizen und Links ohne
+Die Ansicht liest Dateien alle 30 Sekunden, solange sie geöffnet ist, und bei Fensterfokus. Agenten aktualisieren Notizen und Links ohne
 HTML neu zu erzeugen. Apps aktualisieren bereits Tabellen- und Workflow-Log-Bindings,
 haben aber kein Workspace-Datei-Binding; dieser Graph liest Notizen direkt. Eine
 Graphaktualisierung startet keinen Agenten zur Prüfung von Fakten oder Quellen.

@@ -16,7 +16,7 @@ const STATE = {
 
 /**
  * The mark on a cell an agent filled: how sure it was, and on opening, why and
- * where from. A cell marked for review is amber, one it could not fill red; a
+ * where from. A cell marked for review is amber, one it could not fill dark; a
  * person who edits the cell takes it over, and the mark goes with the edit.
  *
  * Sources are links the agent named, checked on the server to be web addresses.

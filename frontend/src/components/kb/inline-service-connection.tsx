@@ -158,7 +158,7 @@ export function InlineServiceConnection({
           placeholder={t(INLINE_ADDRESS_EXAMPLES[kind])}
           aria-invalid={errors.base_url !== undefined}
         />
-        {errors.base_url && <p className="text-destructive text-xs">{errors.base_url}</p>}
+        {errors.base_url && <p className="text-destructive-ink text-xs">{errors.base_url}</p>}
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>

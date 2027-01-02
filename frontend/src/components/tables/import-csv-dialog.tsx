@@ -367,7 +367,7 @@ export function ImportCsvDialog({
                   }}
                 />
               </label>
-              {step.error !== null && <p className="text-destructive text-sm">{step.error}</p>}
+              {step.error !== null && <p className="text-destructive-ink text-sm">{step.error}</p>}
             </div>
           )}
 
@@ -488,7 +488,7 @@ export function ImportCsvDialog({
               )}
               {step.failures.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-destructive text-sm">
+                  <p className="text-destructive-ink text-sm">
                     {t("failed", { count: step.failures.length })}
                   </p>
                   <ul className="border-border max-h-60 space-y-1 overflow-y-auto rounded-lg border p-2 text-xs">

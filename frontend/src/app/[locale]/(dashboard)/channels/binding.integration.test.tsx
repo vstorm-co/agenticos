@@ -134,6 +134,15 @@ beforeEach(() => {
 });
 
 describe("binding an agent from the channels page", () => {
+  it("draws a bot's agent in the colour chosen for it", async () => {
+    serve([bot([bound({ avatar_color: 4 })])], []);
+    await mount();
+
+    expect(document.querySelector('[data-agent-avatar="a1"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
+  });
+
   it("offers no bind and asks for no agents with channels:manage but not agents:view", async () => {
     permissions.can.mockImplementation((permission) => permission === Perm.channelsManage);
     serve([bot()], [agent("a2", "writer")]);

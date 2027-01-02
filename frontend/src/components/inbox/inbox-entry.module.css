@@ -8,7 +8,7 @@
   position: relative;
   list-style: none;
 }
-/* A thin line between rows, and none above the first of the whole list. */
+/* A thin line between rows, and none above the first of a part. */
 .item::before {
   content: "";
   position: absolute;
@@ -18,7 +18,9 @@
   height: 1px;
   background: var(--color-border);
 }
-.entries > :first-child .item:first-child::before {
+.entries > ul:first-child > .item:first-child::before,
+.entries [data-part-title] + ul > .item:first-child::before,
+.entries [data-part-title] + section > ul > .item:first-child::before {
   display: none;
 }
 .entry {

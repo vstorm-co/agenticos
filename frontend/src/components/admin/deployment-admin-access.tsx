@@ -122,7 +122,7 @@ export function DeploymentAdminAccess({
             </div>
             {status.data.enabled && <MfaCodeField recovery disabled={pending} />}
             {error && (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive-ink text-sm">
                 {error}
               </p>
             )}

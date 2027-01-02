@@ -40,7 +40,7 @@ export function ActivityCards() {
     <div className="space-y-6">
       <ListCard title={t("activity")} controls={switcher}>
         {activity.error ? (
-          <p className="text-destructive text-sm">{t("activityCouldNotBeRead")}</p>
+          <p className="text-destructive-ink text-sm">{t("activityCouldNotBeRead")}</p>
         ) : !activity.data ? (
           <div className="space-y-6" aria-hidden>
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">

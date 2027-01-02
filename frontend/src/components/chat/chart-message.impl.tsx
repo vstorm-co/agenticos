@@ -36,9 +36,10 @@ import type { ChartSpec } from "@/types";
 import { ChartFigure, ChartTable, keyPoint } from "./chart-readings";
 import { useChartSources } from "./chart-sources";
 
-// Neutral, brand-leaning defaults. The agent can override per-series colors
-// or the whole palette via spec.style.palette.
+// One series is drawn in the page's own ink; several need telling apart. The agent
+// can override per-series colors or the whole palette via spec.style.palette.
 const DEFAULT_PALETTE = [
+  "var(--color-foreground)",
   "#6366f1",
   "#10b981",
   "#f59e0b",
@@ -77,6 +78,24 @@ function compact(value: unknown): string {
 }
 
 type Reading = "chart" | "table" | "figure";
+/**
+ * The rows with numbers along the bottom, where every one is a number and they only
+ * grow - years, mostly. Spaced as words, 1970 to 2019 took the room of 2019 to 2020
+ * and the line told another story.
+ */
+export function numbered(spec: ChartSpec): Record<string, unknown>[] | null {
+  if (spec.chart_type !== "line" && spec.chart_type !== "area") return null;
+  const at = spec.data.map((row) => {
+    const x = row[spec.x_key];
+    return typeof x === "number" || (typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x.trim()))
+      ? Number(x)
+      : NaN;
+  });
+  if (at.length < 2 || !at.every((x, i) => Number.isFinite(x) && (i === 0 || x > at[i - 1]!)))
+    return null;
+  return spec.data.map((row, i) => ({ ...row, [spec.x_key]: at[i] }));
+}
+
 const READINGS: [Reading, LucideIcon][] = [
   ["chart", ChartNoAxesColumn],
   ["table", Table2],
@@ -100,9 +119,11 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   const sources = useChartSources(spec);
   // Two lines have two highest points, and a label on each is a chart nobody can read.
   const key = spec.series.length === 1 ? keyPoint(spec, "peak") : null;
+  const byNumber = useMemo(() => numbered(spec), [spec]);
+  const data = byNumber ?? spec.data;
   const peak = key && (
     <ReferenceDot
-      x={key.x}
+      x={byNumber ? Number(key.x) : key.x}
       y={key.value}
       r={4}
       fill="var(--color-foreground)"
@@ -127,10 +148,21 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
     override || palette[index % palette.length];
 
   const showGrid = spec.style?.grid !== false;
-  const showLegend = spec.style?.legend !== false;
+  // The line under the title already names a lone series; a pie's legend names its slices.
+  const showLegend =
+    spec.style?.legend !== false && (spec.series.length > 1 || spec.chart_type === "pie");
   const stacked = spec.style?.stacked === true;
-  const xLabel = spec.style?.x_label ?? undefined;
-  const yLabel = spec.style?.y_label ?? undefined;
+  const scatter = spec.chart_type === "scatter";
+  // What is measured, in words under the title rather than turned on its side by the
+  // axis. A scatter chart measures two things, so there each axis keeps its name.
+  const xLabel = scatter ? (spec.style?.x_label ?? undefined) : undefined;
+  const yLabel = scatter ? (spec.style?.y_label ?? undefined) : undefined;
+  const only = spec.series.length === 1 ? spec.series[0] : undefined;
+  const measured = scatter
+    ? null
+    : [spec.style?.y_label ?? only?.label ?? only?.key, spec.style?.x_label]
+        .filter(Boolean)
+        .join(" · ");
 
   const margin = { top: 20, right: 18, bottom: 6, left: yLabel ? 12 : 0 };
 
@@ -162,6 +194,13 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   const xAxis = (
     <XAxis
       dataKey={spec.x_key}
+      {...(byNumber && {
+        type: "number" as const,
+        domain: ["dataMin", "dataMax"],
+        ticks: byNumber.map((row) => row[spec.x_key] as number),
+        interval: "preserveStartEnd" as const,
+        minTickGap: 16,
+      })}
       tick={AXIS_TICK}
       tickLine={false}
       axisLine={AXIS_LINE}
@@ -172,28 +211,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   );
 
   const yAxis = (
-    <YAxis
-      tick={AXIS_TICK}
-      tickLine={false}
-      axisLine={AXIS_LINE}
-      tickFormatter={compact}
-      width={48}
-      label={
-        yLabel
-          ? {
-              value: yLabel,
-              angle: -90,
-              position: "insideLeft",
-              offset: 4,
-              style: {
-                textAnchor: "middle",
-                fill: "var(--color-muted-foreground)",
-                fontSize: 12,
-              },
-            }
-          : undefined
-      }
-    />
+    <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={compact} width={44} />
   );
 
   const grid = showGrid ? (
@@ -222,7 +240,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
     switch (spec.chart_type) {
       case "bar":
         return (
-          <BarChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
+          <BarChart data={data} margin={margin} onClick={sources.onAxisClick}>
             {grid}
             {xAxis}
             {yAxis}
@@ -243,11 +261,11 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
         );
       case "area":
         return (
-          <AreaChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
+          <AreaChart data={data} margin={margin} onClick={sources.onAxisClick}>
             <defs>
               {spec.series.map((s, i) => (
                 <linearGradient key={s.key} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={colorFor(i, s.color)} stopOpacity={0.35} />
+                  <stop offset="5%" stopColor={colorFor(i, s.color)} stopOpacity={0.18} />
                   <stop offset="95%" stopColor={colorFor(i, s.color)} stopOpacity={0.02} />
                 </linearGradient>
               ))}
@@ -427,7 +445,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
       case "line":
       default:
         return (
-          <LineChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
+          <LineChart data={data} margin={margin} onClick={sources.onAxisClick}>
             {grid}
             {xAxis}
             {yAxis}
@@ -452,10 +470,13 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   };
 
   return (
-    <div className="bg-card step-card-in overflow-hidden rounded-xl border p-3 sm:p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <p className="text-foreground min-w-0 flex-1 text-sm font-semibold">{spec.title}</p>
-        <div className="flex shrink-0 gap-0.5">
+    <div className="bg-card step-card-in overflow-hidden rounded-2xl border p-4 sm:p-5">
+      <div className="mb-4 flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-foreground text-base font-medium">{spec.title}</p>
+          {measured && <p className="text-muted-foreground text-sm">{measured}</p>}
+        </div>
+        <div role="group" className="flex shrink-0 gap-0.5 rounded-lg border p-0.5">
           {READINGS.map(([name, Icon]) => (
             <IconButton
               key={name}
@@ -463,7 +484,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
               title={t(name)}
               aria-pressed={reading === name}
               onClick={() => setReading(name)}
-              className={cn(reading === name && "bg-accent text-foreground")}
+              className={cn("touch:size-9 size-7", reading === name && "bg-accent text-foreground")}
             >
               <Icon className="size-4" aria-hidden />
             </IconButton>

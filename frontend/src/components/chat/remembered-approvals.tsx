@@ -68,7 +68,7 @@ export function RememberedApprovals({ showTitle = true }: { showTitle?: boolean 
         ))}
       </ul>
       {revoke.isError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("approvalRememberFailed")}
         </p>
       )}

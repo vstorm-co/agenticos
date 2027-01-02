@@ -224,7 +224,7 @@ export function LogAlertDialog({
             </Select>
             <p className="text-muted-foreground text-xs">{t("alertStepHint")}</p>
             {shown.node_instance_id !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.node_instance_id}
               </p>
             )}
@@ -251,7 +251,7 @@ export function LogAlertDialog({
               ))}
             </div>
             {shown.outcomes !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.outcomes}
               </p>
             )}
@@ -310,7 +310,7 @@ export function LogAlertDialog({
               </Select>
               <p className="text-muted-foreground text-xs">{t("alertWindowHint")}</p>
               {shown.window_minutes !== undefined && (
-                <p role="alert" className="text-destructive text-xs">
+                <p role="alert" className="text-destructive-ink text-xs">
                   {shown.window_minutes}
                 </p>
               )}
@@ -347,7 +347,7 @@ export function LogAlertDialog({
               />
             )}
             {(shown.audience ?? shown.user_ids) !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.audience ?? shown.user_ids}
               </p>
             )}

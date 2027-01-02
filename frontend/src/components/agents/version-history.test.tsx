@@ -64,6 +64,8 @@ vi.mock("@/hooks", () => ({
       ? { versions: [], total: 0, isLoading: false }
       : { versions: served.versions, total: served.total, isLoading: false },
   VERSIONS_PAGE_SIZE: 10,
+  useCapabilityCatalog: () => ({ capabilities: [{ id: "gmail", name: "Gmail" }] }),
+  useModelProfiles: () => ({ profiles: [{ id: "m-1", label: "Opus" }] }),
   useMembers: (orgId: string) => {
     memberQueries.push(orgId);
     return { members: knownMembers };
@@ -84,6 +86,18 @@ function spec(overrides: Partial<AgentSpec> = {}): AgentSpec {
     context_ids: [],
     mcp_servers: [],
     ...overrides,
+  };
+}
+
+function bound(id: string): AgentSpec["capabilities"][number] {
+  return {
+    id,
+    config: {},
+    approval: "default",
+    tool_approval: {},
+    tool_overrides: {},
+    secret_id: null,
+    enabled: true,
   };
 }
 
@@ -109,6 +123,21 @@ function environment(name: string, versionId: string, versionNumber: number): Ag
     tracks_latest: false,
     behind_by: 0,
   } as AgentEnvironment;
+}
+
+/** The entries of the timeline itself, not the lines inside an open one. */
+function entries(): HTMLElement[] {
+  return [...screen.getAllByRole("list")[0]!.children].map((entry) => entry as HTMLElement);
+}
+
+/** The full comparison waits folded under the timeline. */
+async function openComparison() {
+  await userEvent.click(screen.getByRole("button", { name: "Compare versions" }));
+}
+
+/** One version's "…" menu. */
+async function openMenu(n: number) {
+  await userEvent.click(screen.getByRole("button", { name: `More actions for v${n}` }));
 }
 
 function mount({
@@ -164,10 +193,62 @@ describe("the version timeline", () => {
     expect(screen.getByText("Change 1")).toBeInTheDocument();
   });
 
-  it("says so when a version was published without a note", () => {
-    mount({ versions: [version(1, { note: null })] });
+  it("says what changed in a version nobody wrote a note for", () => {
+    specs.set("v2-id", spec({ capabilities: [bound("gmail")], budget: { monthly_usd: 20 } }));
+    specs.set("v1-id", spec());
+    mount({ versions: [version(2, { note: null }), version(1, { note: null })] });
 
-    expect(screen.getByText("No note")).toBeInTheDocument();
+    expect(screen.getByText("Can now use Gmail and 1 more change")).toBeInTheDocument();
+    expect(screen.getByText("First version")).toBeInTheDocument();
+  });
+
+  it("names a version whose predecessor cannot be read by its number", () => {
+    mount({ versions: [version(5, { note: null })] });
+
+    expect(screen.getByText("Version 5")).toBeInTheDocument();
+  });
+
+  it("says a version published again without a change is the same", () => {
+    specs.set("v1-id", spec());
+    mount({ versions: [version(2, { note: null }), version(1)] });
+
+    expect(screen.getByText(/Identical - nothing changed/)).toBeInTheDocument();
+  });
+
+  it("opens the newest version, and one other at a time", async () => {
+    mount();
+    const newest = screen.getByRole("button", { name: /Change 2/ });
+    const first = screen.getByRole("button", { name: /Change 1/ });
+    expect(newest).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Changed the instructions")).toBeInTheDocument();
+    expect(screen.getByText("“Be helpful.”")).toBeInTheDocument();
+
+    await userEvent.click(first);
+    expect(newest).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("There is nothing before it to compare with.")).toBeInTheDocument();
+
+    await userEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("leads with what waits in the draft, and opens it", async () => {
+    mount({ draftSpec: spec({ model_profile_id: "m-1", skill_ids: ["s-1", "s-2"] }) });
+
+    expect(entries()[0]).toHaveTextContent("2 changes not published yet");
+    await userEvent.click(screen.getByRole("button", { name: "See changes" }));
+    expect(screen.getByText("Moved to Opus")).toBeInTheDocument();
+    expect(entries()[0]).toHaveTextContent(/Changed its skills\s*\+2/);
+
+    await userEvent.click(screen.getByRole("button", { name: "See changes" }));
+    expect(screen.getByRole("button", { name: "See changes" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("says nothing of a draft that is the newest version", () => {
+    mount();
+    expect(screen.queryByRole("button", { name: "See changes" })).toBeNull();
   });
 
   it("says so when it knows no author at all", () => {
@@ -212,7 +293,7 @@ describe("the version timeline", () => {
       environments: [environment("production", "v2-id", 2), environment("dev", "v1-id", 1)],
     });
 
-    const rows = screen.getAllByRole("listitem");
+    const rows = entries();
     expect(within(rows[0]!).getByText("production")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("dev")).toBeInTheDocument();
   });
@@ -275,7 +356,7 @@ describe("restoring", () => {
     // A publish that changes nothing.
     mount();
 
-    const rows = screen.getAllByRole("listitem");
+    const rows = entries();
     expect(within(rows[0]!).queryByRole("button", { name: /Restore/ })).toBeNull();
     expect(within(rows[1]!).getByRole("button", { name: /Restore/ })).toBeInTheDocument();
   });
@@ -302,77 +383,57 @@ describe("restoring", () => {
 });
 
 describe("promoting", () => {
-  it("offers no menu when there are no environments", () => {
+  const both = [environment("production", "v2-id", 2), environment("dev", "v1-id", 1)];
+
+  it("offers nothing to move when there are no environments", async () => {
     mount({ environments: [] });
 
-    expect(screen.queryByLabelText(/Promote v2 to/)).toBeNull();
+    await openMenu(2);
+    expect(screen.queryByRole("menuitem", { name: /Move/ })).toBeNull();
   });
 
-  it("offers only environments not already serving that version", () => {
+  it("offers only environments not already serving that version, naming both ends", async () => {
     // A row must never offer a promotion that would change nothing.
-    mount({
-      environments: [environment("production", "v2-id", 2), environment("dev", "v1-id", 1)],
-    });
+    mount({ environments: both });
 
-    // v2 is served by production, so only dev is a target.
-    expect(screen.getByLabelText("Promote v2 to…")).toBeInTheDocument();
-    expect(screen.getByLabelText("Promote v1 to…")).toBeInTheDocument();
-  });
-
-  it("hides the menu for a version every environment already serves", () => {
-    mount({
-      versions: [version(2)],
-      environments: [environment("production", "v2-id", 2), environment("dev", "v2-id", 2)],
-    });
-
-    expect(screen.queryByLabelText("Promote v2 to…")).toBeNull();
-  });
-
-  it("names both ends of the move, so the row says what will change", async () => {
-    mount({
-      environments: [environment("production", "v2-id", 2), environment("dev", "v1-id", 1)],
-    });
-
-    await userEvent.click(screen.getByLabelText("Promote v2 to…"));
-
-    expect(screen.getByRole("option", { name: "dev (v1 → v2)" })).toBeInTheDocument();
+    await openMenu(2);
+    expect(screen.getAllByRole("menuitem", { name: /Move/ })).toHaveLength(1);
+    expect(screen.getByRole("menuitem", { name: "Move dev from v1 to v2" })).toBeInTheDocument();
   });
 
   it("promotes the environment that was chosen onto that row's version", async () => {
-    const { onPromote } = mount({
-      environments: [environment("production", "v2-id", 2), environment("dev", "v1-id", 1)],
-    });
+    const { onPromote } = mount({ environments: both });
 
-    await userEvent.click(screen.getByLabelText("Promote v2 to…"));
-    await userEvent.click(screen.getByRole("option", { name: "dev (v1 → v2)" }));
+    await openMenu(2);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Move dev from v1 to v2" }));
 
     expect(onPromote).toHaveBeenCalledWith("dev-id", "v2-id");
   });
 
-  it("is not offered to somebody who may not publish", () => {
-    mount({ canRestore: false, environments: [environment("dev", "v1-id", 1)] });
+  it.each([{ canRestore: false }, { onPromote: undefined }])(
+    "is not offered to somebody who may not publish, or with no handler",
+    async (props) => {
+      mount({ environments: both, ...props });
 
-    expect(screen.queryByLabelText(/Promote/)).toBeNull();
-  });
+      await openMenu(2);
+      expect(screen.queryByRole("menuitem", { name: /Move/ })).toBeNull();
+    },
+  );
 
-  it("is not offered when the caller passes no promote handler", () => {
-    mount({ onPromote: undefined, environments: [environment("dev", "v1-id", 1)] });
+  it("stops a second promotion while one is in flight", async () => {
+    mount({ promoting: true, environments: both });
 
-    expect(screen.queryByLabelText(/Promote/)).toBeNull();
-  });
-
-  it("stops a second promotion while one is in flight", () => {
-    mount({ promoting: true, environments: [environment("dev", "v1-id", 1)] });
-
-    expect(screen.getByLabelText("Promote v2 to…")).toBeDisabled();
+    await openMenu(2);
+    expect(screen.getByRole("menuitem", { name: /Move dev/ })).toHaveAttribute("data-disabled");
   });
 });
 
 describe("the diff", () => {
-  it("compares the newest version against the draft by default", () => {
+  it("compares the newest version against the draft by default", async () => {
     // "What have I changed since the version that is running" is the comparison
     // somebody opening a history almost always wants.
     mount();
+    await openComparison();
 
     expect(screen.getByLabelText("Compare from")).toHaveTextContent("v2");
     expect(screen.getByLabelText("Compare to")).toHaveTextContent("Draft");
@@ -423,43 +484,48 @@ describe("the diff", () => {
     expect(screen.getByLabelText("Compare from")).toHaveTextContent("v2");
   });
 
-  it("says two identical specs are identical rather than showing an empty diff", () => {
+  it("says two identical specs are identical rather than showing an empty diff", async () => {
     // v2 and the draft are the same object here.
     mount();
+    await openComparison();
 
     expect(screen.getByText(/Identical - nothing changed/)).toBeInTheDocument();
   });
 
-  it("counts the lines added and removed", () => {
+  it("counts the lines added and removed", async () => {
     // One scalar field changed, so the count is unambiguous: one line out, one
     // line in. A multi-line instruction serialises as a block scalar, where the
     // count depends on YAML's folding rather than on the edit.
     mount({ draftSpec: spec({ name: "Sales" }) });
+    await openComparison();
 
     expect(screen.getByText("+1")).toBeInTheDocument();
     expect(screen.getByText("−1")).toBeInTheDocument();
   });
 
-  it("shows a reworded instruction as the lines that moved", () => {
+  it("shows a reworded instruction as the lines that moved", async () => {
     // The reason the diff is over YAML: a field-by-field view would report
     // "instructions changed" and show neither side.
     mount({ draftSpec: spec({ instructions: "Be terse." }) });
+    await openComparison();
 
-    expect(screen.getByText(/Be terse\./)).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByText(/Be terse\./)).toBeInTheDocument();
   });
 
   it("compares two published versions when asked to", async () => {
     mount();
+    await openComparison();
 
     await userEvent.click(screen.getByLabelText("Compare to"));
     await userEvent.click(screen.getByRole("option", { name: "v1" }));
 
     // v1 says "Be terse.", v2 says "Be helpful." - both sides render.
-    expect(screen.getByText(/Be terse\./)).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByText(/Be terse\./)).toBeInTheDocument();
   });
 
   it("changes the left-hand side from the picker as well as from a row", async () => {
     mount({ versions: [version(3), version(2), version(1)], currentVersionId: "v3-id" });
+    await openComparison();
     specs.set("v3-id", spec({ instructions: "Be exhaustive." }));
 
     await userEvent.click(screen.getByLabelText("Compare from"));
@@ -471,12 +537,11 @@ describe("the diff", () => {
   it("changes the left-hand side from a row's Compare button", async () => {
     mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Compare v1" }));
+    await openMenu(1);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Compare v1" }));
 
-    expect(screen.getByRole("button", { name: "Compare v1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByLabelText("Compare from")).toHaveTextContent("v1");
+    expect(screen.getByLabelText("Compare to")).toHaveTextContent("Draft");
   });
 
   it("shows a placeholder while a version's spec is being fetched", () => {
@@ -486,16 +551,19 @@ describe("the diff", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
-  it("asks for two versions when one side has not resolved", () => {
+  it("asks for two versions when one side has not resolved", async () => {
     // A version id whose spec the cache does not have - a deleted version, or a
     // request that failed.
     specs.delete("v2-id");
     mount({ draftSpec: spec() });
+    await openComparison();
 
     expect(screen.getByText("Pick two versions to compare.")).toBeInTheDocument();
+    // The entry says the same of itself rather than an empty list of changes.
+    expect(screen.getByText("What changed here could not be read.")).toBeInTheDocument();
   });
 
-  it("counts a single collapsed line in the singular", () => {
+  it("counts a single collapsed line in the singular", async () => {
     // Two edits seven lines apart: three lines of context either side leave
     // exactly one line hidden between them, which is the smallest gap the diff
     // can produce and the only one that reads wrong in the plural. The unchanged
@@ -508,18 +576,20 @@ describe("the diff", () => {
       currentVersionId: "v1-id",
       draftSpec: spec({ instructions: `FIRST\n${middle}\nLAST` }),
     });
+    await openComparison();
 
     expect(screen.getAllByText("1 unchanged line").length).toBeGreaterThan(0);
     expect(screen.queryByText("1 unchanged lines")).not.toBeInTheDocument();
   });
 
-  it("collapses long runs of unchanged lines", () => {
+  it("collapses long runs of unchanged lines", async () => {
     const long = Array.from({ length: 30 }, (_, index) => `line ${index}`).join("\n");
     mount({
       versions: [version(1)],
       currentVersionId: "v1-id",
       draftSpec: spec({ instructions: `${long}\nand one more` }),
     });
+    await openComparison();
     specs.set("v1-id", spec({ instructions: long }));
 
     // The gap row says how many lines it stands for rather than hiding them
@@ -562,16 +632,19 @@ describe("a history longer than a page", () => {
     // Adopted from the first page when it arrives - and only while nothing else
     // has been picked, because paging must not silently re-aim a comparison.
     mount({ versions: many, total: 14 });
+    await openComparison();
 
     expect(screen.getByLabelText("Compare from")).toHaveTextContent("v14");
 
-    await userEvent.click(screen.getByRole("button", { name: "Compare v13" }));
+    await openMenu(13);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Compare v13" }));
     expect(screen.getByLabelText("Compare from")).toHaveTextContent("v13");
   });
 
   it("keeps a comparison the reader set up when the page turns", async () => {
     mount({ versions: many, total: 14 });
-    await userEvent.click(screen.getByRole("button", { name: "Compare v12" }));
+    await openMenu(12);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Compare v12" }));
 
     await userEvent.click(screen.getByRole("button", { name: /next/i }));
 

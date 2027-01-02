@@ -47,13 +47,13 @@ export function VoiceCallSummary({
     <div
       className={cn(
         "bg-card my-2.5 flex items-center gap-3 rounded-[14px] border px-3.5 py-3",
-        view === "dropped" && "border-destructive/35 bg-destructive/[0.07]",
+        view === "dropped" && "border-destructive-ink/35 bg-destructive/[0.07]",
       )}
     >
       <span
         className={cn(
           "bg-muted grid h-8 w-8 shrink-0 place-items-center rounded-full",
-          view === "dropped" && "text-destructive",
+          view === "dropped" && "text-destructive-ink",
           limit && "text-warning",
         )}
       >

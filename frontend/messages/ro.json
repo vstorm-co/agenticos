@@ -14,7 +14,7 @@
     "publishShort": "Publică",
     "publish": "Publică modificările",
     "saving": "Se salvează…",
-    "saved": "Salvat",
+    "saved": "Totul este salvat",
     "offline": "Conexiune pierdută",
     "copy": "Salvează o copie",
     "preview": "Previzualizare",
@@ -58,7 +58,6 @@
     "agentWorking": "Se pregătesc sugestii…",
     "shareSuggestion": "Partajează sugestia",
     "changes": "Modificări",
-    "workingCopy": "Copie de lucru",
     "confirm": "Confirmă",
     "cancel": "Anulează",
     "anonymous": "Fost membru",
@@ -67,7 +66,34 @@
     "selectHint": "Selectează text pentru a sugera o modificare.",
     "dataHint": "Lipește referința într-o casetă de text sau într-o valoare de grafic.",
     "copied": "Referință copiată",
-    "currentValues": "Valori curente"
+    "currentValues": "Valori curente",
+    "useIt": "Folosește",
+    "resolved": "Rezolvat",
+    "replyTo": "Răspunde…",
+    "otherColour": "Altă culoare",
+    "pixels": "{size} px",
+    "elementTools": "Modifică acest element",
+    "editText": "Editează textul",
+    "askAgent": "Întreabă {name}",
+    "element": "Element",
+    "sayWhat": "Sau spune ce să se schimbe…",
+    "fields": {
+      "heading": "Titlu",
+      "price": "Preț",
+      "link": "Link",
+      "button": "Buton",
+      "cell": "Celulă",
+      "item": "Element de listă",
+      "text": "Text"
+    },
+    "sizes": {
+      "small": "Mic",
+      "medium": "Mediu",
+      "large": "Mare",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ascunde tastatura",
@@ -614,7 +640,6 @@
     "noKey2": "fără cheie",
     "noMembersChooseFrom": "Nu există membri din care să alegi - în această organizație ești doar tu.",
     "noModelAskAdmin": "Modelele sunt adăugate în Builder de un membru care gestionează conexiunile. Odată ce există unul, poate fi ales aici.",
-    "noNote": "Fără notă",
     "noProviderKeyAddOneHere": "Nicio cheie pentru acest provider ({provider}) în vault încă. Adaugă una aici și va fi stocată pentru fiecare agent din această organizație.",
     "proxyKeyOptional": "Doar dacă acest provider ({provider}) verifică o cheie: adaug-o aici și va fi stocată pentru fiecare agent din această organizație.",
     "noProviderKeyAskSomebody": "Nicio cheie pentru acest provider ({provider}) în vault încă, iar stocarea uneia necesită o permisiune pe care nu o ai. Cineva care poate gestiona acest vault al organizației trebuie să o adauge înainte ca acest model să ruleze.",
@@ -689,7 +714,6 @@
     "promote": "Promovează",
     "promoteSpecialist": "Promovează la un agent ciornă",
     "promoteSpecialistDetail": "Creează un agent ciornă din acest specialist. Nu este publicat, nu este fixat ca delegat, iar acest specialist rămâne unde este.",
-    "promoteVersionTo": "Promovează v{version} în…",
     "promoted": "Promovat",
     "provider": "Provider",
     "providerPublishesNoList": "Acest provider nu publică nicio listă aici. Tastează ID-ul modelului așa cum îl numește acest provider.",
@@ -1440,7 +1464,7 @@
     "observationMentioned": "Fire în care agentul a fost deja menționat",
     "observationTimingHint": "O @mențiune declanșează un răspuns imediat, indiferent de aceste intervale. Verificările programate analizează doar mesajele noi; intervalele goale nu fac solicitări către model.",
     "observationAllChannels": "Toate canalele la care acest bot are acces",
-    "observationAuthorityHint": "Modelul de decizie nu are instrumente. Răspunsurile automate folosesc modelul principal al agentului publicat și conturile MCP asociate organizației, cu regulile lor normale de aprobare. Conturile personale și alte instrumente de acțiune necesită ca cineva să menționeze botul în fir. Apelurile care necesită aprobare nu sunt executate automat. Costurile ambelor modele apar în Activitate.",
+    "observationAuthorityHint": "Modelul de decizie nu are instrumente. Răspunsurile automate folosesc modelul principal al agentului publicat și conturile MCP asociate organizației, cu regulile lor normale de aprobare. Conturile personale și alte instrumente de acțiune necesită ca cineva să menționeze botul în fir. Apelurile care necesită aprobare nu sunt executate automat. Costurile ambelor modele apar în Activitate, iar costul modelului de decizie este inclus în munca platformei.",
     "observationRequired": "Selectează modelul care decide dacă agentul ar trebui să intre.",
     "observationSaveFailed": "Nu s-a putut salva. Modificările tale rămân în acest formular; încearcă din nou.",
     "observationSave": "Salvează setările de participare",
@@ -1496,7 +1520,16 @@
     "startChat": "Începe un chat",
     "chatWith": "Începe un chat cu {name}",
     "chatShort": "Chat",
-    "versionLive": "Versiunea {version} este activă"
+    "versionLive": "Versiunea {version} este activă",
+    "firstVersion": "Prima versiune",
+    "firstVersionHint": "Nu există o versiune anterioară cu care să fie comparată.",
+    "andMore": "{count, plural, one {și încă o modificare} few {și încă # modificări} other {și încă # de modificări}}",
+    "agentVersion": "Versiunea {version}",
+    "unpublishedChanges": "{count, plural, one {# modificare încă nepublicată} few {# modificări încă nepublicate} other {# de modificări încă nepublicate}}",
+    "seeChanges": "Vezi modificările",
+    "compareVersions": "Compară versiunile",
+    "promoteEnvironment": "Mută {name} de la v{from} la v{to}",
+    "changesUnread": "Nu s-a putut citi ce s-a schimbat aici."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2239,7 @@
       "statusCancelled": "Anulat",
       "statusBlocked": "Blocat"
     },
-    "queuedSendsAfterCurrent": "Se așteaptă răspunsul",
+    "queuedSendsAfterCurrent": "Se trimite după acest răspuns",
     "rating": {
       "unknownError": "Eroare necunoscută"
     },
@@ -2342,19 +2375,12 @@
       "madeVideo": "A creat un videoclip",
       "madeSpeech": "A creat o înregistrare",
       "starting": "Se analizează de ce ai nevoie",
-      "workingOutAnswer": "Se elaborează răspunsul",
+      "thinking": "Se gândește",
       "goal": "{goal, select, look {Căutarea informațiilor} make {Pregătirea rezultatului} compute {Calcule} ask {Întrebare către alt agent} other {Acțiuni efectuate}}"
     },
     "stopNotSent": "Solicitarea de oprire nu a putut fi trimisă. Conexiunea este închisă.",
     "stopUnconfirmed": "Solicitarea de oprire nu este confirmată. Verifică în chat starea run-ului.",
     "stopFollowingNotSent": "Solicitarea de a nu mai urmări nu a putut fi trimisă. Conexiunea este închisă.",
-    "turnInterrupted": "Conexiunea s-a întrerupt în mijlocul răspunsului. Verifică acest chat pentru starea run-ului și eventualele răspunsuri salvate.",
-    "turnRecentSteps": "Pași recenți · rezultate indisponibile",
-    "turnChecked": "S-a verificat conversația salvată.",
-    "turnCheckFailed": "Conversația nu a putut fi verificată. Încearcă din nou.",
-    "turnInterruptedRecheck": "Verifică",
-    "turnStillArriving": "Un răspuns anterior poate ajunge sub întrebarea pe care tocmai ai pus-o.",
-    "turnLeftRunning": "Agentul încă răspundea când ai plecat. Termină tura și o salvează aici.",
     "thankYouFeedback": "Mulțumim pentru feedback!",
     "thinking": "Se gândește...",
     "thoughtAboutIt": "S-a gândit la asta",
@@ -2835,9 +2861,6 @@
       "seek": "Poziția de redare"
     },
     "imageNotLoaded": "Imagine (neîncărcată)",
-    "whileWorking": {
-      "steersWaiting": "Trimis în sarcină - îl va citi la pasul următor"
-    },
     "restricted": "Restricționat",
     "anyoneWithLink": "Oricine are linkul poate vizualiza",
     "days": {
@@ -2924,7 +2947,8 @@
       "allFiles": "Înapoi la toate fișierele",
       "close": "Închide workspace-ul",
       "desktop": "Desktop",
-      "open": "Deschide workspace-ul"
+      "open": "Deschide workspace-ul",
+      "allVisuals": "Toate ({count})"
     },
     "visuals": {
       "drawing": "Se desenează…",
@@ -4322,7 +4346,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactiv",
           "table": "Tabel",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4351,7 +4374,9 @@
         "title": "Persoane",
         "active": "{active} din {total} activi",
         "all": "Toate persoanele",
-        "runs": "{count, plural, =0 {Niciun run încă} =1 {1 run} few {# run-uri} other {# de run-uri}}"
+        "runs": "{count, plural, =0 {Niciun run încă} =1 {1 run} few {# run-uri} other {# de run-uri}}",
+        "platformWork": "+{amount} munca platformei",
+        "withoutUse": "{count, plural, =1 {1 persoană nu a folosit niciun agent, dar munca făcută pentru ea a costat {amount}} few {# persoane nu au folosit niciun agent, dar munca făcută pentru ele a costat {amount}} other {# de persoane nu au folosit niciun agent, dar munca făcută pentru ele a costat {amount}}}"
       },
       "version-compare": {
         "empty": {
@@ -4841,7 +4866,8 @@
       "evening": "Bună seara",
       "morningNamed": "Bună dimineața, {name}",
       "afternoonNamed": "Bună ziua, {name}",
-      "eveningNamed": "Bună seara, {name}"
+      "eveningNamed": "Bună seara, {name}",
+      "automatic": "{count, plural, =1 {1 run a pornit automat în numele tău.} few {# run-uri au pornit automat în numele tău.} other {# de run-uri au pornit automat în numele tău.}}"
     },
     "discover": {
       "next": "Următorul sfat",
@@ -6216,11 +6242,11 @@
       },
       "activity-overview": {
         "title": "Monitorizează activitatea",
-        "body": "Fiecare run este înregistrat cu costul și rezultatul său, astfel încât să poți vedea ce au făcut agenții tăi și să intervii când unul așteaptă o decizie. Aceste cifre rezumă totul."
+        "body": "Fiecare run este înregistrat cu costul și rezultatul său, astfel încât să poți vedea ce au făcut agenții tăi și să intervii când unul așteaptă o decizie. Cifra de pe fiecare filă îi rezumă conținutul."
       },
       "activity-runs": {
-        "title": "Fiecare run",
-        "body": "Istoricul complet: cine a rulat ce agent, cât a costat și cum s-a încheiat. Filtrează-l sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
+        "title": "Istoric run-uri",
+        "body": "Cine a rulat ce agent, cât a costat și cum s-a încheiat. Munca pe care platforma o face din proprie inițiativă pentru oameni rămâne ascunsă până când alegi să o afișezi, la fel și verificările de monitorizare fără noutăți. Filtrează lista sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
       },
       "activity-spend": {
         "title": "Unde s-au dus banii",
@@ -6614,10 +6640,6 @@
         "title": "Găsește un server",
         "body": "Caută în catalog sau restrânge rezultatele după categorie și după faptul dacă l-ai conectat deja."
       },
-      "notification-bell": {
-        "title": "Rămâi la curent",
-        "body": "Un run eșuat, o aprobare care te așteaptă, un budget aproape epuizat, un mesaj de la un administrator de implementare — totul ajunge aici, cu comutatoare pentru aplicație și e-mail pentru tipurile pe care le poți dezactiva din Setări."
-      },
       "org-assistant": {
         "title": "Arhitectul AI",
         "body": "Activează sau dezactivează Arhitectul AI al organizației. Editează-i modelul, instrucțiunile și cunoștințele din Agenți, ca pe orice alt agent."
@@ -6893,7 +6915,7 @@
       },
       "assistant-widget": {
         "title": "Arhitectul tău",
-        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Asistent."
+        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Cont și securitate."
       },
       "groups-new": {
         "title": "Adaugă un grup",
@@ -7237,10 +7259,10 @@
       },
       "org-proactivity-model": {
         "title": "Alege modelul de proactivitate",
-        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte și monitorizărilor MCP. Aceste verificări folosesc acest model independent de inițiatorul AgenticOS afișat în Activitate."
+        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte. Acestea folosesc modelul independent de agentul de pornire AgenticOS. Monitorizarea folosește modelul fiecărui agent selectat."
       },
       "org-proactivity": {
-        "title": "Proactivitate",
+        "title": "Sugestii ale asistentului și monitorizare",
         "body": "Configurează sugestiile de peste noapte, monitorizările conexiunilor și mesajele proactive de întâmpinare în chat. Alege aici modelul, programarea și budget-ul per persoană."
       },
       "project-file-location": {
@@ -7397,7 +7419,7 @@
       },
       "org-system-agents": {
         "title": "Servicii de fundal",
-        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Setările pentru rezumatul zilnic sunt în Proactivitate."
+        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Rezumatul zilnic se setează pe cardul Briefing zilnic și sugestii."
       },
       "personal-coding-accounts": {
         "title": "Conturi de programare",
@@ -8858,7 +8880,6 @@
       "deletePermanently": "Șterge definitiv",
       "draftAsStandsWhat": "Ciorna în starea actuală: ce ajunge la acest agent și ce accesează el. Un chenar punctat indică ceva de care nu este atașat nimic.",
       "duplicate": "Duplică",
-      "eachPublishFreezesSpec": "Fiecare publicare îngheață un spec. Run-urile înregistrează versiunea, așa că ceea ce a făcut un agent marțea trecută rămâne verificabil chiar și după zeci de modificări. Restaurarea publică o nouă versiune copiată din cea veche — cronologia arată că a avut loc o revenire, în loc să pretindă că versiunea greșită nu a existat.",
       "environments": "Medii",
       "filterByStatus": "Stare",
       "filterByCategory": "Categorie",
@@ -9825,13 +9846,11 @@
       "openTheChatBehind": "Deschide chatul în care a avut loc acest run",
       "openTheRunItCame": "Deschide run-ul din care provine",
       "openTheTraceInLogfire": "Deschide urma în Logfire",
-      "othersRanAgents": "{count, plural, =1 {Încă 1 persoană a rulat cel puțin un agent} few {Încă # persoane au rulat cel puțin un agent} other {Încă # de persoane au rulat cel puțin un agent}}",
       "perPersonDisclosure": "Constructorii și operatorii văd și ei această listă, nu doar proprietarii și administratorii.",
       "perVersionCompleted": "finalizate",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
       "personColumn": "Persoană",
-      "askedByColumn": "Solicitat de",
       "personFilter": "Persoană",
       "previousRun": "Run-ul anterior",
       "problemsOnly": "Probleme",
@@ -9930,7 +9949,7 @@
       "version": "versiune",
       "versionFilter": "Versiune",
       "versionStripCouldNot": "Rezumatul pe versiuni nu a putut fi citit",
-      "versionsCaption": "Ultimele 30 de zile, astfel încât o versiune poate afișa mai puține run-uri decât întregul istoric din tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. Run-urile includ și ce a făcut această versiune ca delegat.",
+      "versionsCaption": "Perioada selectată, fără run-urile de evaluare, fără munca platformei și fără răspunsurile automate pe canale, astfel încât o versiune poate afișa mai puține run-uri decât tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. {delegated, select, no {Run-urile nu includ ce a făcut această versiune ca delegat.} other {Run-urile includ și ce a făcut această versiune ca delegat.}} Celelalte filtre ale tabelului nu se aplică aici.",
       "versionsTitle": "După versiune",
       "whatWentIn": "Date de intrare",
       "whatYourAgentsDid2": "Ce au făcut agenții tăi, cât a costat și ce așteaptă aprobarea unei persoane.",
@@ -9953,7 +9972,7 @@
       "anAgent": "Un agent",
       "decidedSection": "Decise",
       "waitingSection": "Așteaptă de la tine",
-      "share": "Partajează",
+      "share": "Pondere",
       "monthAgainstCap": "{spent} din {cap} luna aceasta",
       "spendOverTime": "Cheltuieli în timp",
       "actionInService": "{action} în {service}",
@@ -9992,7 +10011,6 @@
       "stepApprovalLength": "{count, number} din {max, number} de caractere",
       "stepApprovalNotYours": "Doar persoanele menționate în acest pas pot lua o decizie.",
       "stepApprovalEdited": "Editat",
-      "surfaceProactive": "Proactiv",
       "surfaceTable": "Tabel",
       "standaloneRequest": "Solicitare către model",
       "standaloneResponse": "Răspuns de la model",
@@ -10008,7 +10026,7 @@
       "grading": "Notare: {input}",
       "sourceFilter": "Sursă",
       "anySource": "Orice sursă",
-      "sourceConversations": "Conversații",
+      "sourceConversations": "Munca agenților",
       "sourceEvaluation": "Îmbunătățire și Evaluări",
       "sourceSystem": "Agenți de sistem",
       "source": {
@@ -10121,7 +10139,39 @@
       "setBudget": "Stabilește un buget",
       "averageRun": "{amount} pe run, în medie",
       "undoAnswer": "Anulează",
-      "runNeedsPermission": "Pentru a citi un run este necesară permisiunea runs:view, pe care acest cont nu o are. Adresează-te unui administrator al acestei organizații."
+      "runNeedsPermission": "Pentru a citi un run este necesară permisiunea runs:view, pe care acest cont nu o are. Adresează-te unui administrator al acestei organizații.",
+      "narrowedToDirectRuns": "Restrâns la un singur agent, fără ceea ce a făcut ca delegat al altcuiva.",
+      "approvalsOfEveryGroup": "Această coadă este a întregii organizații. Grupul ales nu o restrânge.",
+      "peopleNotListed": "{count, plural, =1 {Mai este 1 persoană care nu apare în tabel} few {Mai sunt # persoane care nu apar în tabel} other {Mai sunt # de persoane care nu apar în tabel}}",
+      "nothingNew": "Nicio noutate",
+      "platformWork": "Munca platformei",
+      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe. Din ea fac parte și verificările de monitorizare fără noutăți.",
+      "platformWorkInMonth": "Suma lunară de sub numele unui agent include munca platformei, deoarece și aceasta se scade din budget-ul lunar al agentului.",
+      "platformWorkLimits": "Rezumatul zilnic, întreținerea memoriei și toate monitorizările pot fi limitate sau dezactivate în <services>{tab}</services>, o singură monitorizare în <routines>{page}</routines>, iar întrebările următoare și deciziile de participare în canal, în setările fiecărui <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Vezi munca platformei pe tipuri</link>.",
+      "platformWorkKind": "Tip de muncă",
+      "platformWorkWatchChecks": "Verificări de monitorizare fără noutăți",
+      "platformWorkOther": "Altă muncă a platformei",
+      "noPlatformWorkInWindow": "Nicio muncă a platformei în acest interval",
+      "platformWorkLeftOutCount": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișează-le</toggle>.",
+      "platformWorkLeftOut": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse. <toggle>Afișează-le</toggle>.",
+      "platformWorkIncluded": "Munca platformei și verificările de monitorizare fără noutăți sunt incluse. <toggle>Ascunde-le</toggle>.",
+      "onlyPlatformWork": "Niciun run în afară de munca platformei",
+      "onlyPlatformWorkHint": "Această listă ascunde verificările de monitorizare fără noutăți și ceea ce face platforma din proprie inițiativă pentru oameni. Niciun alt run nu corespunde filtrelor.",
+      "showPlatformWork": "Afișează munca platformei",
+      "problemsAndPartial": "Probleme și răspunsuri parțiale",
+      "showDelegatedRuns": "Afișează și asta",
+      "spentOnNobodyListed": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări, îmbunătățiri, indexare și conversații private pe WhatsApp cu persoane fără cont.",
+      "spentOnNobodyListedInGroup": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări și îmbunătățiri.",
+      "spentInNoRow": "{amount} din cheltuielile de mai sus nu apar în niciun rând din acest tabel: de exemplu indexarea, costurile de workflow-uri și run-urile șterse.",
+      "automaticRuns": "Automate",
+      "runsOfPersonHint": "Run-uri numără ce a pornit persoana însăși. Automate numără ce a rulat în numele ei fără ea, de exemplu rutine, monitorizări, workflow-uri și răspunsuri în canale. Include și run-urile persoanelor fără cont care au folosit o pagină sau un widget publicat de ea ori un agent adăugat de ea într-un canal. Costul le include pe amândouă.",
+      "runsOfRowHint": "Run-uri numără toate run-urile, inclusiv munca platformei și sarcinile pe care un agent le-a dat altuia.",
+      "nobodyInGroupUsedAnAgent": "Nimeni din acest grup nu a folosit un agent în acest interval",
+      "surfaceWatchCheck": "Verificare de monitorizare",
+      "surfaceChannelReply": "Răspuns pe canal",
+      "sourcePerson": "Pornite de o persoană",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -10279,7 +10329,7 @@
         "noTimeZone": "Nesetat"
       },
       "prefSuggestion": "Sugestii pentru tine",
-      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat – o cerere pe care o tot repeți, un pachet de rol, profilul tău. Cel mult o dată pe zi, către tine.",
+      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat, de exemplu o rutină pentru o cerere pe care o tot repeți. Cel mult o dată pe zi, către tine.",
       "prefCapabilityRequested": "O capability solicitată",
       "prefCapabilityRequestedTrigger": "Cineva a solicitat o capability care îi lipsește unuia dintre agenții tăi. Trimis proprietarului agentului, o dată per persoană și capability.",
       "prefFinding": "Constatări din monitorizările tale",
@@ -10365,7 +10415,7 @@
       "prefContentReported": "Mesaje raportate",
       "prefContentReportedTrigger": "Un membru raportează un mesaj ca fiind necorespunzător. Trimis persoanelor care gestionează membrii.",
       "prefTableCellsReview": "Celule de revizuit",
-      "prefTableCellsReviewTrigger": "Un agent care completa o coloană de tabel nu a fost sigur de unele celule. Trimis cel mult o dată pe zi per coloană, membrului a cărui modificare sau Start a pornit completarea.",
+      "prefTableCellsReviewTrigger": "Un agent care completa o coloană de tabel nu a fost sigur de unele celule sau nu le-a putut completa. Trimis cel mult o dată pe zi per coloană, membrului a cărui modificare sau acțiune Pornește a declanșat completarea.",
       "prefMemoryDeadlineChange": "Modificări ale termenelor din memorie",
       "prefMemoryDeadlineChangeTrigger": "Un angajament comun pe care îl poți citi își schimbă termenul, este anulat sau necesită revizuire."
     },
@@ -12303,7 +12353,7 @@
       "title": "Sugestii ale asistentului și monitorizare",
       "description": "Sugestiile bazate pe conversații și monitorizarea doar-citire sunt independente. Rutinele programate și cele pe bază de evenimente nu necesită activarea sugestiilor.",
       "nightly": "Briefing zilnic și sugestii",
-      "nightlyHint": "Sugerează rutine, agenți și actualizări de profil din conversațiile recente și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
+      "nightlyHint": "Sugerează rutine, agenți și sarcini din conversații și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
       "model": "Model",
       "modelHint": "Folosit doar pentru a sugera îmbunătățiri din conversații. Monitorizarea folosește modelul fiecărui agent selectat.",
       "label": "Limită per persoană ({currency} pe lună)",
@@ -12354,14 +12404,15 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing zilnic",
-          "what": "Analiza nocturnă a săptămânii fiecărei persoane și briefingul construit pe baza ei."
+          "what": "Analiza nocturnă a conversațiilor și a memoriei fiecărei persoane, care îi pregătește sugestiile."
         },
         "memory_maintenance": {
           "name": "Întreținere memorie",
           "what": "Citește o dată un chat încheiat și înregistrează faptele durabile, preferințele și deciziile din acesta, în contextul propriu al conversației. Nu rulează nimic cât timp este dezactivat sau nu are model."
         }
       },
-      "starterAgentMissing": "Acest rol nu face nimic momentan: agentul de pornire AgenticOS sub care este înregistrat lipsește, nu este publicat sau a fost redenumit. Publică-l din nou sub identificatorul agenticos."
+      "starterAgentMissing": "Acest rol nu face nimic momentan: agentul de pornire AgenticOS sub care este înregistrat lipsește, nu este publicat sau a fost redenumit. Publică-l din nou sub identificatorul agenticos.",
+      "waitingForModel": "Întreținerea memoriei este activată, dar așteaptă un model. Chaturile încheiate înainte de alegerea lui nu sunt citite, nici mai târziu."
     },
     "agentsPerChat": "Agenți într-un singur chat",
     "agentsPerChatDescription": "Câți agenți pot aduce utilizatorii într-un chat cu @, incluzându-l pe cel cu care a început. Fiecare răspunde în numele propriu și citește ce au spus ceilalți.",
@@ -12913,8 +12964,6 @@
     "fireCount": "{count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}",
     "fireStarting": "Se pornește…",
     "fireNotStarted": "Această solicitare s-a încheiat fără un run disponibil în istoric.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Deschide run-ul",
     "fireStatus": {
       "completed": "reușit",
       "failed": "eșuat",
@@ -13177,7 +13226,12 @@
     "keepRunning": "Păstrează „{name}” activă",
     "nextDays": "Următoarele șapte zile",
     "nothingThatDay": "În ziua aceea nu rulează nimic.",
-    "recentRuns": "{count, plural, one {Ultima rulare} few {Ultimele # rulări} other {Ultimele # de rulări}}, {failed} eșuate"
+    "recentRuns": "{count, plural, one {Ultima rulare} few {Ultimele # rulări} other {Ultimele # de rulări}}, {failed} eșuate",
+    "whose": {
+      "label": "Ale cui rutine",
+      "everyone": "Toată lumea",
+      "mine": "Ale mele"
+    }
   },
   "portals": {
     "backToServices": "Înapoi la servicii",
@@ -13951,16 +14005,8 @@
     "markAllRead": "Marchează toate ca citite",
     "loadMore": "Încarcă mai multe",
     "failedLoad": "Notificările nu au putut fi încărcate",
-    "unreadCount": "{count, plural, =1 {1 notificare necitită} few {# notificări necitite} other {# de notificări necitite}}",
     "rowUnread": "Necitită",
     "rowRead": "Citită",
-    "empty": {
-      "title": "Încă nu există notificări",
-      "description": "Alertele de budget, aprobările, eșecurile de run-uri și altele vor apărea aici."
-    },
-    "clearAll": "Șterge tot",
-    "dismissRow": "Respinge",
-    "triggerLabel": "Notificări{count, plural, =0 {} one {, # necitită} few {, # necitite} other {, # necitite}}",
     "outcome": {
       "improvement": {
         "ready": "Îmbunătățirea ta pentru {agent} este gata de revizuire.",
@@ -14024,7 +14070,8 @@
         "not_completed": "Verificarea sa nu s-a finalizat cu succes; verifică Activitatea.",
         "budget_paused": "Verificarea sa a atins o limită de run; verifică Activitatea și budget-ul.",
         "delivery_unavailable": "Conversația sa sursă este indisponibilă. Verifică destinația de livrare.",
-        "watch_auto_stopped": "Pusă în pauză automat după {failures, plural, one {# verificare nereușită} few {# verificări nereușite} other {# de verificări nereușite}}. Verifică Activitatea și reia când ești pregătit."
+        "watch_auto_stopped": "Pusă în pauză automat după {failures, plural, one {# verificare nereușită} few {# verificări nereușite} other {# de verificări nereușite}}. Verifică Activitatea și reia când ești pregătit.",
+        "finding_not_saved": "A găsit ceva, dar nu s-a putut salva. Verifică personal sursa sa."
       },
       "capabilityRequested": "{requester} a solicitat capability {capability} în {agent}: {reason}",
       "suggestionsReady": "AgenticOS are {count, plural, one {o sugestie nouă} few {# sugestii noi} other {# de sugestii noi}} pentru tine.",
@@ -14101,8 +14148,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Termen limită modificat} cancelled {Termen limită anulat} other {Termenul limită necesită verificare}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook semnat} other {Memorie verificată}}",
       "briefingNeedsModel": "Sugestiile sunt activate, dar nu este ales încă niciun model. Alege unul în AI și servicii."
     },
-    "needsAttention": "Necesită atenție",
-    "repeated": "Repetată de {count} ori"
+    "needsAttention": "Necesită atenție"
   },
   "workflows": {
     "pickerWebhookCredentials": "Date de autentificare webhook",
@@ -16519,7 +16565,9 @@
       "label": "Grup",
       "every": "Toate grupurile",
       "nothingShared": "Nimic de aici nu este partajat cu {name} încă",
-      "nothingSharedHint": "Partajează ceva cu grupul din panoul său de partajare sau adaugă mai multe elemente deodată din pagina grupului."
+      "nothingSharedHint": "Partajează ceva cu grupul din panoul său de partajare sau adaugă mai multe elemente deodată din pagina grupului.",
+      "remove": "Elimină filtrul {name}",
+      "unknown": "Grup necunoscut"
     },
     "addToGroupAll": "Selectează tot",
     "addToGroupNone": "Golește",
@@ -16530,7 +16578,10 @@
     "formDescription": "Alege un nume și o pictogramă. Adaugă o scurtă descriere ca oamenii să știe ce își are locul aici.",
     "budgetOptions": "Limită de budget",
     "agentsFor": "Agenți pentru acest grup",
-    "addTile": "Agent, aplicație, skill sau bază de cunoștințe"
+    "addTile": "Agent, aplicație, skill sau bază de cunoștințe",
+    "spendLeavesOut": "Suma nu include rutinele, monitorizările și cea mai mare parte din munca platformei, deoarece budget-ul lunar nu le limitează.",
+    "spendLeavesOutNoCap": "Suma nu include rutinele, monitorizările și cea mai mare parte din munca platformei.",
+    "fullSpend": "Vezi toate cheltuielile în panoul grupului"
   },
   "directory": {
     "searchMappings": "Caută mapări…",
@@ -19203,7 +19254,7 @@
   "watches": {
     "title": "Monitorizare doar în citire",
     "description": "Asistentul verifică conturile tale conectate conform unei programări și îți spune ce este nou. Doar citește și numai tu vezi ce găsește.",
-    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, la Proactivitate.",
+    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, în AI și servicii, cu comutatorul „Permite rutine de monitorizare doar-citire”.",
     "noConnections": "Conectează mai întâi unul dintre conturile tale pe pagina serverelor MCP — GitHub, Linear, căsuța ta poștală.",
     "add": "Monitorizează și informează",
     "resumed": "Monitorizarea a fost reluată",
@@ -19371,7 +19422,11 @@
     "reportMode": "Când să raporteze",
     "reportModeHint": "O citire eșuată sau indisponibilă este întotdeauna afișată ca eșec.",
     "changesOnly": "Doar când se schimbă ceva relevant",
-    "everyCheck": "După fiecare verificare, chiar și fără modificări"
+    "everyCheck": "După fiecare verificare, chiar și fără modificări",
+    "rowNeverLooked": "{cadence} · nicio verificare finalizată încă",
+    "ownedBy": "Proprietar: {name}",
+    "onlyOwnerChanges": "Doar proprietarul o poate modifica sau opri.",
+    "active": "Activă"
   },
   "inbox": {
     "title": "Inbox",
@@ -19379,9 +19434,9 @@
     "filterLabel": "Arată",
     "filter": {
       "all": "Toate",
-      "approvals": "Aprobări",
-      "watches": "Rezultate",
-      "done": "Finalizate"
+      "done": "Finalizate",
+      "waiting": "Te așteaptă",
+      "new": "Noutăți"
     },
     "empty": {
       "title": "Nimic nu așteaptă aici",
@@ -19458,6 +19513,36 @@
         "team": "Invită"
       },
       "later": "Mai târziu"
+    },
+    "newEmpty": "Nimic nou",
+    "andMore": "și încă {count}",
+    "matter": {
+      "run_failed": "Rulare eșuată",
+      "budget_exceeded": "Buget atins",
+      "capability_requested": "Cerere de capabilitate",
+      "artifact_share_requested": "Cerere pentru o aplicație",
+      "channel_binding_requested": "Cerere de canal",
+      "content_reported": "Mesaj raportat",
+      "table_cells_review": "Celule de verificat",
+      "memory_deadline_change": "Termen modificat",
+      "ingestion_failed": "Fișier neadăugat",
+      "mcp_server_down": "Serverul nu răspunde",
+      "eval_suite_failed": "Evaluare eșuată",
+      "workflow_log_alert": "Alertă din jurnalul workflow",
+      "background_task_paused": "Sarcini de fundal oprite"
+    },
+    "step": {
+      "open": "Deschide",
+      "raise": "Mărește",
+      "review": "Verifică",
+      "reconnect": "Reconectează",
+      "logs": "Deschide jurnalul",
+      "resume": "Reia",
+      "done": "Rezolvat",
+      "dismiss": "Ignoră",
+      "decline": "Refuză",
+      "approve": "Aprobă",
+      "reject": "Respinge"
     }
   },
   "datasets": {
@@ -19763,8 +19848,6 @@
       "order_mode": "Cum sunt potrivite apelurile așteptate"
     },
     "hint": {
-      "input": "Scrie mesajul utilizatorului la care ar trebui să răspundă agentul.",
-      "reference_answer": "Răspunsul corect sau faptele pe care răspunsul trebuie să le includă.",
       "counter_example": "Un răspuns incorect pe care agentul trebuie să evite să îl repete.",
       "note": "Adaugă context pentru oricine revizuiește acest caz.",
       "history": "Replicile anterioare, cele mai vechi primele. Lasă gol pentru un singur mesaj.",
@@ -19842,7 +19925,6 @@
     "generate": "Generează",
     "importRowProblem": "Rândul {row}: {message}",
     "importRowFieldProblem": "Rândul {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 verificare} few {# verificări} other {# de verificări}}",
     "anonymisedHint": "Persoana de la care a fost preluat acest caz a fost ștearsă, așa că textul lui a fost eliminat. Run-urile de evaluare îl omit până când îl rescrii sau îl elimini.",
     "anonymisedInput": "Eliminat: persoana de la care a fost preluat acest caz a fost ștearsă.",
     "editDetails": "Editează detaliile",
@@ -20009,7 +20091,6 @@
     "table": {
       "question": "Întrebare",
       "source": "Sursă",
-      "expectations": "Rezultat așteptat",
       "tags": "Etichete",
       "actions": "Acțiuni",
       "number": "Număr caz"
@@ -20032,17 +20113,15 @@
     "importJsonlHint": "JSONL: câte un obiect JSON pe linie. Folosește tablouri pentru history, expected_tool_calls, checks și tags. Încarcă .jsonl, nu un tablou JSON.",
     "settingsTab": "Setări",
     "caseSection": {
-      "tools": "Așteptări privind instrumentele",
-      "checks": "Verificări suplimentare",
-      "labels": "Etichete și note",
-      "history": "Contextul conversației",
-      "counter": "Contraexemplu"
+      "tools": "Folosește un instrument",
+      "checks": "Alte verificări",
+      "labels": "Etichete și notă",
+      "history": "Mesaje anterioare",
+      "counter": "Nu trebuie să spună"
     },
-    "optionalField": "Opțional",
     "historyMessagePlaceholder": "Mesajul anterior, exact așa cum a fost trimis…",
     "placeholder": {
       "input": "de ex. Când va ajunge rambursarea mea?",
-      "reference_answer": "de ex. Rambursările ajung pe card în termen de 5 zile lucrătoare.",
       "counter_example": "de ex. Rambursările durează întotdeauna 30 de zile.",
       "note": "De exemplu: previne menționarea vechiului termen de rambursare."
     },
@@ -20062,12 +20141,6 @@
     "sourceUserMessage": "Mesaj utilizator",
     "sourceAgentAnswer": "Răspuns agent",
     "conversationTitle": "Conversație",
-    "editor": {
-      "conversation": "Conversație",
-      "conversationHint": "Mesajul și contextul pe care le primește agentul.",
-      "expectations": "Comportament așteptat",
-      "expectationsHint": "Ce include un răspuns bun și cum este verificat."
-    },
     "journey": {
       "next": {
         "grading": "Configurează evaluarea",
@@ -20131,6 +20204,23 @@
       "summary": "{good} din {total} răspunsuri au fost bune",
       "fix": "Corectează {count, plural, one {# întrebare} few {# întrebări} other {# de întrebări}}",
       "close": "Închide"
+    },
+    "addAnother": "Adaugă altă întrebare",
+    "fromConversations": "Din conversații reale",
+    "noConversations": "Nu ai încă nicio conversație.",
+    "untitledConversation": "Fără titlu",
+    "writeFromScratch": "Scrie una de la zero",
+    "chooseQuestion": "Alege o întrebare care merită pusă din nou",
+    "correctIt": "Corectează",
+    "keepAnswer": "Răspuns bun, păstrează-l",
+    "someoneWrites": "Cineva scrie",
+    "whatShouldItSay": "Ce ar trebui să răspundă agentul?",
+    "askAgain": "Întreabă din nou",
+    "versions": {
+      "questions": "Întrebări",
+      "byVersion": "După versiune",
+      "notAsked": "Nu a fost pusă",
+      "right": "Răspunsuri corecte"
     }
   },
   "knowledgeGaps": {
@@ -22161,50 +22251,32 @@
   },
   "wikiGraph": {
     "title": "Vizualizare graf",
-    "files": "Vizualizare fișiere",
-    "search": "Caută o notă, un alias sau o etichetă",
-    "refresh": "Reîmprospătează",
     "loading": "Se citesc notele Markdown…",
-    "automatic": "Se reîmprospătează la fiecare 30 de secunde cât timp este vizibil",
     "failed": "Nu s-a putut citi acest workspace. Reîncearcă sau verifică-ți accesul.",
-    "counts": "{pages, plural, =1 {1 notă} few {# note} other {# de note}} · {links, plural, =1 {1 legătură} few {# legături} other {# de legături}}",
     "partial": "Acest graf este incomplet",
     "limits": "Scanarea citește până la 200 de note, 256 KiB per fișier și 8 MiB în total, cu până la 256 de relații per notă și 2048 în întregul graf. Reîmprospătează după editare sau restrânge setul de fișiere. Aliasurile și etichetele împart o limită de 128 de intrări per notă și 4096 în întregul graf.",
     "skipped": "Omis: {path}",
     "unreadable": "Nu s-a putut citi: {path}",
     "invalidFrontmatter": "Frontmatter YAML nevalid. Metadatele au fost ignorate pentru aceste note: {paths}",
-    "empty": "Adaugă note Markdown cu linkuri wiki, linkuri Markdown sau relații în frontmatter pentru a construi un graf.",
-    "open": "Deschide nota",
-    "notes": "Note",
-    "noMatches": "Nicio notă corespunzătoare",
-    "outgoing": "Legături către",
-    "backlinks": "Legături inverse",
-    "none": "Niciuna",
     "unresolved": "Legături nerezolvate",
     "missing": "{target} — lipsește din această scanare",
     "ambiguous": "{target} — mai multe note corespunzătoare",
-    "zoomIn": "Mărește",
-    "zoomOut": "Micșorează",
-    "reset": "Resetează vizualizarea",
-    "overview": "Prezentare generală a grafului",
-    "details": "Detalii notă",
-    "closeDetails": "Închide detaliile notei",
-    "showLabels": "Arată toate etichetele",
-    "showArrows": "Arată săgețile de direcție",
-    "fileBrowser": "Fișiere",
     "allFiles": "Toate fișierele",
-    "clearFolder": "Șterge filtrul de dosar",
-    "filterFolder": "Filtrează graful la {path}",
-    "fileBrowserHint": "Doar notele Markdown indexate apar în graf. Celelalte fișiere se deschid în vizualizatorul de fișiere.",
-    "groups": "Grupuri",
-    "resetFilters": "Resetează filtrele",
-    "groupBy": "Grupează după",
-    "folders": "Dosare",
-    "tags": "Etichete",
-    "toggleGroup": "Comută grupul {group}",
     "rootFolder": "Dosar rădăcină",
-    "untagged": "Fără etichetă",
-    "visibleNotes": "{visible} din {total} note vizibile"
+    "search": "Găsește un fișier",
+    "open": "Deschide fișierul",
+    "empty": "Leagă fișierele Markdown între ele sau de alte fișiere, iar legăturile apar aici.",
+    "emptyTitle": "Încă nu există fișiere legate",
+    "connectedTo": "<name>{file}</name> și cu ce este legat",
+    "mentionedIn": "Menționat în",
+    "uses": "Folosește",
+    "mentionsIt": "Îl menționează",
+    "usedHere": "Folosit aici",
+    "noLinks": "Încă nu este legat de alte fișiere",
+    "views": "Arată fișierele ca",
+    "listView": "Listă",
+    "graphView": "Graf",
+    "noMatches": "Niciun fișier potrivit"
   },
   "workspaceHome": {
     "newChat": "Chat nou",
@@ -22289,8 +22361,8 @@
     "title": "Configurare disponibilă",
     "voiceModel": "Vocea nu are un provider sau un model implicit. Alege-le în AI și servicii → Voce pentru a folosi transcrierea bazată pe provider.",
     "voiceKey": "Vocea are un provider și un model, dar nu are cheie. Selectează o cheie a organizației în AI și servicii → Voce.",
-    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Sugestii ale asistentului și monitorizare dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
-    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege un model în Proactivitate.",
+    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Briefing zilnic și sugestii dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
+    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege unul pe cardul Briefing zilnic și sugestii.",
     "memoryModel": "Întreținerea memoriei nu are niciun model selectat. Alege unul în AI și servicii → Servicii în fundal pentru a folosi întreținerea automată a memoriei.",
     "architectModel": "Arhitectul are nevoie de un model. Deschide-l în Agent Builder din AI și servicii și selectează unul.",
     "mobilePush": "Notificările push pentru iPhone nu au nicio cheie Apple configurată. Adaugă cheia ta APNs aici dacă folosești propriul build al aplicației iOS."
@@ -33120,7 +33192,6 @@
     "recentTitle": "Run-uri recente în fundal",
     "recentEmpty": "Nimic nu a rulat încă de la sine.",
     "routineRun": "Run al rutinei",
-    "watchRun": "Verificare de monitorizare",
     "issue": {
       "routineStopped": "{name} s-a oprit după eșecuri repetate",
       "routineSetup": "{name} necesită configurare înainte de a putea rula",
@@ -33128,7 +33199,7 @@
       "routineFailing": "{name} a eșuat la ultimul run",
       "watchStopped": "Monitorizarea {name} s-a oprit",
       "watchFailing": "Monitorizarea {name} a eșuat la ultima verificare",
-      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă săptămâna aceasta"
+      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă în ultimele 7 zile"
     }
   },
   "moderation": {
@@ -33661,5 +33732,29 @@
       "other": "Alt tip de server",
       "private": "Pentru acest model, întrebările și fișierele nu ies din rețeaua ta."
     }
+  },
+  "specChanges": {
+    "nothing": "Nu s-a schimbat nimic.",
+    "instructions": "Instrucțiuni modificate",
+    "model": "Model modificat",
+    "modelTo": "Trecut la {name}",
+    "limitTo": "Limita lunară setată la {amount}",
+    "limitRemoved": "Limita lunară eliminată",
+    "capability": {
+      "added": "Poate folosi acum {name}",
+      "removed": "Nu mai folosește {name}",
+      "asks": "Întreabă înainte de a folosi {name}",
+      "acts": "Nu mai întreabă înainte de a folosi {name}",
+      "settings": "Mod de utilizare modificat: {name}"
+    },
+    "linked": {
+      "collection_ids": "Baze de cunoștințe modificate",
+      "skill_ids": "Skill-uri modificate",
+      "context_ids": "Fișiere de context modificate",
+      "table_bindings": "Tabele modificate",
+      "mcp_servers": "Servere MCP modificate",
+      "subagents": "Agenții pe care îi poate întreba modificați"
+    },
+    "other": "{count, plural, one {Încă o setare modificată} few {Încă # setări modificate} other {Încă # de setări modificate}}"
   }
 }

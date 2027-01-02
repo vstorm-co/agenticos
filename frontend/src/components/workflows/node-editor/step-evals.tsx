@@ -192,7 +192,7 @@ function CaseRow({
               result?.passed === null
                 ? "text-muted-foreground h-4 w-4 animate-spin"
                 : result?.passed
-                  ? "h-4 w-4 text-emerald-600"
+                  ? "text-success h-4 w-4"
                   : "text-destructive h-4 w-4"
             }
           />
@@ -208,7 +208,7 @@ function CaseRow({
             {t("said", { actual: result.actual || t("nothing") })}
           </p>
         )}
-        {result?.reason != null && <p className="text-destructive text-xs">{result.reason}</p>}
+        {result?.reason != null && <p className="text-destructive-ink text-xs">{result.reason}</p>}
         {result?.workflow_run_id != null && (
           <Link
             href={ROUTES.WORKFLOW_RUN_DETAIL(workflowId, result.workflow_run_id)}

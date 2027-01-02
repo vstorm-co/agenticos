@@ -174,7 +174,7 @@ function ForkForm({
         </fieldset>
         {error && !ready && (
           <div className="flex items-center gap-2">
-            <p role="alert" className="text-destructive flex-1 text-sm">
+            <p role="alert" className="text-destructive-ink flex-1 text-sm">
               {getErrorMessage(error, tErrors)}
             </p>
             <Button variant="outline" size="sm" loading={retrying} onClick={() => void retry()}>
@@ -183,7 +183,7 @@ function ForkForm({
           </div>
         )}
         {refusal !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {refusal}
           </p>
         )}

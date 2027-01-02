@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
+import type { Agent } from "@/types/agents";
 import type { ChangeEvent } from "@/types/change-events";
 import type { Conversation, ConversationMessage } from "@/types/conversation";
 import { messageOf } from "./composer-editor";
@@ -405,12 +406,12 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
-function chooseAgent(id = "a-1") {
+function chooseAgent(id = "a-1", fields: Partial<Agent> = {}) {
   const base = get.getMockImplementation()!;
   get.mockImplementation((url: string) =>
     url === "/agents"
       ? Promise.resolve({
-          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos" }],
+          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos", ...fields }],
           total: 1,
         })
       : base(url),
@@ -741,7 +742,7 @@ describe("the chat container - following the transcript", () => {
     act(() =>
       useChatStore.getState().addMessage({
         id: "m-1",
-        role: "user",
+        role: "assistant",
         content: "Send the invoice",
         timestamp: new Date(),
       }),
@@ -1639,7 +1640,7 @@ describe("the chat container - an answer still being written after its person le
     });
   });
 
-  it("checks an unsaved answer by following its running turn and re-reading the transcript", async () => {
+  it("follows a running turn it lost sight of and reads its answer, by itself", async () => {
     useConversationStore.getState().setCurrentConversationId(LEFT);
     useConversationStore.getState().setCurrentMessages([
       {
@@ -1651,15 +1652,15 @@ describe("the chat container - an answer still being written after its person le
       },
     ]);
     mount();
-    const check = await screen.findByRole("button", { name: "Check for it" });
+    // Its turn is drawn as going on, and nobody is asked to press anything.
+    expect(await screen.findByText("Working out what you need")).toBeVisible();
     socket.send.mockClear();
-    await userEvent.click(check);
-    expect(socket.send).toHaveBeenCalledWith({ type: "attach", conversation_id: LEFT });
-    expect(await screen.findByText("Checked the saved conversation.")).toBeVisible();
+    await waitFor(
+      () => expect(socket.send).toHaveBeenCalledWith({ type: "attach", conversation_id: LEFT }),
+      SETTLE,
+    );
     unsaved = 0;
-    await userEvent.click(check);
-    expect(await screen.findByText("Here is the rollout plan")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Check for it" })).toBeNull();
+    expect(await screen.findByText("Here is the rollout plan", {}, SETTLE)).toBeVisible();
   });
 
   it("uses the persisted run start for a resumed stream and its sidebar clock", async () => {
@@ -1675,7 +1676,7 @@ describe("the chat container - an answer still being written after its person le
       },
     ]);
     mount();
-    await screen.findByText(/still answering when you left/);
+    await screen.findByText("Working out what you need");
     receive("turn_attached", { conversation_id: LEFT });
     receive("model_request_start", {});
     receive("tool_call", { tool_name: "get_project", args: {}, tool_call_id: "read-1" });
@@ -1771,7 +1772,7 @@ describe("the chat container - an answer still being written after its person le
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
     const reads = () =>
       get.mock.calls.filter(
         ([url]) => url === `/conversations/${LEFT}/messages?latest=true&limit=101`,
@@ -1829,7 +1830,7 @@ describe("the chat container - an answer still being written after its person le
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
-    expect(screen.queryByText(/still answering when you left/)).toBeNull();
+    expect(screen.queryByText("Working out what you need")).toBeNull();
   });
 
   it("says the opened chat was seen, though nothing in it was unread", async () => {
@@ -1867,7 +1868,7 @@ describe("the chat container - an answer still being written after its person le
         <ChatContainer />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
 
     running = null;
     unsaved = 1;
@@ -1898,7 +1899,7 @@ describe("the chat container - an answer still being written after its person le
         <ChatContainer />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -1912,7 +1913,7 @@ describe("the chat container - an answer still being written after its person le
       });
 
       expect(screen.getByText(/stopped before it answered/)).toBeInTheDocument();
-      expect(screen.queryByText(/still answering when you left/)).toBeNull();
+      expect(screen.queryByText("Working out what you need")).toBeNull();
       socket.send.mockClear();
       fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
       expect(

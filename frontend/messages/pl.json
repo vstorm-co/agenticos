@@ -14,7 +14,7 @@
     "publishShort": "Opublikuj",
     "publish": "Opublikuj zmiany",
     "saving": "Zapisywanie…",
-    "saved": "Zapisano",
+    "saved": "Wszystko zapisane",
     "offline": "Utracono połączenie",
     "copy": "Zapisz kopię",
     "preview": "Podgląd",
@@ -58,7 +58,6 @@
     "agentWorking": "Przygotowywanie sugestii…",
     "shareSuggestion": "Udostępnij sugestię",
     "changes": "Zmiany",
-    "workingCopy": "Kopia robocza",
     "confirm": "Potwierdź",
     "cancel": "Anuluj",
     "anonymous": "Były członek",
@@ -67,7 +66,34 @@
     "selectHint": "Zaznacz tekst, aby zaproponować zmianę.",
     "dataHint": "Wklej odwołanie do pola tekstowego lub w miejsce wartości na wykresie.",
     "copied": "Skopiowano odwołanie",
-    "currentValues": "Bieżące wartości"
+    "currentValues": "Bieżące wartości",
+    "useIt": "Użyj",
+    "resolved": "Rozwiązany",
+    "replyTo": "Odpowiedz…",
+    "otherColour": "Inny kolor",
+    "pixels": "{size} px",
+    "elementTools": "Zmień ten element",
+    "editText": "Edytuj tekst",
+    "askAgent": "Zapytaj: {name}",
+    "element": "Element",
+    "sayWhat": "Albo napisz, co zmienić…",
+    "fields": {
+      "heading": "Tytuł",
+      "price": "Cena",
+      "link": "Link",
+      "button": "Przycisk",
+      "cell": "Komórka",
+      "item": "Pozycja listy",
+      "text": "Tekst"
+    },
+    "sizes": {
+      "small": "Mały",
+      "medium": "Średni",
+      "large": "Duży",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ukryj klawiaturę",
@@ -1117,7 +1143,7 @@
       "statusCancelled": "Anulowany",
       "statusBlocked": "Zablokowany"
     },
-    "queuedSendsAfterCurrent": "Czeka na odpowiedź",
+    "queuedSendsAfterCurrent": "Wyśle się po tej odpowiedzi",
     "rating": {
       "unknownError": "Nieznany błąd"
     },
@@ -1252,19 +1278,12 @@
       "madeVideo": "Utworzono wideo",
       "madeSpeech": "Utworzono nagranie",
       "starting": "Ustalam, czego potrzebujesz",
-      "workingOutAnswer": "Obmyślam odpowiedź",
+      "thinking": "Myśli",
       "goal": "{goal, select, look {Sprawdzanie informacji} make {Przygotowanie wyniku} compute {Obliczenia} ask {Pytanie do innego agenta} other {Wykonanie działań}}"
     },
     "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
     "stopFollowingNotSent": "Nie udało się wysłać żądania zakończenia obserwowania. Połączenie jest zamknięte.",
-    "turnInterrupted": "Połączenie zerwało się w trakcie odpowiedzi. Sprawdź w czacie stan runu i ewentualną zapisaną odpowiedź.",
-    "turnRecentSteps": "Ostatnie kroki · brak wyników",
-    "turnChecked": "Sprawdzono zapisaną rozmowę.",
-    "turnCheckFailed": "Nie udało się sprawdzić rozmowy. Spróbuj ponownie.",
-    "turnInterruptedRecheck": "Sprawdź",
-    "turnStillArriving": "Wcześniejsza odpowiedź może pojawić się pod pytaniem, które właśnie zadajesz.",
-    "turnLeftRunning": "Agent wciąż odpowiadał, gdy rozmowa została opuszczona. Dokończy turę i zapisze ją tutaj.",
     "thankYouFeedback": "Dziękujemy za opinię!",
     "thinking": "Myślę...",
     "thoughtAboutIt": "Przemyślał to",
@@ -1745,9 +1764,6 @@
       "seek": "Pozycja odtwarzania"
     },
     "imageNotLoaded": "Obraz (niezaładowany)",
-    "whileWorking": {
-      "steersWaiting": "Wysłane do zadania - agent przeczyta to w następnym kroku"
-    },
     "restricted": "Ograniczony",
     "anyoneWithLink": "Każdy z linkiem może wyświetlić",
     "days": {
@@ -1834,7 +1850,8 @@
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
-      "open": "Otwórz workspace"
+      "open": "Otwórz workspace",
+      "allVisuals": "Wszystkie: {count}"
     },
     "visuals": {
       "drawing": "Rysuje…",
@@ -3938,7 +3955,6 @@
       "deletePermanently": "Usuń na stałe",
       "draftAsStandsWhat": "Wersja robocza w obecnej postaci: co dociera do tego agenta i po co on sięga. Przerywana ramka to coś, do czego nic nie jest podpięte.",
       "duplicate": "Duplikuj",
-      "eachPublishFreezesSpec": "Każda publikacja zamraża spec. Runy zapisują wersję, więc to, co agent zrobił w zeszły wtorek, da się wyjaśnić po tuzinie edycji. Przywrócenie publikuje nową wersję skopiowaną ze starej - oś czasu pokazuje, że nastąpił rollback, zamiast udawać, że złej wersji nigdy nie było.",
       "environments": "Środowiska",
       "filterByStatus": "Status",
       "filterByCategory": "Kategoria",
@@ -4894,13 +4910,11 @@
       "openTheChatBehind": "Otwórz czat, w którym odbył się ten run",
       "openTheRunItCame": "Otwórz run, z którego pochodzi",
       "openTheTraceInLogfire": "Otwórz trace w Logfire",
-      "othersRanAgents": "{count, plural, one {Jeszcze 1 osoba uruchomiła co najmniej jednego agenta} few {Jeszcze # osoby uruchomiły co najmniej jednego agenta} many {Jeszcze # osób uruchomiło co najmniej jednego agenta} other {Jeszcze # osoby uruchomiło co najmniej jednego agenta}}",
       "perPersonDisclosure": "Tę listę widzą też builderzy i operatorzy, nie tylko właściciele i admini.",
       "perVersionCompleted": "ukończone",
       "perVersionCostPerRun": "na run",
       "perVersionLatency": "p95",
       "personColumn": "Osoba",
-      "askedByColumn": "Osoba pytająca",
       "personFilter": "Osoba",
       "previousRun": "Poprzedni run",
       "problemsOnly": "Problemy",
@@ -4998,7 +5012,7 @@
       "version": "wersja",
       "versionFilter": "Wersja",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
-      "versionsCaption": "Ostatnie 30 dni, więc wersja może pokazywać mniej runów niż cała historia w tabeli poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. Runy obejmują to, co ta wersja zrobiła jako delegat.",
+      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. {delegated, select, no {Runy nie obejmują tego, co ta wersja zrobiła jako delegat.} other {Runy obejmują to, co ta wersja zrobiła jako delegat.}} Pozostałe filtry tabeli tu nie działają.",
       "versionsTitle": "Według wersji",
       "whatWentIn": "Co trafiło do modelu",
       "whatYourAgentsDid2": "Co zrobili Twoi agenci, ile to kosztowało i co czeka na człowieka.",
@@ -5061,7 +5075,6 @@
       "stepApprovalLength": "{count, number} z {max, number} znaków",
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
-      "surfaceProactive": "Proaktywność",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
@@ -5076,7 +5089,7 @@
       "grading": "Ocena: {input}",
       "sourceFilter": "Pochodzenie",
       "anySource": "Dowolne pochodzenie",
-      "sourceConversations": "Rozmowy",
+      "sourceConversations": "Praca agentów",
       "sourceEvaluation": "Poprawianie i ewaluacje",
       "sourceSystem": "Agenci systemowi",
       "source": {
@@ -5188,7 +5201,39 @@
       "setBudget": "Ustaw budżet",
       "averageRun": "Średnio {amount} za uruchomienie",
       "undoAnswer": "Cofnij",
-      "runNeedsPermission": "Czytanie runu wymaga uprawnienia runs:view, którego to konto nie ma. Poproś administratora tej organizacji."
+      "runNeedsPermission": "Czytanie runu wymaga uprawnienia runs:view, którego to konto nie ma. Poproś administratora tej organizacji.",
+      "narrowedToDirectRuns": "Zawężone do jednego agenta, bez tego, co zrobił jako czyjś delegat.",
+      "approvalsOfEveryGroup": "To kolejka całej organizacji. Wybrana grupa jej nie zawęża.",
+      "peopleNotListed": "{count, plural, one {Na liście brakuje jeszcze # osoby} few {Na liście brakuje jeszcze # osób} many {Na liście brakuje jeszcze # osób} other {Na liście brakuje jeszcze # osoby}}",
+      "nothingNew": "Nic nowego",
+      "platformWork": "Praca platformy",
+      "platformWorkHint": "Praca platformy jest liczona osobno od kosztu. To czynności, które platforma wykonuje dla ludzi sama, na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania. Należą do niej też sprawdzenia obserwacji, które nic nie znalazły.",
+      "platformWorkInMonth": "Kwota za miesiąc pod nazwą agenta obejmuje pracę platformy, bo jego miesięczny budżet też ją liczy.",
+      "platformWorkLimits": "Codzienny briefing, utrzymanie pamięci i wszystkie obserwacje można ograniczyć lub wyłączyć w <services>{tab}</services>, pojedynczą obserwację na stronie <routines>{page}</routines>, a kolejne pytania i decyzje o dołączeniu do kanału w ustawieniach każdego <agents>agenta</agents>.",
+      "platformWorkByKind": "<link>Zobacz pracę platformy według rodzaju</link>.",
+      "platformWorkKind": "Rodzaj pracy",
+      "platformWorkWatchChecks": "Sprawdzenia obserwacji, które nic nie znalazły",
+      "platformWorkOther": "Inna praca platformy",
+      "noPlatformWorkInWindow": "Brak pracy platformy w tym oknie",
+      "platformWorkLeftOutCount": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż je</toggle>.",
+      "platformWorkLeftOut": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte. <toggle>Pokaż je</toggle>.",
+      "platformWorkIncluded": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są uwzględnione. <toggle>Pomiń je</toggle>.",
+      "onlyPlatformWork": "Jest tu tylko praca platformy",
+      "onlyPlatformWorkHint": "Ta lista pomija to, co platforma robi dla ludzi sama, i sprawdzenia obserwacji, które nic nie znalazły. Nic innego nie pasuje.",
+      "showPlatformWork": "Pokaż pracę platformy",
+      "problemsAndPartial": "Problemy i odpowiedzi częściowe",
+      "showDelegatedRuns": "Pokaż także to",
+      "spentOnNobodyListed": "{amount} z wydatków powyżej nie przypada na nikogo z tej tabeli. To na przykład ewaluacje, ulepszenia, indeksowanie i prywatne czaty na WhatsAppie z osobami bez konta.",
+      "spentOnNobodyListedInGroup": "{amount} z wydatków powyżej nie przypada na nikogo z tej tabeli. To na przykład ewaluacje i ulepszenia.",
+      "spentInNoRow": "{amount} z wydatków powyżej nie ma w żadnym wierszu tej tabeli. To na przykład indeksowanie, opłaty za workflow i usunięte runy.",
+      "automaticRuns": "Automatyczne",
+      "runsOfPersonHint": "Kolumna Runy liczy to, co dana osoba uruchomiła sama. Kolumna Automatyczne liczy to, co działo się w jej imieniu bez niej: na przykład rutyny, obserwacje, workflow i odpowiedzi na kanałach. Wlicza też runy osób bez konta, które użyły opublikowanej przez nią strony lub widgetu albo agenta, którego dodała do kanału. Koszt obejmuje obie.",
+      "runsOfRowHint": "Kolumna Runy liczy wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.",
+      "nobodyInGroupUsedAnAgent": "Nikt z tej grupy nie używał agenta w tym oknie",
+      "surfaceWatchCheck": "Sprawdzenie obserwacji",
+      "surfaceChannelReply": "Odpowiedź na kanale",
+      "sourcePerson": "Uruchomione przez osobę",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",
@@ -5346,7 +5391,7 @@
         "noTimeZone": "Nie ustawiono"
       },
       "prefSuggestion": "Propozycje dla ciebie",
-      "prefSuggestionTrigger": "AgenticOS zauważył coś, co warto ustawić - prośbę, którą powtarzasz, pakiet dla twojej roli, twój profil. Najwyżej raz dziennie, do ciebie.",
+      "prefSuggestionTrigger": "AgenticOS zauważył coś, co warto ustawić, na przykład rutynę dla prośby, którą powtarzasz. Najwyżej raz dziennie, do ciebie.",
       "prefCapabilityRequested": "Prośba o capability",
       "prefCapabilityRequestedTrigger": "Ktoś poprosił o capability, której brakuje jednemu z twoich agentów. Do właściciela agenta, raz na osobę i capability.",
       "prefFinding": "Znaleziska twoich obserwacji",
@@ -5432,7 +5477,7 @@
       "prefContentReported": "Zgłoszone wiadomości",
       "prefContentReportedTrigger": "Członek zgłasza wiadomość jako niestosowną. Wysyłane do osób zarządzających członkami.",
       "prefTableCellsReview": "Komórki do sprawdzenia",
-      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, której zmiana lub „Rozpocznij” rozpoczęły wypełnianie.",
+      "prefTableCellsReviewTrigger": "Agent wypełniający kolumnę tabeli nie był pewny niektórych komórek albo nie mógł ich wypełnić. Wysyłane najwyżej raz dziennie na kolumnę, do osoby, której zmiana lub „Rozpocznij” rozpoczęły wypełnianie.",
       "prefMemoryDeadlineChange": "Zmiany terminów w pamięci",
       "prefMemoryDeadlineChangeTrigger": "Wspólne zobowiązanie, do którego masz dostęp, zmienia termin, zostaje anulowane lub wymaga sprawdzenia."
     },
@@ -6272,7 +6317,7 @@
       "alertNameHint": "Tak alert wygląda na liście i w powiadomieniu",
       "alertStepHint": "Obserwuj jeden krok albo każdy, który zapisuje dziennik",
       "alertWindowHint": "W jakim czasie",
-      "alertAudienceHint": "Kto dostaje dzwonek i e-mail",
+      "alertAudienceHint": "Kto dostaje powiadomienie i e-mail",
       "settingsExecution": "Czas wykonania i obsługa błędów",
       "settingsHistory": "Historia i przechowywanie runów",
       "importReadError": "Nie udało się odczytać pliku. Wybierz go ponownie.",
@@ -7314,7 +7359,6 @@
           "telegram": "Telegram",
           "web": "Czat web",
           "workflow": "Workflow",
-          "proactive": "Proaktywność",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -7343,7 +7387,9 @@
         "title": "Ludzie",
         "active": "{active} z {total} aktywnych",
         "all": "Wszystkie osoby",
-        "runs": "{count, plural, =0 {Brak runów} one {1 run} few {# runy} many {# runów} other {# runu}}"
+        "runs": "{count, plural, =0 {Brak runów} one {1 run} few {# runy} many {# runów} other {# runu}}",
+        "platformWork": "+{amount} praca platformy",
+        "withoutUse": "{count, plural, one {# osoba nie używała agentów, ale praca na jej rzecz kosztowała {amount}} few {# osoby nie używały agentów, ale praca na ich rzecz kosztowała {amount}} many {# osób nie używało agentów, ale praca na ich rzecz kosztowała {amount}} other {# osoby nie używało agentów, ale praca na ich rzecz kosztowała {amount}}}"
       },
       "version-compare": {
         "empty": {
@@ -7833,7 +7879,8 @@
       "evening": "Dobry wieczór",
       "morningNamed": "Dzień dobry, {name}",
       "afternoonNamed": "Dzień dobry, {name}",
-      "eveningNamed": "Dobry wieczór, {name}"
+      "eveningNamed": "Dobry wieczór, {name}",
+      "automatic": "{count, plural, =1 {1 run wystartował automatycznie w Twoim imieniu.} few {# runy wystartowały automatycznie w Twoim imieniu.} many {# runów wystartowało automatycznie w Twoim imieniu.} other {# runu wystartowało automatycznie w Twoim imieniu.}}"
     },
     "discover": {
       "next": "Następna wskazówka",
@@ -8309,7 +8356,7 @@
       "title": "Sugestie asystenta i monitorowanie",
       "description": "Sugestie na podstawie rozmów i monitorowanie źródeł działają niezależnie. Rutyny czasowe i zdarzeniowe nie wymagają włączenia sugestii.",
       "nightly": "Codzienny briefing i sugestie",
-      "nightlyHint": "Proponuj rutyny, agentów i zmiany profilu na podstawie ostatnich rozmów i pamięci. Nie przegląda skrzynek pocztowych. Utworzenie proponowanej rutyny wymaga potwierdzenia użytkownika.",
+      "nightlyHint": "Proponuj rutyny, agentów i zadania na podstawie rozmów i pamięci. Nie przegląda skrzynek pocztowych. Utworzenie proponowanej rutyny wymaga potwierdzenia użytkownika.",
       "model": "Model",
       "modelHint": "Tylko do proponowania usprawnień na podstawie rozmów. Monitorowanie używa modelu wybranego agenta.",
       "label": "Limit na osobę ({currency} miesięcznie)",
@@ -8360,14 +8407,15 @@
       "roles": {
         "daily_briefing": {
           "name": "Codzienny briefing",
-          "what": "Nocne spojrzenie na tydzień każdej osoby i zbudowany z niego briefing."
+          "what": "Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie."
         },
         "memory_maintenance": {
           "name": "Utrzymanie pamięci",
           "what": "Czyta zakończony czat raz i zapisuje trwałe fakty, preferencje i decyzje z niego, w zakresie samej rozmowy. Nic nie działa, gdy jest wyłączona albo nie ma modelu."
         }
       },
-      "starterAgentMissing": "Ta rola teraz nic nie robi: agent startowy AgenticOS, pod którym jest zapisywana, nie istnieje, nie jest opublikowany albo zmieniono jego nazwę. Opublikuj go ponownie pod uchwytem agenticos."
+      "starterAgentMissing": "Ta rola teraz nic nie robi: agent startowy AgenticOS, pod którym jest zapisywana, nie istnieje, nie jest opublikowany albo zmieniono jego nazwę. Opublikuj go ponownie pod uchwytem agenticos.",
+      "waitingForModel": "Utrzymanie pamięci jest włączone, ale czeka na model. Czaty zakończone przed jego wyborem nie są czytane, także później."
     },
     "agentsPerChat": "Agenci w jednym czacie",
     "agentsPerChatDescription": "Ilu agentów można dołączyć do jednego czatu przez @, licząc tego, od którego się zaczął. Każdy odpowiada jako on sam i czyta, co powiedzieli pozostali.",
@@ -8819,11 +8867,11 @@
       },
       "activity-overview": {
         "title": "Obserwuj aktywność",
-        "body": "Każdy run jest zapisany z kosztem i wynikiem, więc widzisz, co zrobili Twoi agenci, i wkraczasz, gdy któryś czeka na decyzję. Te liczby podsumowują całość."
+        "body": "Każdy run jest zapisany z kosztem i wynikiem, więc widzisz, co zrobili Twoi agenci, i wkraczasz, gdy któryś czeka na decyzję. Liczba na każdej zakładce podsumowuje jej zawartość."
       },
       "activity-runs": {
-        "title": "Każdy run",
-        "body": "Pełna historia: kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. Filtruj albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
+        "title": "Historia runów",
+        "body": "Kto uruchomił którego agenta, ile to kosztowało i jak się skończyło. To, co platforma robi dla ludzi sama, i sprawdzenia obserwacji, które nic nie znalazły, są pominięte, dopóki ich nie pokażesz. Filtruj listę albo otwórz run, żeby zobaczyć całą rozmowę i wywołane narzędzia."
       },
       "activity-spend": {
         "title": "Gdzie poszły pieniądze",
@@ -9217,10 +9265,6 @@
         "title": "Znajdź serwer",
         "body": "Przeszukaj katalog albo zawęź go po kategorii i po tym, czy jest już podłączony."
       },
-      "notification-bell": {
-        "title": "Bądź na bieżąco",
-        "body": "Nieudany run, prośba o zatwierdzenie czekająca na Ciebie, budżet bliski wyczerpania, wiadomość od administratora wdrożenia - wszystko trafia tutaj, z osobnym przełącznikiem w aplikacji i mailem dla rodzajów, które można wyłączyć w Ustawieniach."
-      },
       "org-assistant": {
         "title": "AI Architect",
         "body": "Włącz lub wyłącz AI Architect dla organizacji. Model, instrukcje i wiedzę edytujesz w sekcji Agenci, tak jak dla każdego innego agenta."
@@ -9496,7 +9540,7 @@
       },
       "assistant-widget": {
         "title": "Twój Architekt",
-        "body": "Zapytaj go o cokolwiek na platformie - zbuduje z tobą agenta, wyjaśni błąd i znajdzie ustawienie. Jego dymki podpowiadają, co zrobić na każdej stronie; wyłączysz je w Ustawienia → Asystent."
+        "body": "Zapytaj go o cokolwiek na platformie - zbuduje z tobą agenta, wyjaśni błąd i znajdzie ustawienie. Jego dymki podpowiadają, co zrobić na każdej stronie; wyłączysz je w Ustawienia → Konto i bezpieczeństwo."
       },
       "groups-new": {
         "title": "Dodaj grupę",
@@ -9840,10 +9884,10 @@
       },
       "org-proactivity-model": {
         "title": "Wybierz model proaktywności",
-        "body": "Wybierz dostawcę, model i klucz z Vault, a potem dodaj profil modelu. Utworzenie profilu zapisuje go od razu; Save stosuje go do nocnych sugestii i obserwacji MCP. Te zadania korzystają z tego modelu niezależnie od agenta startowego AgenticOS widocznego w Aktywności."
+        "body": "Wybierz dostawcę, model i klucz z Vault, a potem dodaj profil modelu. Utworzenie profilu zapisuje go od razu; Zapisz stosuje go do nocnych sugestii. Korzystają one z tego modelu niezależnie od agenta startowego AgenticOS. Monitorowanie używa modelu wybranego agenta."
       },
       "org-proactivity": {
-        "title": "Proaktywność",
+        "title": "Sugestie asystenta i monitorowanie",
         "body": "Skonfiguruj nocne sugestie, obserwowanie połączeń i proaktywne powitania w czacie. Tutaj wybierzesz model, harmonogram i budżet na osobę."
       },
       "project-file-location": {
@@ -10000,7 +10044,7 @@
       },
       "org-system-agents": {
         "title": "Usługi w tle",
-        "body": "Wybierz modele i budżety usług platformy oraz sprawdź ich użycie. Ustawienia dziennych podsumowań znajdziesz w Proaktywności."
+        "body": "Wybierz modele i budżety usług platformy oraz sprawdź ich użycie. Codzienny briefing ustawia się na karcie Codzienny briefing i sugestie."
       },
       "personal-coding-accounts": {
         "title": "Konta do programowania",
@@ -11687,8 +11731,6 @@
     "fireCount": "{count, plural, =0 {brak runów} one {1 run} few {# runy} many {# runów} other {# runu}}",
     "fireStarting": "Uruchamianie…",
     "fireNotStarted": "Wywołanie zakończyło się. W historii nie ma dostępnego uruchomienia.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Otwórz run",
     "fireStatus": {
       "completed": "udany",
       "failed": "błąd",
@@ -11953,7 +11995,12 @@
     "keepRunning": "Uruchamiaj „{name}”",
     "nextDays": "Najbliższe siedem dni",
     "nothingThatDay": "Tego dnia nic się nie uruchamia.",
-    "recentRuns": "{count, plural, one {Ostatnie uruchomienie} few {Ostatnie # uruchomienia} other {Ostatnie # uruchomień}}, nieudane: {failed}"
+    "recentRuns": "{count, plural, one {Ostatnie uruchomienie} few {Ostatnie # uruchomienia} other {Ostatnie # uruchomień}}, nieudane: {failed}",
+    "whose": {
+      "label": "Czyje rutyny",
+      "everyone": "Wszyscy",
+      "mine": "Moje"
+    }
   },
   "portals": {
     "backToServices": "Wróć do usług",
@@ -12383,7 +12430,6 @@
     "noKey2": "brak klucza",
     "noMembersChooseFrom": "Brak członków do wyboru - ta organizacja to tylko Ty.",
     "noModelAskAdmin": "Modele są dodawane w Builderze przez członka, który zarządza połączeniami. Gdy jakiś istnieje, można go tu wybrać.",
-    "noNote": "Brak notatki",
     "noProviderKeyAddOneHere": "Brak jeszcze klucza {provider} w vault. Dodaj go tutaj, a zostanie zapisany dla każdego agenta w tej organizacji.",
     "proxyKeyOptional": "Tylko jeśli {provider} sprawdza klucz: dodaj go tutaj, a zostanie zapisany dla każdego agenta w tej organizacji.",
     "noProviderKeyAskSomebody": "Brak jeszcze klucza {provider} w vault, a zapisanie go wymaga uprawnienia, którego nie masz. Ktoś, kto może zarządzać vault tej organizacji, musi go dodać, zanim ten model zadziała.",
@@ -12458,7 +12504,6 @@
     "promote": "Promuj",
     "promoteSpecialist": "Awansuj do agenta w wersji roboczej",
     "promoteSpecialistDetail": "Tworzy agenta w wersji roboczej z tego specjalisty. Nie jest publikowany, nie jest przypięty jako delegat, a ten specjalista pozostaje na swoim miejscu.",
-    "promoteVersionTo": "Awansuj v{version} do…",
     "promoted": "Awansowano",
     "provider": "Provider",
     "providerPublishesNoList": "Ten provider nie publikuje tu listy. Wpisz id modelu tak, jak nazywa to provider.",
@@ -13209,7 +13254,7 @@
     "observationMentioned": "Wątki, w których agent był już oznaczony",
     "observationTimingHint": "Oznaczenie @agenta wywołuje odpowiedź od razu, niezależnie od tych interwałów. Zaplanowane analizy obejmują tylko nowe wiadomości; puste interwały nie wywołują modelu.",
     "observationAllChannels": "Wszystkie kanały dostępne botowi",
-    "observationAuthorityHint": "Model decyzyjny nie ma narzędzi. Automatyczne odpowiedzi korzystają z głównego modelu agenta i przypiętych kont MCP organizacji, z ich zwykłymi zasadami akceptacji. Konta prywatne i pozostałe narzędzia wymagają oznaczenia bota przez osobę w wątku. Wywołania wymagające akceptacji nie wykonają się automatycznie. Koszt obu modeli widać w Aktywność.",
+    "observationAuthorityHint": "Model decyzyjny nie ma narzędzi. Automatyczne odpowiedzi korzystają z głównego modelu agenta i przypiętych kont MCP organizacji, z ich zwykłymi zasadami akceptacji. Konta prywatne i pozostałe narzędzia wymagają oznaczenia bota przez osobę w wątku. Wywołania wymagające akceptacji nie wykonają się automatycznie. Koszt obu modeli widać w Aktywności, przy czym koszt modelu decyzyjnego jest tam liczony jako praca platformy.",
     "observationRequired": "Wybierz model podejmujący decyzję o dołączeniu do rozmowy.",
     "observationSaveFailed": "Nie udało się zapisać. Zmiany pozostały w formularzu; spróbuj ponownie.",
     "observationSave": "Zapisz ustawienia uczestnictwa",
@@ -13265,7 +13310,16 @@
     "startChat": "Zacznij rozmowę",
     "chatWith": "Zacznij rozmowę z: {name}",
     "chatShort": "Czat",
-    "versionLive": "Wersja {version} działa"
+    "versionLive": "Wersja {version} działa",
+    "firstVersion": "Pierwsza wersja",
+    "firstVersionHint": "Nie ma wcześniejszej, z którą można ją porównać.",
+    "andMore": "{count, plural, one {i jeszcze # zmiana} few {i jeszcze # zmiany} many {i jeszcze # zmian} other {i jeszcze # zmiany}}",
+    "agentVersion": "Wersja {version}",
+    "unpublishedChanges": "{count, plural, one {# zmiana jeszcze nieopublikowana} few {# zmiany jeszcze nieopublikowane} many {# zmian jeszcze nieopublikowanych} other {# zmiany jeszcze nieopublikowane}}",
+    "seeChanges": "Zobacz zmiany",
+    "compareVersions": "Porównaj wersje",
+    "promoteEnvironment": "Przenieś {name} z v{from} na v{to}",
+    "changesUnread": "Nie udało się odczytać, co się tu zmieniło."
   },
   "steps": {
     "skills-gallery": {
@@ -15087,16 +15141,8 @@
     "markAllRead": "Oznacz wszystkie jako przeczytane",
     "loadMore": "Wczytaj więcej",
     "failedLoad": "Nie udało się wczytać powiadomień",
-    "unreadCount": "{count, plural, one {1 nieprzeczytane powiadomienie} few {# nieprzeczytane powiadomienia} many {# nieprzeczytanych powiadomień} other {# nieprzeczytanych powiadomień}}",
     "rowUnread": "Nieprzeczytane",
     "rowRead": "Przeczytane",
-    "empty": {
-      "title": "Jeszcze brak powiadomień",
-      "description": "Alerty o budżecie, zatwierdzenia, nieudane runy i więcej pojawią się tutaj."
-    },
-    "clearAll": "Wyczyść",
-    "dismissRow": "Odrzuć",
-    "triggerLabel": "Powiadomienia{count, plural, =0 {} one {, # nieprzeczytane} few {, # nieprzeczytane} many {, # nieprzeczytanych} other {, # nieprzeczytanego}}",
     "outcome": {
       "improvement": {
         "ready": "Poprawki agenta {agent} są gotowe do przejrzenia.",
@@ -15160,7 +15206,8 @@
         "not_completed": "Jej sprawdzenie nie zakończyło się powodzeniem; przejrzyj Aktywność.",
         "budget_paused": "Jej sprawdzenie osiągnęło limit runu; przejrzyj Aktywność i jej budget.",
         "delivery_unavailable": "Jej czat źródłowy jest niedostępny. Przejrzyj miejsce dostarczania.",
-        "watch_auto_stopped": "Wstrzymano automatycznie po {failures, plural, one {# nieudanym sprawdzeniu} other {# nieudanych sprawdzeniach}}. Przejrzyj Aktywność i wznów, gdy będzie gotowa."
+        "watch_auto_stopped": "Wstrzymano automatycznie po {failures, plural, one {# nieudanym sprawdzeniu} other {# nieudanych sprawdzeniach}}. Przejrzyj Aktywność i wznów, gdy będzie gotowa.",
+        "finding_not_saved": "Znalazła coś, ale nie udało się tego zapisać. Sprawdź jej źródło samodzielnie."
       },
       "capabilityRequested": "{requester} prosi o {capability} w agencie {agent}: {reason}",
       "suggestionsReady": "AgenticOS ma dla Ciebie {count, plural, one {nową sugestię} few {# nowe sugestie} many {# nowych sugestii} other {# nowej sugestii}}.",
@@ -15237,8 +15284,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Zmiana terminu} cancelled {Anulowano termin} other {Termin do sprawdzenia}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Podpisany webhook} other {Zatwierdzona pamięć}}",
       "briefingNeedsModel": "Sugestie są włączone, ale nie wybrano jeszcze modelu. Wybierz go w AI i usługach."
     },
-    "needsAttention": "Wymaga uwagi",
-    "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
+    "needsAttention": "Wymaga uwagi"
   },
   "workflows": {
     "pickerWebhookCredentials": "Dane logowania webhooka",
@@ -17655,7 +17701,9 @@
       "label": "Grupa",
       "every": "Wszystkie grupy",
       "nothingShared": "Nic tutaj nie jest jeszcze udostępnione grupie {name}",
-      "nothingSharedHint": "Udostępnij coś grupie z panelu Udostępnianie albo dodaj kilka rzeczy naraz ze strony grupy."
+      "nothingSharedHint": "Udostępnij coś grupie z panelu Udostępnianie albo dodaj kilka rzeczy naraz ze strony grupy.",
+      "remove": "Usuń filtr {name}",
+      "unknown": "Nieznana grupa"
     },
     "addToGroupAll": "Zaznacz wszystkie",
     "addToGroupNone": "Wyczyść",
@@ -17666,7 +17714,10 @@
     "formDescription": "Wybierz nazwę i ikonę. Dodaj krótki opis, aby było jasne, czym zajmuje się dział.",
     "budgetOptions": "Limit budżetu",
     "agentsFor": "Agenci dla tej grupy",
-    "addTile": "Agent, aplikacja, umiejętność lub baza wiedzy"
+    "addTile": "Agent, aplikacja, umiejętność lub baza wiedzy",
+    "spendLeavesOut": "Ta kwota nie obejmuje rutyn, obserwacji ani większości pracy platformy, bo miesięczny budżet ich nie ogranicza.",
+    "spendLeavesOutNoCap": "Ta kwota nie obejmuje rutyn, obserwacji ani większości pracy platformy.",
+    "fullSpend": "Zobacz pełne wydatki na dashboardzie grupy"
   },
   "directory": {
     "searchMappings": "Szukaj mapowań…",
@@ -18557,7 +18608,7 @@
   "watches": {
     "title": "Monitorowanie w trybie odczytu",
     "description": "Asystent sprawdza twoje podłączone konta według harmonogramu i mówi, co nowego. Tylko czyta, a to, co znajdzie, widzisz tylko ty.",
-    "orgOff": "Twoja organizacja nie włączyła obserwacji. Administrator może to zrobić na stronie organizacji, w sekcji Proactivity.",
+    "orgOff": "Twoja organizacja nie włączyła obserwacji. Admin może to zrobić na stronie organizacji, w AI i usługi, przełącznikiem „Zezwalaj na rutyny monitorujące w trybie odczytu”.",
     "noConnections": "Najpierw podłącz jedno ze swoich kont na stronie serwerów MCP - GitHub, Linear, skrzynkę pocztową.",
     "add": "Monitoruj i informuj",
     "resumed": "Znów obserwuję",
@@ -18725,7 +18776,11 @@
     "reportMode": "Kiedy raportować",
     "reportModeHint": "Nieudany lub niedostępny odczyt zawsze jest pokazywany jako błąd.",
     "changesOnly": "Tylko gdy coś istotnego się zmieni",
-    "everyCheck": "Po każdym sprawdzeniu, także bez zmian"
+    "everyCheck": "Po każdym sprawdzeniu, także bez zmian",
+    "rowNeverLooked": "{cadence} · jeszcze bez ukończonego sprawdzenia",
+    "ownedBy": "Właściciel: {name}",
+    "onlyOwnerChanges": "Tylko właściciel może ją zmienić lub zatrzymać.",
+    "active": "Aktywna"
   },
   "inbox": {
     "title": "Inbox",
@@ -18733,9 +18788,9 @@
     "filterLabel": "Pokaż",
     "filter": {
       "all": "Wszystko",
-      "approvals": "Zgody",
-      "watches": "Wyniki",
-      "done": "Załatwione"
+      "done": "Załatwione",
+      "waiting": "Czeka na Ciebie",
+      "new": "Nowe"
     },
     "empty": {
       "title": "Nic tu nie czeka",
@@ -18812,6 +18867,36 @@
         "team": "Zaproś"
       },
       "later": "Później"
+    },
+    "newEmpty": "Nic nowego",
+    "andMore": "i jeszcze {count}",
+    "matter": {
+      "run_failed": "Uruchomienie nieudane",
+      "budget_exceeded": "Budżet wyczerpany",
+      "capability_requested": "Prośba o funkcję",
+      "artifact_share_requested": "Prośba o aplikację",
+      "channel_binding_requested": "Prośba o kanał",
+      "content_reported": "Zgłoszona wiadomość",
+      "table_cells_review": "Komórki do sprawdzenia",
+      "memory_deadline_change": "Zmieniony termin",
+      "ingestion_failed": "Plik nie został dodany",
+      "mcp_server_down": "Serwer nie odpowiada",
+      "eval_suite_failed": "Ewaluacja nieudana",
+      "workflow_log_alert": "Alert z logów workflow",
+      "background_task_paused": "Zadania w tle wstrzymane"
+    },
+    "step": {
+      "open": "Otwórz",
+      "raise": "Zwiększ",
+      "review": "Sprawdź",
+      "reconnect": "Połącz ponownie",
+      "logs": "Otwórz logi",
+      "resume": "Wznów",
+      "done": "Załatwione",
+      "dismiss": "Odrzuć",
+      "decline": "Odmów",
+      "approve": "Zatwierdź",
+      "reject": "Odrzuć"
     }
   },
   "agentLimit": {
@@ -19762,8 +19847,6 @@
       "order_mode": "Jak dopasować oczekiwane wywołania"
     },
     "hint": {
-      "input": "Wpisz wiadomość użytkownika, na którą agent ma odpowiedzieć.",
-      "reference_answer": "Poprawna odpowiedź lub fakty, które musi zawierać.",
       "counter_example": "Błędna odpowiedź, której agent nie powinien powtarzać.",
       "note": "Dodaj kontekst dla osoby sprawdzającej ten przypadek.",
       "history": "Wcześniejsze tury, od najstarszej. Zostaw puste dla jednej wiadomości.",
@@ -19841,7 +19924,6 @@
     "generate": "Generuj",
     "importRowProblem": "Wiersz {row}: {message}",
     "importRowFieldProblem": "Wiersz {row}, {field}: {message}",
-    "checkCount": "{count, plural, one {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}",
     "anonymisedHint": "Osoba, od której pochodzi ten przypadek, została usunięta, więc jego tekst usunięto. Ewaluacje go pomijają, dopóki go nie przepiszesz albo nie usuniesz.",
     "anonymisedInput": "Usunięto: osoba, od której pochodzi ten przypadek, została usunięta.",
     "editDetails": "Edytuj szczegóły",
@@ -20008,7 +20090,6 @@
     "table": {
       "question": "Pytanie",
       "source": "Źródło",
-      "expectations": "Oczekiwany wynik",
       "tags": "Etykiety",
       "actions": "Akcje",
       "number": "Numer przypadku"
@@ -20031,17 +20112,15 @@
     "importJsonlHint": "JSONL: jeden obiekt JSON w każdym wierszu. history, expected_tool_calls, checks i tags to tablice. Wgraj plik .jsonl, a nie tablicę JSON.",
     "settingsTab": "Ustawienia",
     "caseSection": {
-      "tools": "Oczekiwane narzędzia",
-      "checks": "Dodatkowe reguły",
-      "labels": "Tagi i notatki",
-      "history": "Kontekst rozmowy",
-      "counter": "Kontrprzykład"
+      "tools": "Używa narzędzia",
+      "checks": "Inne sprawdzenia",
+      "labels": "Tagi i notatka",
+      "history": "Wcześniejsze wiadomości",
+      "counter": "Nie może powiedzieć"
     },
-    "optionalField": "Opcjonalne",
     "historyMessagePlaceholder": "Wcześniejsza wiadomość, w oryginalnym brzmieniu…",
     "placeholder": {
       "input": "Np. Kiedy otrzymam zwrot pieniędzy?",
-      "reference_answer": "Np. Pieniądze wracają na kartę w ciągu 5 dni roboczych.",
       "counter_example": "Np. Zwrot pieniędzy zawsze trwa 30 dni.",
       "note": "Np. chroni przed podawaniem starego terminu zwrotu."
     },
@@ -20061,12 +20140,6 @@
     "sourceUserMessage": "Wiadomość użytkownika",
     "sourceAgentAnswer": "Odpowiedź agenta",
     "conversationTitle": "Rozmowa",
-    "editor": {
-      "conversation": "Rozmowa",
-      "conversationHint": "Wiadomość i kontekst, które otrzyma agent.",
-      "expectations": "Oczekiwane zachowanie",
-      "expectationsHint": "Co powinna zawierać dobra odpowiedź i jak ją sprawdzić."
-    },
     "journey": {
       "next": {
         "grading": "Ustaw ocenianie",
@@ -20130,6 +20203,23 @@
       "summary": "{good} z {total} odpowiedzi było dobrych",
       "fix": "Popraw {count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
       "close": "Zamknij"
+    },
+    "addAnother": "Dodaj kolejne pytanie",
+    "fromConversations": "Z prawdziwych rozmów",
+    "noConversations": "Nie masz jeszcze rozmów.",
+    "untitledConversation": "Bez tytułu",
+    "writeFromScratch": "Napisz od zera",
+    "chooseQuestion": "Wybierz pytanie, które warto zadać ponownie",
+    "correctIt": "Popraw",
+    "keepAnswer": "Dobra odpowiedź, zachowaj",
+    "someoneWrites": "Ktoś pisze",
+    "whatShouldItSay": "Co agent powinien odpowiedzieć?",
+    "askAgain": "Zapytaj ponownie",
+    "versions": {
+      "questions": "Pytania",
+      "byVersion": "Według wersji",
+      "notAsked": "Nie zadano",
+      "right": "Dobre odpowiedzi"
     }
   },
   "knowledgeGaps": {
@@ -22160,50 +22250,32 @@
   },
   "wikiGraph": {
     "title": "Widok grafu",
-    "files": "Widok plików",
-    "search": "Znajdź notatkę, alias lub tag",
-    "refresh": "Odśwież",
     "loading": "Odczytywanie notatek Markdown…",
-    "automatic": "Odświeża się co 30 sekund, gdy jest widoczny",
     "failed": "Nie udało się odczytać workspace. Spróbuj ponownie lub sprawdź dostęp.",
-    "counts": "{pages, plural, one {# notatka} few {# notatki} many {# notatek} other {# notatki}} · {links, plural, one {# link} few {# linki} many {# linków} other {# linku}}",
     "partial": "Ten graf jest niekompletny",
     "limits": "Skanowanie obejmuje do 200 notatek, 256 KiB na plik i 8 MiB łącznie. Limit relacji to 256 na notatkę i 2048 na graf. Odśwież po edycji lub zawęź zestaw plików. Aliasy i tagi mają wspólny limit 128 wpisów na notatkę i 4096 na cały graf.",
     "skipped": "Pominięto: {path}",
     "unreadable": "Nie można odczytać: {path}",
     "invalidFrontmatter": "Niepoprawny frontmatter YAML. Metadane tych notatek pominięto: {paths}",
-    "empty": "Dodaj notatki Markdown z wikilinkami, linkami Markdown lub relacjami we frontmatter, aby utworzyć graf.",
-    "open": "Otwórz notatkę",
-    "notes": "Notatki",
-    "noMatches": "Brak pasujących notatek",
-    "outgoing": "Linki do",
-    "backlinks": "Linki przychodzące",
-    "none": "Brak",
     "unresolved": "Nierozwiązane linki",
     "missing": "{target} — brak w tym skanie",
     "ambiguous": "{target} — więcej niż jedna pasująca notatka",
-    "zoomIn": "Przybliż",
-    "zoomOut": "Oddal",
-    "reset": "Resetuj widok",
-    "overview": "Podgląd grafu",
-    "details": "Szczegóły notatki",
-    "closeDetails": "Zamknij szczegóły notatki",
-    "showLabels": "Pokaż wszystkie etykiety",
-    "showArrows": "Pokaż kierunek połączeń",
-    "fileBrowser": "Pliki",
     "allFiles": "Wszystkie pliki",
-    "clearFolder": "Wyczyść filtr folderu",
-    "filterFolder": "Filtruj graf do {path}",
-    "fileBrowserHint": "Na grafie są tylko zindeksowane notatki Markdown. Pozostałe pliki otwierają się w podglądzie.",
-    "groups": "Grupy",
-    "resetFilters": "Resetuj filtry",
-    "groupBy": "Grupuj według",
-    "folders": "Foldery",
-    "tags": "Tagi",
-    "toggleGroup": "Przełącz grupę {group}",
     "rootFolder": "Folder główny",
-    "untagged": "Bez tagów",
-    "visibleNotes": "Widoczne notatki: {visible} z {total}"
+    "search": "Znajdź plik",
+    "open": "Otwórz plik",
+    "empty": "Połącz pliki Markdown linkami ze sobą albo z innymi plikami, a połączenia pojawią się tutaj.",
+    "emptyTitle": "Nie ma jeszcze połączonych plików",
+    "connectedTo": "<name>{file}</name> i to, z czym się łączy",
+    "mentionedIn": "Wspominają o nim",
+    "uses": "Korzysta z",
+    "mentionsIt": "Wspomina o nim",
+    "usedHere": "Użyte tutaj",
+    "noLinks": "Jeszcze nie łączy się z innymi plikami",
+    "views": "Pokaż pliki jako",
+    "listView": "Lista",
+    "graphView": "Graf",
+    "noMatches": "Brak pasujących plików"
   },
   "workspaceHome": {
     "newChat": "Nowa rozmowa",
@@ -22288,8 +22360,8 @@
     "title": "Konfiguracja do uzupełnienia",
     "voiceModel": "Głos nie ma domyślnego dostawcy lub modelu. Wybierz je w AI i usługi → Głos, aby korzystać z transkrypcji przez dostawcę.",
     "voiceKey": "Głos ma dostawcę i model, ale nie ma klucza. Wybierz klucz organizacji w AI i usługi → Głos.",
-    "proactivityOff": "Nocne sugestie są wyłączone. Włącz je w AI i usługi → Sugestie i monitoring, jeśli asystent ma przygotowywać propozycje dla zespołu.",
-    "proactivityModel": "Nocne sugestie są włączone, ale nie wybrano modelu. Wybierz model w Proaktywności.",
+    "proactivityOff": "Nocne sugestie są wyłączone. Włącz je w AI i usługi → Codzienny briefing i sugestie, jeśli asystent ma przygotowywać propozycje dla zespołu.",
+    "proactivityModel": "Nocne sugestie są włączone, ale nie wybrano modelu. Wybierz go na karcie Codzienny briefing i sugestie.",
     "memoryModel": "Utrzymanie pamięci nie ma wybranego modelu. Wybierz go w AI i usługi → Usługi w tle, aby korzystać z automatycznego utrzymania pamięci.",
     "architectModel": "Architect potrzebuje modelu. Otwórz go w Agent Builder z zakładki AI i usługi i wybierz model.",
     "mobilePush": "Powiadomienia push na iPhonie nie mają klucza Apple. Dodaj tutaj klucz APNs, jeśli korzystasz z własnej wersji aplikacji iOS."
@@ -33119,7 +33191,6 @@
     "recentTitle": "Ostatnie uruchomienia w tle",
     "recentEmpty": "Nic jeszcze nie uruchomiło się samo.",
     "routineRun": "Uruchomienie rutyny",
-    "watchRun": "Sprawdzenie obserwacji",
     "issue": {
       "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
       "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",
@@ -33127,7 +33198,7 @@
       "routineFailing": "{name} nie powiodła się przy ostatnim uruchomieniu",
       "watchStopped": "Obserwacja {name} jest zatrzymana",
       "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
-      "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
+      "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w ciągu ostatnich 7 dni"
     }
   },
   "moderation": {
@@ -33660,5 +33731,29 @@
       "other": "Inny rodzaj serwera",
       "private": "Pytania i pliki dla tego modelu nie wychodzą poza Twoją sieć."
     }
+  },
+  "specChanges": {
+    "nothing": "Nic się nie zmieniło.",
+    "instructions": "Zmieniono instrukcje",
+    "model": "Zmieniono model",
+    "modelTo": "Zmieniono model na {name}",
+    "limitTo": "Ustawiono limit miesięczny na {amount}",
+    "limitRemoved": "Usunięto limit miesięczny",
+    "capability": {
+      "added": "Może teraz używać: {name}",
+      "removed": "Nie używa już: {name}",
+      "asks": "Pyta, zanim użyje: {name}",
+      "acts": "Nie pyta już, zanim użyje: {name}",
+      "settings": "Zmieniono sposób używania: {name}"
+    },
+    "linked": {
+      "collection_ids": "Zmieniono bazy wiedzy",
+      "skill_ids": "Zmieniono umiejętności",
+      "context_ids": "Zmieniono pliki kontekstu",
+      "table_bindings": "Zmieniono tabele",
+      "mcp_servers": "Zmieniono serwery MCP",
+      "subagents": "Zmieniono agentów, których może pytać"
+    },
+    "other": "{count, plural, one {Zmieniono jeszcze # ustawienie} few {Zmieniono jeszcze # ustawienia} many {Zmieniono jeszcze # ustawień} other {Zmieniono jeszcze # ustawienia}}"
   }
 }

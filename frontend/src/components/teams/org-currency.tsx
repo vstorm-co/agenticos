@@ -74,7 +74,7 @@ function CurrencyForm({ org }: { org: Organization }) {
         </p>
       )}
       {saveFailed && (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-destructive-ink text-sm" role="alert">
           {t("saveFailed")}{" "}
           <Button type="button" variant="link" onClick={() => mutate(attemptedCurrency)}>
             {t("retry")}

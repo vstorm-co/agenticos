@@ -66,7 +66,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
             <p
               className={cn(
                 "font-mono text-xs tracking-wider uppercase",
-                failed ? "text-destructive" : "text-muted-foreground",
+                failed ? "text-destructive-ink" : "text-muted-foreground",
               )}
             >
               {failed ? t("errorResult") : t("result")}
@@ -79,7 +79,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
           <pre
             className={cn(
               "bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap",
-              failed ? "border-destructive/30" : "border-foreground/10",
+              failed ? "border-destructive-ink/30" : "border-foreground/10",
             )}
           >
             {formatArgs(shown)}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { statusTally } from "@/lib/run-outcomes";
-import { runsHref, type RunFilters } from "@/lib/runs/filter-params";
+import { cardRunsHref, type RunFilters } from "@/lib/runs/filter-params";
 import { SplitList } from "../primitives/split-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
@@ -18,11 +18,11 @@ import { UsageBody } from "./usage-body";
  * rather than pointing at half of what it counted. A part with nothing in it is
  * left out, except the two everybody looks for.
  */
-export function OutcomesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
+export function OutcomesWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.outcomes");
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={cardRunsHref({ period, card: options })} options={options}>
       <UsageBody widget="outcomes" period={period} options={options}>
         {(usage) => {
           const byStatus = usage.by_status ?? [];
@@ -84,7 +84,11 @@ export function OutcomesWidget({ title, period, seeAll, options }: DashboardWidg
                 label:
                   part.status && part.value > 0 ? (
                     <Link
-                      href={runsHref({ period, filters: { status: part.status } })}
+                      href={cardRunsHref({
+                        period,
+                        card: options,
+                        filters: { status: part.status },
+                      })}
                       className="hover:underline"
                     >
                       {t(`status.${part.id}`)}

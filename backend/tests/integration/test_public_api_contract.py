@@ -128,6 +128,26 @@ async def test_a_keys_read_answers_the_schema_the_document_publishes(
     _assert_matches(document, f"{settings.API_V1_STR}{path}", "200", answer.json())
 
 
+async def test_what_a_run_list_left_out_answers_its_published_schema(
+    db: AsyncSession, http: AsyncClient, document: dict[str, Any]
+) -> None:
+    """Null on the plain read above: only a list without platform work says it."""
+    key = await _owner_and_key(db)
+
+    answer = await http.get(
+        f"{settings.API_V1_STR}/runs",
+        params={"include_background": "false"},
+        headers={"Authorization": f"Bearer {key}"},
+    )
+
+    assert answer.json()["background_left_out"] == {
+        "run_count": 0,
+        "cost_usd": "0",
+        "partial_run_count": 0,
+    }
+    _assert_matches(document, f"{settings.API_V1_STR}/runs", "200", answer.json())
+
+
 @pytest.mark.security
 async def test_each_refusal_answers_the_envelope_the_document_publishes(
     db: AsyncSession, http: AsyncClient, document: dict[str, Any]

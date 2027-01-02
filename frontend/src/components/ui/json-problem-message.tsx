@@ -19,7 +19,7 @@ export function JsonProblemMessage({ text, id, className }: JsonProblemMessagePr
   const problem = jsonProblem(text);
   if (problem === null) return null;
   return (
-    <p id={id} className={cn("text-destructive text-xs", className)}>
+    <p id={id} className={cn("text-destructive-ink text-xs", className)}>
       {t(problem.kind, { line: problem.line, column: problem.column })}
     </p>
   );

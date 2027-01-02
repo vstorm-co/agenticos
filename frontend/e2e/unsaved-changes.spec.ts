@@ -46,7 +46,7 @@ test("an edit left without saving asks first, and comes back when the page is op
     .getByRole("complementary", { name: "Case" })
     .getByRole("button", { name: "Edit", exact: true })
     .click();
-  const editor = page.getByRole("dialog", { name: "Case" });
+  const editor = page.getByRole("complementary", { name: "Case" });
   const input = editor.getByLabel(/^User message/);
   await input.fill("How long is the return window for shoes?");
 
@@ -67,7 +67,7 @@ test("an edit left without saving asks first, and comes back when the page is op
   await expect(offer).toBeVisible();
   await offer.getByRole("button", { name: "Restore" }).click();
   await expect(offer).toBeHidden();
-  await expect(page.getByRole("dialog", { name: "Case" }).getByLabel(/^User message/)).toHaveValue(
-    "How long is the return window for shoes?",
-  );
+  await expect(
+    page.getByRole("complementary", { name: "Case" }).getByLabel(/^User message/),
+  ).toHaveValue("How long is the return window for shoes?");
 });

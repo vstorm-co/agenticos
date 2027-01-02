@@ -222,7 +222,7 @@ function Call({
         {call.error && (
           <section
             aria-label={t("recordedFailure")}
-            className="border-destructive/40 space-y-1 border-l-2 pl-3"
+            className="border-destructive-ink/40 space-y-1 border-l-2 pl-3"
           >
             <h3 className="text-sm font-medium">{t("recordedFailure")}</h3>
             <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">

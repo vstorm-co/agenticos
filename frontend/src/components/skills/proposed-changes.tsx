@@ -62,7 +62,7 @@ export function ProposedChanges() {
   if (!canReadRuns) return null;
   // An empty list and a failed request are the same pixels, so a failure is said
   // out loud even though nothing is rendered for an empty one.
-  if (error !== null) return <p className="text-destructive text-sm">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-sm">{error}</p>;
   if (changes.length === 0) return null;
 
   return (
@@ -301,7 +301,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
                   </TabsList>
                   <TabsContent value="changes" className="min-h-0 flex-1 overflow-auto">
                     {comparing.error ? (
-                      <p role="alert" className="text-destructive text-sm">
+                      <p role="alert" className="text-destructive-ink text-sm">
                         {t("reviewUpdates.compareFailed")}
                       </p>
                     ) : current.isLoading || comparing.isLoading ? (

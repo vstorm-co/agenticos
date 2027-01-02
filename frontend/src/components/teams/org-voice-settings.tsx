@@ -572,7 +572,7 @@ function LengthField({ draft, failure, lengthInvalid, onChange }: FieldsProps) {
         </Select>
       </div>
       {error ? (
-        <p id="org-voice-max-err" className="text-destructive text-sm leading-5">
+        <p id="org-voice-max-err" className="text-destructive-ink text-sm leading-5">
           {error}
         </p>
       ) : (

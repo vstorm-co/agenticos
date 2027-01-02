@@ -141,7 +141,7 @@ export function LocalCodingSettings({ harness }: { harness: CodingHarness }) {
       </div>
       <div className="col-span-full">
         {state.error && (
-          <p className="text-destructive text-xs" role="alert">
+          <p className="text-destructive-ink text-xs" role="alert">
             {getErrorMessage(state.error, tErrors)}
           </p>
         )}

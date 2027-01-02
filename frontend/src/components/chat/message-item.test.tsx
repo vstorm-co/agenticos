@@ -459,7 +459,8 @@ describe("a turn in the narrow chat beside a page (the Architect, the test panel
     });
 
     expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeInTheDocument();
-    expect(screen.getByText("You").className).toContain("text-xs");
+    // Named for a screen reader alone, as their other words in the chat are.
+    expect(screen.getByText("You")).toHaveClass("sr-only");
   });
 
   it("replays a stored question with nothing recorded as asked or answered", () => {
@@ -723,7 +724,7 @@ describe("the ordered timeline", () => {
   it("says what the reasoning is about while it runs, and leaves no line once it answered", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
-    const toggle = screen.getByRole("button", { name: /Working out the answer/ });
+    const toggle = screen.getByRole("button", { name: /^Thinking/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
@@ -778,7 +779,7 @@ describe("the ordered timeline", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
     expect(screen.queryByText("Checking.")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Working out the answer|Thought/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thinking|Thought/ })).toBeNull();
     reduced.mockRestore();
   });
 

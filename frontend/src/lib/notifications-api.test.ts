@@ -134,12 +134,18 @@ describe("notifications API", () => {
     expect(apiClient.delete).toHaveBeenCalledWith("/notifications/n1", { keepalive: true });
   });
 
-  it("unwraps how many the clear actually took", async () => {
-    // A number rather than a 204: the sweep is capped, so a caller has to be
-    // able to tell an emptied inbox from a truncated one.
-    vi.mocked(apiClient.delete).mockResolvedValue({ cleared: 12 });
+  it("asks for one part of the inbox, to list it and to mark it read", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], next_cursor: null });
+    vi.mocked(apiClient.post).mockResolvedValue({});
 
-    await expect(notifications.clearNotifications()).resolves.toBe(12);
-    expect(apiClient.delete).toHaveBeenCalledWith("/notifications");
+    await notifications.listNotifications("c1", "waiting");
+    await notifications.markAllNotificationsRead(undefined, "news");
+
+    expect(apiClient.get).toHaveBeenCalledWith("/notifications", {
+      params: { cursor: "c1", part: "waiting" },
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/notifications/mark-all-read", undefined, {
+      params: { part: "news" },
+    });
   });
 });

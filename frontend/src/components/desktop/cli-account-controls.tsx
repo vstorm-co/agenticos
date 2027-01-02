@@ -56,11 +56,7 @@ export function CliAccountControls({ id }: { id: string }) {
           </p>
         </div>
       )}
-      {(action.error || cancel.error) && (
-        <p role="alert" className="text-destructive">
-          {t("failed")}
-        </p>
-      )}
+      {(action.error || cancel.error) && <p role="alert">{t("failed")}</p>}
     </div>
   );
 }

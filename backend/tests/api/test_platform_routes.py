@@ -40,7 +40,12 @@ from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Sco
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.resource_grant import Visibility
 from app.main import app
-from app.repositories.agent_run import ApprovalRow, WindowAggregates, WindowBreakdown
+from app.repositories.agent_run import (
+    ApprovalRow,
+    PeopleUsage,
+    WindowAggregates,
+    WindowBreakdown,
+)
 from app.schemas.agent import AgentRunResult, ParkedCall, ParkedQuestion
 from app.services.agent_runner import RunSegment
 from app.services.ml import MLService
@@ -404,6 +409,7 @@ CALLS: tuple[Call, ...] = (
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
     Call("GET", "/runs/feed", Perm.RUNS_VIEW),
+    Call("GET", "/watches", Perm.RUNS_VIEW),
     Call(
         "GET",
         "/runs/rag/export",
@@ -1282,6 +1288,8 @@ _PLATFORM_PREFIXES = (
     # over `GET /triggers` and its "gated or resource-aware" claim would not
     # actually cover it. (Per-agent triggers live under `/agents`.)
     "/triggers",
+    # Everybody else's watches, read with the run history.
+    "/watches",
     # The trigger-portals catalog, gated on `agents:view` like `/mcp-catalog` -
     # a distinct path, not a `/triggers` prefix, so it needs its own entry.
     "/trigger-portals",
@@ -2005,7 +2013,7 @@ class TestStatsScopeIsDecidedInTheService:
             ("sum_cost_window", Decimal(0)),
             ("count_distinct_users", 0),
             ("count_pending_approval_runs", 0),
-            ("usage_by_user", []),
+            ("usage_by_user", PeopleUsage(rows=[])),
             (
                 "window_aggregates",
                 WindowAggregates(
@@ -2017,14 +2025,13 @@ class TestStatsScopeIsDecidedInTheService:
                     eval_cost_usd=Decimal(0),
                 ),
             ),
-            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0))),
+            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
             ("first_run_started_at", None),
+            ("window_spend_by_provider", []),
             (
                 "window_breakdown",
-                WindowBreakdown(
-                    by_day=[], by_surface=[], by_status=[], by_model=[], by_provider=[]
-                ),
+                WindowBreakdown(by_day=[], by_surface=[], by_status=[], by_model=[]),
             ),
         ):
             monkeypatch.setattr(
@@ -2032,6 +2039,12 @@ class TestStatsScopeIsDecidedInTheService:
             )
         monkeypatch.setattr(
             "app.services.stats.member_repo.count_for_org", AsyncMock(return_value=0)
+        )
+        monkeypatch.setattr(
+            "app.services.stats.watch_repo.agents_watching", AsyncMock(return_value=set())
+        )
+        monkeypatch.setattr(
+            "app.services.stats.agent_repo.get_by_slug", AsyncMock(return_value=None)
         )
         # The window's cost is runs plus ingestion, so the second ledger is
         # stubbed alongside the first - otherwise a 500 from an unmocked query

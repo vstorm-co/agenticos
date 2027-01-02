@@ -37,6 +37,8 @@ def _run(modality: str) -> AgentRun:
         agent_id=uuid4(),
         organization_id=uuid4(),
         surface="web",
+        surface_name="web",
+        found_nothing=False,
         status="completed",
         modality=modality,
         input_tokens=0,
@@ -59,6 +61,9 @@ def no_ratings(monkeypatch):
     )
     monkeypatch.setattr(
         "app.services.agent_runner.conversation_repo.first_user_turns", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr(
+        "app.services.agent_runner.watch_repo.checked_for", AsyncMock(return_value=[])
     )
 
 

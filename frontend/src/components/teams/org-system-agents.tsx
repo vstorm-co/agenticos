@@ -207,9 +207,12 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
       id={`system-agent-${agent.role}-settings`}
       testId={`system-agent-${agent.role}`}
       status={
-        <Badge variant={form.enabled ? "success" : "secondary"}>
-          {form.enabled ? t("on") : t("off")}
-        </Badge>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={form.enabled ? "success" : "secondary"}>
+            {form.enabled ? t("on") : t("off")}
+          </Badge>
+          <PlatformWorkBadge />
+        </span>
       }
       action={
         <Switch
@@ -228,7 +231,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         {t(`roles.${agent.role}.what`)}
       </p>
       {agent.unavailable && (
-        <p role="status" className="text-destructive text-sm">
+        <p role="status" className="text-destructive-ink text-sm">
           {t("starterAgentMissing")}
         </p>
       )}
@@ -240,9 +243,13 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
             label={t("model")}
             description={
               errors[MODEL_FIELD] ? (
-                <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                <span>{errors[MODEL_FIELD]}</span>
               ) : form.enabled && form.modelId === null ? (
-                proactive("waitingForModel")
+                briefing ? (
+                  proactive("waitingForModel")
+                ) : (
+                  t("waitingForModel")
+                )
               ) : (
                 t("modelHint")
               )
@@ -294,6 +301,12 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
   );
 }
 
+/** Says on a service's card that its runs are the ones Activity calls platform work. */
+export function PlatformWorkBadge() {
+  const t = useTranslations("pages.runs");
+  return <Badge variant="outline">{t("platformWork")}</Badge>;
+}
+
 export function SystemAgentActivity({ agent }: { agent: SystemAgent }) {
   return (
     <div className="space-y-3 border-t pt-4">
@@ -341,7 +354,7 @@ function History({ agent }: { agent: SystemAgent }) {
           <Badge variant={run.status === "completed" ? "outline" : "destructive"}>
             {run.status}
           </Badge>
-          {run.error ? <span className="text-destructive basis-full">{run.error}</span> : null}
+          {run.error ? <span className="text-destructive-ink basis-full">{run.error}</span> : null}
         </li>
       ))}
     </ul>

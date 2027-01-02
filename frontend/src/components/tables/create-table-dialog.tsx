@@ -251,7 +251,7 @@ export function CreateTableDialog({
               placeholder={t("namePlaceholder")}
               aria-invalid={nameProblem ? true : undefined}
             />
-            {nameProblem && <p className="text-destructive text-xs">{nameProblem}</p>}
+            {nameProblem && <p className="text-destructive-ink text-xs">{nameProblem}</p>}
           </div>
           <div className="space-y-2" data-tour="table-dialog-visibility">
             <Label>{t("audienceLabel")}</Label>
@@ -282,7 +282,7 @@ export function CreateTableDialog({
               />
             </label>
             {csv !== null && <p className="text-muted-foreground text-xs">{t("fromCsvTypes")}</p>}
-            {csvError !== null && <p className="text-destructive text-xs">{csvError}</p>}
+            {csvError !== null && <p className="text-destructive-ink text-xs">{csvError}</p>}
           </div>
           <div className="space-y-2" data-tour="table-dialog-columns">
             <p className="text-sm font-medium">{t("columnsHeading")}</p>
@@ -430,7 +430,7 @@ export function CreateTableDialog({
             </div>
           </MoreOptions>
         </div>
-        {failure.toast !== null && <p className="text-destructive text-sm">{failure.toast}</p>}
+        {failure.toast !== null && <p className="text-destructive-ink text-sm">{failure.toast}</p>}
         <DialogFooter>
           <Button
             type="button"

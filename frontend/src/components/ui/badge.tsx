@@ -13,9 +13,9 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         // Status text has its own light/dark ink; action-fill colors are too
         // dark to serve as small text on a tinted surface.
-        destructive: "border-transparent bg-destructive/12 text-destructive-ink",
+        destructive: "border-transparent bg-foreground/12 text-foreground",
         warning: "border-transparent bg-warning/12 text-warning-ink",
-        success: "border-transparent bg-success/12 text-success-ink",
+        success: "border-transparent bg-foreground/6 text-muted-foreground",
         outline: "text-foreground",
       },
     },

@@ -17,7 +17,10 @@ import { ChatAppSwitcher } from "./chat-app-switcher";
 import { useRequiredChatWorkspace } from "./chat-workspace-context";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 
-type Agents = ReadonlyMap<string, { name: string; slug: string; hasAvatar?: boolean }>;
+type Agents = ReadonlyMap<
+  string,
+  { name: string; slug: string; hasAvatar?: boolean; colorSlot?: number | null }
+>;
 
 export function ChatAppPanel({
   agents,
@@ -53,6 +56,7 @@ function AppView({ app, agents, contained }: { app: ChatApp; agents: Agents; con
     agentId: agentId ?? "",
     slug: agent?.slug ?? agentId ?? "agent",
     hasAvatar: agent?.hasAvatar ?? false,
+    colorSlot: agent?.colorSlot,
   };
   const label = title || t("workspace.livePreview");
   return (
@@ -66,7 +70,7 @@ function AppView({ app, agents, contained }: { app: ChatApp; agents: Agents; con
             {!published && (
               <span
                 aria-hidden
-                className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2"
+                className="ring-background bg-online absolute right-0 bottom-0 size-2 rounded-full ring-2"
               />
             )}
           </span>

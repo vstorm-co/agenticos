@@ -173,6 +173,13 @@ compatibility promise.
 **Why:** `logfire_trace_id` is recorded on every run and still nothing reads it —
 it reaches `frontend/src/types/runs.ts` and stops there.
 
+### Figma MCP catalog application
+
+- [ ] Confirm submission of the AgenticOS application or apply through
+  [Figma's developer waitlist](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/).
+  Record the confirmation in [#4506](https://github.com/vstorm-co/agenticos/issues/4506).
+  Keep #4506 open until this is confirmed.
+
 ## Testing
 
 The bar and the layers are documented in [Testing](testing.md), and in

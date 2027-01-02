@@ -238,11 +238,11 @@ describe("WatchesCard", () => {
     expect(screen.getByText("GitHub (Work)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "2 in your inbox" })).toHaveAttribute(
       "href",
-      "/inbox?filter=watches",
+      "/inbox?filter=waiting",
     );
     expect(screen.getByRole("link", { name: "What they found" })).toHaveAttribute(
       "href",
-      "/inbox?filter=watches",
+      "/inbox?filter=waiting",
     );
     expect(screen.getByText("Urgent at once")).toBeInTheDocument();
     // A paused watch is not "stopped by the organization": it is paused.

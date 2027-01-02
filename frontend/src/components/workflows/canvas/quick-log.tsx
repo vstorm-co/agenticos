@@ -367,7 +367,7 @@ function QuickLogForm({
             </label>
           ))}
           {chosen.length === 0 && !readOnly && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("quickLogNoOutputs")}
             </p>
           )}

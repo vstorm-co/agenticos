@@ -115,11 +115,11 @@ function ViewNameDialog({
               aria-label={t("namePlaceholder")}
               aria-invalid={nameProblem ? true : undefined}
             />
-            {nameProblem && <p className="text-destructive text-xs">{nameProblem}</p>}
+            {nameProblem && <p className="text-destructive-ink text-xs">{nameProblem}</p>}
           </div>
           {children}
         </div>
-        {failure.toast !== null && <p className="text-destructive text-sm">{failure.toast}</p>}
+        {failure.toast !== null && <p className="text-destructive-ink text-sm">{failure.toast}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
@@ -295,10 +295,7 @@ export function ViewSelect({
                   </DropdownMenuItem>
                 )}
                 {active?.can_delete && (
-                  <DropdownMenuItem
-                    className="text-destructive"
-                    onSelect={() => setDeleting(active)}
-                  >
+                  <DropdownMenuItem onSelect={() => setDeleting(active)}>
                     <Trash2 className="size-4" />
                     {t("delete")}
                   </DropdownMenuItem>

@@ -193,7 +193,7 @@ export function RatingButtons({
             TURN_ACTION,
             "w-auto min-w-7 px-1.5",
             currentRating === RatingValue.DISLIKE &&
-              "bg-destructive/15 text-destructive hover:text-destructive",
+              "bg-destructive/15 text-destructive hover:text-foreground",
             isMissingConversationId && "cursor-not-allowed opacity-50",
           )}
           title={isMissingConversationId ? t("saveConversationToRate") : t("notHelpful")}

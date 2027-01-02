@@ -17,7 +17,6 @@ export function CardHeading({
   status,
   titleId,
   descriptionId,
-  tone = "default",
   className,
 }: {
   /** Text, or the disclosure button a collapsible card wraps its title in. */
@@ -27,20 +26,13 @@ export function CardHeading({
   status?: ReactNode;
   titleId?: string;
   descriptionId?: string;
-  tone?: "default" | "danger";
   className?: string;
 }) {
   return (
     <div className={cn("min-w-0 flex-1", className)}>
       {/* A badge may take the next line; a setup dot stays beside the title. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 has-[[data-setup-dot]]:flex-nowrap">
-        <h2
-          id={titleId}
-          className={cn(
-            "min-w-0 text-base leading-6 font-semibold",
-            tone === "danger" ? "text-destructive-ink" : "text-foreground",
-          )}
-        >
+        <h2 id={titleId} className="text-foreground min-w-0 text-base leading-6 font-semibold">
           {title}
         </h2>
         {status}

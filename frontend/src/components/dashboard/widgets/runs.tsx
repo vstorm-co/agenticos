@@ -12,19 +12,20 @@ import { DayBars } from "../primitives/day-bars";
 import { TrendChart } from "../primitives/trend-chart";
 import type { UsageStats } from "@/types/stats";
 import { useUsageBars } from "../usage-tabs";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /** The adoption curve: runs over time, at the step the window's activity calls for. */
-export function RunsWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
+export function RunsWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.runs");
   const style = resolveStyle("runs", options?.style);
   const locale = useLocale();
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
-      <UsageBody period={period} widget="runs" options={options}>
+    <WidgetFrame title={title} seeAll={cardRunsHref({ period, card: options })} options={options}>
+      <UsageBody widget="runs" period={period} options={options}>
         {(usage) => {
           const total = usage.total_runs ?? 0;
           const delta = deltaPercent(total, usage.previous_total_runs ?? 0);

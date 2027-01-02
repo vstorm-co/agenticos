@@ -10,6 +10,8 @@ const LAUNCH_MS = 2000;
 let sent: { text: string; at: number } | null = null;
 let composer: { top: number; at: number } | null = null;
 let landing: (() => void) | null = null;
+/** The waiting message that last left its place, and where that was. */
+let waited: { text: string; left: number; top: number; at: number } | null = null;
 
 const recent = (at: number) => performance.now() - at <= LAUNCH_MS && !prefersReducedMotion();
 
@@ -32,9 +34,11 @@ export function landMessage(
   row: HTMLElement,
   body: HTMLElement,
 ): (() => void) | undefined {
-  if (sent?.text !== text) return undefined;
-  const { at } = sent;
+  const from = sent?.text === text ? sent : waited?.text === text ? waited : null;
+  if (from === null) return undefined;
+  const { at } = from;
   sent = null;
+  waited = null;
   if (!recent(at)) return undefined;
   const runs = [
     row.animate?.([{ opacity: 0 }, { opacity: 1 }], OPENING),
@@ -42,6 +46,44 @@ export function landMessage(
   ];
   landing = () => runs.forEach((run) => run?.cancel());
   return landing;
+}
+
+/** A message that waited its turn is leaving its place: remember where it stood. */
+export function departMessage(text: string, bubble: HTMLElement): void {
+  const { left, top } = bubble.getBoundingClientRect();
+  waited = { text, left, top, at: performance.now() };
+}
+
+/** Move a message that waited from where it stood to the place it has now. */
+export function joinMessage(text: string, bubble: HTMLElement): void {
+  if (waited?.text !== text) return;
+  const { left, top, at } = waited;
+  waited = null;
+  if (!recent(at)) return;
+  const to = bubble.getBoundingClientRect();
+  bubble.animate?.(
+    [{ transform: `translate(${left - to.left}px, ${top - to.top}px)` }, { transform: "none" }],
+    OPENING,
+  );
+}
+
+/** Let the rows of a changed list slide to their new places. Returns where each stands now. */
+export function glideRows(
+  list: HTMLElement,
+  before: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const now = new Map<string, number>();
+  for (const row of list.querySelectorAll<HTMLElement>("[data-glide]")) {
+    const id = row.dataset.glide!;
+    const by = (before.get(id) ?? row.offsetTop) - row.offsetTop;
+    now.set(id, row.offsetTop);
+    if (by !== 0 && !prefersReducedMotion())
+      row.animate?.([{ transform: `translateY(${by}px)` }, { transform: "none" }], {
+        ...OPENING,
+        duration: 250,
+      });
+  }
+  return now;
 }
 
 /** The conversation itself is moving the message: one motion, not two. */

@@ -341,7 +341,7 @@ export function BindingField({
             )}
           </>
         )}
-        {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+        {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       </div>
     );
   } else if (literalControl !== undefined && !textual) {
@@ -370,7 +370,7 @@ export function BindingField({
           </p>
         </div>
         {error && (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {error}
           </p>
         )}
@@ -487,7 +487,7 @@ export function BindingField({
       }}
     >
       {control}
-      {dropProblem !== null && <p className="text-destructive text-xs">{dropProblem}</p>}
+      {dropProblem !== null && <p className="text-destructive-ink text-xs">{dropProblem}</p>}
     </div>
   );
 }
@@ -561,7 +561,7 @@ function JsonLiteral({
           <p className="text-muted-foreground text-xs">{t("bindingJsonInvalid")}</p>
         </>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

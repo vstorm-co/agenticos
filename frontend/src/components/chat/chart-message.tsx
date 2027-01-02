@@ -74,8 +74,8 @@ export const ChartMessage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="bg-card overflow-hidden rounded-xl border p-3 sm:p-4">
-        <div className="bg-foreground/10 mb-3 h-4 w-32 animate-pulse rounded" />
+      <div className="bg-card overflow-hidden rounded-2xl border p-4 sm:p-5">
+        <div className="bg-foreground/10 mb-4 h-11 w-40 animate-pulse rounded-md" />
         <div className="bg-foreground/5 h-[300px] w-full animate-pulse rounded-md" />
       </div>
     ),

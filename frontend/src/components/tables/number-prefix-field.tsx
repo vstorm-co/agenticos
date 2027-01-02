@@ -38,7 +38,7 @@ export function NumberPrefixField({
       />
       <p
         id={`${id}-hint`}
-        className={invalid ? "text-destructive text-xs" : "text-muted-foreground text-xs"}
+        className={invalid ? "text-destructive-ink text-xs" : "text-muted-foreground text-xs"}
       >
         {t(invalid ? "prefixInvalid" : "prefixHint", { example: `${value || "AOS"}-431` })}
       </p>

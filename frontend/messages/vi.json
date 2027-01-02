@@ -14,7 +14,7 @@
     "publishShort": "Xuất bản",
     "publish": "Xuất bản thay đổi",
     "saving": "Đang lưu…",
-    "saved": "Đã lưu",
+    "saved": "Đã lưu mọi thay đổi",
     "offline": "Mất kết nối",
     "copy": "Lưu bản sao",
     "preview": "Xem trước",
@@ -58,7 +58,6 @@
     "agentWorking": "Đang chuẩn bị đề xuất…",
     "shareSuggestion": "Chia sẻ đề xuất",
     "changes": "Thay đổi",
-    "workingCopy": "Bản sao làm việc",
     "confirm": "Xác nhận",
     "cancel": "Hủy",
     "anonymous": "Thành viên cũ",
@@ -67,7 +66,34 @@
     "selectHint": "Chọn văn bản để đề xuất thay đổi.",
     "dataHint": "Dán tham chiếu vào hộp văn bản hoặc thay cho một giá trị trên biểu đồ.",
     "copied": "Đã sao chép tham chiếu",
-    "currentValues": "Giá trị hiện tại"
+    "currentValues": "Giá trị hiện tại",
+    "useIt": "Dùng",
+    "resolved": "Đã giải quyết",
+    "replyTo": "Trả lời…",
+    "otherColour": "Màu khác",
+    "pixels": "{size} px",
+    "elementTools": "Thay đổi phần tử này",
+    "editText": "Sửa văn bản",
+    "askAgent": "Hỏi {name}",
+    "element": "Phần tử",
+    "sayWhat": "Hoặc nói cần đổi gì…",
+    "fields": {
+      "heading": "Tiêu đề",
+      "price": "Giá",
+      "link": "Liên kết",
+      "button": "Nút",
+      "cell": "Ô",
+      "item": "Mục danh sách",
+      "text": "Văn bản"
+    },
+    "sizes": {
+      "small": "Nhỏ",
+      "medium": "Vừa",
+      "large": "Lớn",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Ẩn bàn phím",
@@ -614,7 +640,6 @@
     "noKey2": "không có key",
     "noMembersChooseFrom": "Không có thành viên nào để chọn - tổ chức này chỉ có mình bạn.",
     "noModelAskAdmin": "Các mô hình được thêm trong Builder bởi thành viên quản lý các kết nối. Khi đã có, bạn có thể chọn ở đây.",
-    "noNote": "Không có ghi chú",
     "noProviderKeyAddOneHere": "Chưa có key {provider} trong vault. Hãy thêm một key ở đây và nó sẽ được lưu cho mọi agent trong tổ chức này.",
     "proxyKeyOptional": "Chỉ khi {provider} của bạn kiểm tra key: hãy thêm key ở đây và key sẽ được lưu cho mọi agent trong tổ chức này.",
     "noProviderKeyAskSomebody": "Chưa có key {provider} trong vault, và việc lưu key cần một quyền mà bạn không có. Người có thể quản lý vault của tổ chức này phải thêm key trước khi mô hình này chạy được.",
@@ -689,7 +714,6 @@
     "promote": "Thăng cấp",
     "promoteSpecialist": "Thăng cấp thành agent bản nháp",
     "promoteSpecialistDetail": "Tạo một agent bản nháp từ chuyên gia này. Nó chưa được xuất bản, chưa được ghim làm delegate, và chuyên gia này vẫn ở nguyên chỗ cũ.",
-    "promoteVersionTo": "Thăng cấp v{version} lên…",
     "promoted": "Đã thăng cấp",
     "provider": "Provider",
     "providerPublishesNoList": "Provider này không công bố danh sách ở đây. Hãy nhập id mô hình theo cách provider đặt tên.",
@@ -1440,7 +1464,7 @@
     "observationMentioned": "Các luồng mà agent đã được nhắc đến",
     "observationTimingHint": "Khi được @mention sẽ trả lời ngay, bất kể các khoảng thời gian này. Các lần kiểm tra theo lịch chỉ phân tích tin nhắn mới; khoảng trống thì không gửi yêu cầu nào tới mô hình.",
     "observationAllChannels": "Mọi kênh mà bot này truy cập được",
-    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động.",
+    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động, trong đó chi phí của mô hình quyết định thuộc công việc của nền tảng.",
     "observationRequired": "Hãy chọn mô hình quyết định agent có nên tham gia hay không.",
     "observationSaveFailed": "Không thể lưu. Các chỉnh sửa của bạn vẫn còn trong biểu mẫu này; hãy thử lại.",
     "observationSave": "Lưu cài đặt tham gia",
@@ -1496,7 +1520,16 @@
     "startChat": "Bắt đầu trò chuyện",
     "chatWith": "Bắt đầu trò chuyện với {name}",
     "chatShort": "Trò chuyện",
-    "versionLive": "Phiên bản {version} đã hoạt động"
+    "versionLive": "Phiên bản {version} đã hoạt động",
+    "firstVersion": "Phiên bản đầu tiên",
+    "firstVersionHint": "Không có phiên bản trước đó để so sánh.",
+    "andMore": "{count, plural, other {và # thay đổi khác}}",
+    "agentVersion": "Phiên bản {version}",
+    "unpublishedChanges": "{count, plural, other {# thay đổi chưa xuất bản}}",
+    "seeChanges": "Xem thay đổi",
+    "compareVersions": "So sánh các phiên bản",
+    "promoteEnvironment": "Chuyển {name} từ v{from} sang v{to}",
+    "changesUnread": "Không đọc được nội dung đã thay đổi ở đây."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2239,7 @@
       "statusCancelled": "Đã huỷ",
       "statusBlocked": "Bị chặn"
     },
-    "queuedSendsAfterCurrent": "Đang chờ câu trả lời",
+    "queuedSendsAfterCurrent": "Gửi sau câu trả lời này",
     "rating": {
       "unknownError": "Lỗi không xác định"
     },
@@ -2342,19 +2375,12 @@
       "madeVideo": "Đã tạo video",
       "madeSpeech": "Đã tạo bản ghi âm",
       "starting": "Đang tìm hiểu bạn cần gì",
-      "workingOutAnswer": "Đang soạn câu trả lời",
+      "thinking": "Đang suy nghĩ",
       "goal": "{goal, select, look {Đã tìm hiểu} make {Đã tạo kết quả} compute {Đã tính toán} ask {Đã hỏi agent khác} other {Đã thực hiện}}"
     },
     "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
     "stopFollowingNotSent": "Không thể gửi yêu cầu ngừng theo dõi. Kết nối đã đóng.",
-    "turnInterrupted": "Kết nối bị ngắt khi đang trả lời. Hãy xem trạng thái run và phản hồi đã lưu, nếu có, trong cuộc trò chuyện này.",
-    "turnRecentSteps": "Các bước gần đây · chưa có kết quả",
-    "turnChecked": "Đã kiểm tra cuộc trò chuyện đã lưu.",
-    "turnCheckFailed": "Không thể kiểm tra cuộc trò chuyện. Hãy thử lại.",
-    "turnInterruptedRecheck": "Kiểm tra",
-    "turnStillArriving": "Câu trả lời trước đó có thể xuất hiện bên dưới câu hỏi bạn vừa đặt.",
-    "turnLeftRunning": "Agent vẫn đang trả lời khi bạn rời đi. Nó sẽ hoàn tất lượt này và lưu tại đây.",
     "thankYouFeedback": "Cảm ơn phản hồi của bạn!",
     "thinking": "Đang suy nghĩ...",
     "thoughtAboutIt": "Đã suy nghĩ",
@@ -2835,9 +2861,6 @@
       "seek": "Vị trí phát"
     },
     "imageNotLoaded": "Hình ảnh (chưa tải)",
-    "whileWorking": {
-      "steersWaiting": "Đã gửi vào tác vụ - nó sẽ đọc ở bước tiếp theo"
-    },
     "restricted": "Hạn chế",
     "anyoneWithLink": "Bất kỳ ai có liên kết đều có thể xem",
     "days": {
@@ -2924,7 +2947,8 @@
       "allFiles": "Quay lại tất cả tệp",
       "close": "Đóng workspace",
       "desktop": "Màn hình",
-      "open": "Mở workspace"
+      "open": "Mở workspace",
+      "allVisuals": "Tất cả ({count})"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -4322,7 +4346,6 @@
           "telegram": "Telegram",
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
-          "proactive": "Chủ động",
           "table": "Bảng",
           "whatsapp": "Áp dụng những gì",
           "zalo": "Zalo"
@@ -4351,7 +4374,9 @@
         "title": "Con người",
         "active": "{active} trên {total} hoạt động",
         "all": "Tất cả mọi người",
-        "runs": "{count, plural, =0 {Chưa có run nào} =1 {1 run} other {# run}}"
+        "runs": "{count, plural, =0 {Chưa có run nào} =1 {1 run} other {# run}}",
+        "platformWork": "+{amount} công việc của nền tảng",
+        "withoutUse": "{count, plural, =1 {1 người không dùng agent, nhưng công việc làm cho họ tốn {amount}} other {# người không dùng agent, nhưng công việc làm cho họ tốn {amount}}}"
       },
       "version-compare": {
         "empty": {
@@ -4841,7 +4866,8 @@
       "evening": "Chào buổi tối",
       "morningNamed": "Chào buổi sáng, {name}",
       "afternoonNamed": "Chào buổi chiều, {name}",
-      "eveningNamed": "Chào buổi tối, {name}"
+      "eveningNamed": "Chào buổi tối, {name}",
+      "automatic": "{count, plural, =1 {1 run đã tự động bắt đầu thay mặt bạn.} other {# run đã tự động bắt đầu thay mặt bạn.}}"
     },
     "discover": {
       "next": "Mẹo tiếp theo",
@@ -6447,11 +6473,11 @@
       },
       "activity-overview": {
         "title": "Theo dõi hoạt động",
-        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Các con số này tóm tắt toàn bộ."
+        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Con số trên mỗi tab tóm tắt nội dung của tab đó."
       },
       "activity-runs": {
-        "title": "Mọi run",
-        "body": "Toàn bộ lịch sử: ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Hãy lọc nó, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
+        "title": "Lịch sử run",
+        "body": "Ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Những việc nền tảng tự làm cho mọi người và các lượt kiểm tra theo dõi không có gì mới được ẩn cho đến khi bạn chọn hiện. Hãy lọc danh sách, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
       },
       "activity-spend": {
         "title": "Tiền đã đi đâu",
@@ -6845,10 +6871,6 @@
         "title": "Tìm một máy chủ",
         "body": "Tìm trong danh mục, hoặc thu hẹp theo danh mục và theo việc bạn đã kết nối hay chưa."
       },
-      "notification-bell": {
-        "title": "Luôn nắm bắt thông tin",
-        "body": "Một run bị lỗi, một phê duyệt đang chờ bạn, một budget sắp hết, một tin nhắn từ quản trị viên ứng dụng - tất cả đều hiện ở đây, với nút bật tắt trong ứng dụng và email cho những loại bạn có thể tắt trong Cài đặt."
-      },
       "org-assistant": {
         "title": "AI Architect",
         "body": "Bật hoặc tắt trợ lý của tổ chức và đặt cách nó chào mọi người. Tên, mô hình và tri thức của nó được chỉnh trong Agent Builder, như mọi agent khác."
@@ -7124,7 +7146,7 @@
       },
       "assistant-widget": {
         "title": "Architect của bạn",
-        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Trợ lý."
+        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Tài khoản và bảo mật."
       },
       "groups-new": {
         "title": "Thêm nhóm",
@@ -7468,10 +7490,10 @@
       },
       "org-proactivity-model": {
         "title": "Chọn mô hình chủ động",
-        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS hiển thị trong Hoạt động."
+        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
-        "title": "Chủ động",
+        "title": "Gợi ý và giám sát của trợ lý",
         "body": "Cấu hình gợi ý hằng đêm, trình theo dõi kết nối và lời chào chủ động trong chat. Chọn mô hình, lịch và budget cho mỗi người tại đây."
       },
       "project-file-location": {
@@ -7628,7 +7650,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Cài đặt bản tin hằng ngày nằm trong Chủ động."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Bản tóm tắt hằng ngày & gợi ý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -8528,7 +8550,7 @@
       "alertNameHint": "Những gì bạn sẽ thấy trong danh sách và trong thông báo",
       "alertStepHint": "Theo dõi một bước, hoặc mọi bước có ghi nhật ký",
       "alertWindowHint": "Trong vòng bao lâu",
-      "alertAudienceHint": "Ai nhận thông báo chuông và email",
+      "alertAudienceHint": "Ai nhận thông báo và email",
       "settingsExecution": "Thời gian và xử lý lỗi",
       "settingsHistory": "Lịch sử run và lưu giữ",
       "importReadError": "Không thể đọc tệp này. Hãy chọn lại.",
@@ -9089,7 +9111,6 @@
       "deletePermanently": "Xoá vĩnh viễn",
       "draftAsStandsWhat": "Bản nháp hiện tại: những gì tới agent này, và những gì nó với tới. Hộp nét đứt là chỗ chưa gắn gì.",
       "duplicate": "Nhân bản",
-      "eachPublishFreezesSpec": "Mỗi lần xuất bản đóng băng một spec. Các run ghi lại phiên bản, nên việc agent làm hôm thứ Ba tuần trước vẫn truy vấn được sau hàng chục lần chỉnh sửa. Khôi phục sẽ xuất bản một phiên bản mới sao chép từ bản cũ - dòng thời gian cho thấy đã có một lần hoàn lại thay vì giả vờ phiên bản lỗi chưa từng tồn tại.",
       "environments": "Môi trường",
       "filterByStatus": "Trạng thái",
       "filterByCategory": "Danh mục",
@@ -10056,13 +10077,11 @@
       "openTheChatBehind": "Mở cuộc trò chuyện mà run này diễn ra",
       "openTheRunItCame": "Mở run mà nó bắt nguồn",
       "openTheTraceInLogfire": "Mở trace trong Logfire",
-      "othersRanAgents": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
       "perPersonDisclosure": "Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên.",
       "perVersionCompleted": "đã hoàn tất",
       "perVersionCostPerRun": "mỗi run",
       "perVersionLatency": "p95",
       "personColumn": "Người",
-      "askedByColumn": "Người hỏi",
       "personFilter": "Người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
@@ -10161,7 +10180,7 @@
       "version": "phiên bản",
       "versionFilter": "Phiên bản",
       "versionStripCouldNot": "Không thể đọc bản tóm tắt theo phiên bản",
-      "versionsCaption": "30 ngày qua, nên một phiên bản có thể hiện ít run hơn toàn bộ lịch sử trong bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.",
+      "versionsCaption": "Khoảng thời gian đã chọn, không gồm đánh giá, công việc của nền tảng và phản hồi tự động trong kênh, nên một phiên bản có thể hiện ít run hơn bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. {delegated, select, no {Run không bao gồm những gì phiên bản này làm với tư cách người được uỷ quyền.} other {Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.}} Các bộ lọc khác của bảng không áp dụng ở đây.",
       "versionsTitle": "Theo phiên bản",
       "whatWentIn": "Những gì đã đưa vào",
       "whatYourAgentsDid2": "Agent của bạn đã làm gì, tốn bao nhiêu, và điều gì đang chờ một người.",
@@ -10184,7 +10203,7 @@
       "anAgent": "Một agent",
       "decidedSection": "Đã quyết định",
       "waitingSection": "Đang chờ bạn",
-      "share": "Chia sẻ",
+      "share": "Tỷ lệ",
       "monthAgainstCap": "{spent} trên {cap} trong tháng này",
       "spendOverTime": "Chi phí theo thời gian",
       "actionInService": "{action} trong {service}",
@@ -10223,7 +10242,6 @@
       "stepApprovalLength": "{count, number} trên {max, number} ký tự",
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
-      "surfaceProactive": "Chủ động",
       "surfaceTable": "Bảng",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
@@ -10239,7 +10257,7 @@
       "grading": "Chấm điểm: {input}",
       "sourceFilter": "Nguồn",
       "anySource": "Mọi nguồn",
-      "sourceConversations": "Hội thoại",
+      "sourceConversations": "Công việc của agent",
       "sourceEvaluation": "Cải thiện và đánh giá",
       "sourceSystem": "Agent hệ thống",
       "source": {
@@ -10352,7 +10370,39 @@
       "setBudget": "Đặt ngân sách",
       "averageRun": "Trung bình {amount} mỗi lần chạy",
       "undoAnswer": "Hoàn tác",
-      "runNeedsPermission": "Đọc một run cần quyền runs:view, mà tài khoản này không có. Hãy hỏi quản trị viên của tổ chức này."
+      "runNeedsPermission": "Đọc một run cần quyền runs:view, mà tài khoản này không có. Hãy hỏi quản trị viên của tổ chức này.",
+      "narrowedToDirectRuns": "Thu hẹp về một agent, không gồm những gì nó làm với tư cách người được uỷ quyền của ai đó.",
+      "approvalsOfEveryGroup": "Hàng chờ này là của toàn tổ chức. Nhóm bạn chọn không thu hẹp nó.",
+      "peopleNotListed": "{count, plural, =1 {Còn 1 người nữa không có trong danh sách} other {Còn # người nữa không có trong danh sách}}",
+      "nothingNew": "Không có gì mới",
+      "platformWork": "Công việc của nền tảng",
+      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo. Các lượt kiểm tra theo dõi không có gì mới cũng thuộc loại này.",
+      "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
+      "platformWorkLimits": "Bản tin hằng ngày, bảo trì bộ nhớ và mọi mục theo dõi được giới hạn hoặc tắt trong <services>{tab}</services>, từng mục theo dõi trong <routines>{page}</routines>, còn câu hỏi tiếp theo và quyết định tham gia kênh thì trong phần cài đặt của từng <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Xem công việc của nền tảng theo loại</link>.",
+      "platformWorkKind": "Loại công việc",
+      "platformWorkWatchChecks": "Lượt kiểm tra theo dõi không có gì mới",
+      "platformWorkOther": "Công việc khác của nền tảng",
+      "noPlatformWorkInWindow": "Không có công việc nào của nền tảng trong khoảng này",
+      "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>.",
+      "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>.",
+      "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>.",
+      "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
+      "onlyPlatformWorkHint": "Danh sách này ẩn các lượt kiểm tra theo dõi không có gì mới và những việc nền tảng tự làm cho mọi người. Không còn run nào khác phù hợp.",
+      "showPlatformWork": "Hiện công việc của nền tảng",
+      "problemsAndPartial": "Có vấn đề hoặc trả lời một phần",
+      "showDelegatedRuns": "Hiện cả phần đó",
+      "spentOnNobodyListed": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá, cải tiến, lập chỉ mục và cuộc trò chuyện WhatsApp riêng với người không có tài khoản.",
+      "spentOnNobodyListedInGroup": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá và cải tiến.",
+      "spentInNoRow": "{amount} trong chi phí ở trên không nằm ở hàng nào của bảng này, ví dụ lập chỉ mục, chi phí quy trình làm việc và các run đã xóa.",
+      "automaticRuns": "Tự động",
+      "runsOfPersonHint": "Run đếm những gì một người tự khởi chạy. Tự động đếm những gì chạy thay họ mà họ không khởi chạy, chẳng hạn tác vụ định kỳ, mục theo dõi, quy trình và câu trả lời trong kênh. Số này cũng gồm run của những người không có tài khoản đã dùng trang hoặc widget do người đó xuất bản, hoặc agent mà người đó thêm vào kênh. Chi phí gồm cả hai.",
+      "runsOfRowHint": "Run đếm mọi run, kể cả công việc của nền tảng và nhiệm vụ mà agent này giao cho agent khác.",
+      "nobodyInGroupUsedAnAgent": "Không ai trong nhóm này dùng agent trong khoảng này",
+      "surfaceWatchCheck": "Lượt kiểm tra theo dõi",
+      "surfaceChannelReply": "Trả lời trong kênh",
+      "sourcePerson": "Do một người bắt đầu",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",
@@ -10510,7 +10560,7 @@
         "noTimeZone": "Chưa đặt"
       },
       "prefSuggestion": "Gợi ý cho bạn",
-      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập - một yêu cầu bạn cứ lặp lại, một role pack, hồ sơ của bạn. Tối đa một lần mỗi ngày, gửi cho bạn.",
+      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập, chẳng hạn một tác vụ định kỳ cho yêu cầu bạn cứ lặp lại. Tối đa một lần mỗi ngày, gửi cho bạn.",
       "prefCapabilityRequested": "Một capability được yêu cầu",
       "prefCapabilityRequestedTrigger": "Có người yêu cầu một capability mà một agent của bạn chưa có. Gửi cho chủ sở hữu agent, một lần cho mỗi người và capability.",
       "prefFinding": "Phát hiện từ các watch của bạn",
@@ -10596,7 +10646,7 @@
       "prefContentReported": "Tin nhắn bị báo cáo",
       "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
       "prefTableCellsReview": "Ô cần xem lại",
-      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô hoặc không thể điền chúng. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
       "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
       "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },
@@ -12534,7 +12584,7 @@
       "title": "Gợi ý và giám sát của trợ lý",
       "description": "Gợi ý dựa trên hội thoại và giám sát chỉ đọc hoạt động độc lập. Các tác vụ định kỳ theo lịch và theo sự kiện không yêu cầu bật gợi ý.",
       "nightly": "Bản tóm tắt hằng ngày & gợi ý",
-      "nightlyHint": "Gợi ý các tác vụ định kỳ, agent và cập nhật hồ sơ từ các hội thoại gần đây và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
+      "nightlyHint": "Gợi ý tác vụ định kỳ, agent và công việc từ các hội thoại và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
       "model": "Mô hình",
       "modelHint": "Chỉ dùng để gợi ý cải thiện từ các hội thoại. Giám sát dùng mô hình của từng agent được chọn.",
       "label": "Giới hạn mỗi người ({currency} mỗi tháng)",
@@ -12585,14 +12635,15 @@
       "roles": {
         "daily_briefing": {
           "name": "Bản tin hằng ngày",
-          "what": "Lượt xem hằng đêm về tuần của mỗi người và bản tóm tắt được tạo từ đó."
+          "what": "Lượt xem hằng đêm các hội thoại và bộ nhớ của mỗi người để chuẩn bị gợi ý cho họ."
         },
         "memory_maintenance": {
           "name": "Bảo trì bộ nhớ",
           "what": "Đọc một cuộc trò chuyện đã kết thúc một lần và ghi lại các sự thật, tuỳ chọn và quyết định lâu dài trong đó, trong phạm vi riêng của hội thoại. Không có gì chạy khi nó tắt hoặc chưa có mô hình."
         }
       },
-      "starterAgentMissing": "Vai trò này hiện không làm gì: agent khởi đầu AgenticOS mà nó được ghi nhận bên dưới đã bị thiếu, chưa xuất bản hoặc bị đổi tên. Hãy xuất bản lại dưới handle agenticos."
+      "starterAgentMissing": "Vai trò này hiện không làm gì: agent khởi đầu AgenticOS mà nó được ghi nhận bên dưới đã bị thiếu, chưa xuất bản hoặc bị đổi tên. Hãy xuất bản lại dưới handle agenticos.",
+      "waitingForModel": "Bảo trì bộ nhớ đã bật nhưng đang chờ mô hình. Các cuộc trò chuyện kết thúc trước khi chọn mô hình sẽ không được đọc, kể cả sau này."
     },
     "agentsPerChat": "Số tác tử trong một cuộc trò chuyện",
     "agentsPerChatDescription": "Mọi người có thể mời bao nhiêu tác tử vào một cuộc trò chuyện bằng @, tính cả tác tử ban đầu. Mỗi tác tử trả lời với tư cách của chính nó và đọc những gì các tác tử khác đã nói.",
@@ -13144,8 +13195,6 @@
     "fireCount": "{count, plural, =0 {không có run} =1 {1 run} other {# run}}",
     "fireStarting": "Đang bắt đầu…",
     "fireNotStarted": "Yêu cầu này đã kết thúc mà không có run nào trong lịch sử.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Mở run",
     "fireStatus": {
       "completed": "thành công",
       "failed": "thất bại",
@@ -13408,7 +13457,12 @@
     "keepRunning": "Tiếp tục chạy “{name}”",
     "nextDays": "Bảy ngày tới",
     "nothingThatDay": "Không có gì chạy vào ngày đó.",
-    "recentRuns": "{count, plural, other {# lần chạy gần nhất}}, {failed} thất bại"
+    "recentRuns": "{count, plural, other {# lần chạy gần nhất}}, {failed} thất bại",
+    "whose": {
+      "label": "Tác vụ định kỳ của ai",
+      "everyone": "Mọi người",
+      "mine": "Của tôi"
+    }
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",
@@ -14182,16 +14236,8 @@
     "markAllRead": "Đánh dấu tất cả đã đọc",
     "loadMore": "Tải thêm",
     "failedLoad": "Không tải được thông báo",
-    "unreadCount": "{count, plural, =1 {1 thông báo chưa đọc} other {# thông báo chưa đọc}}",
     "rowUnread": "Chưa đọc",
     "rowRead": "Đọc",
-    "empty": {
-      "title": "Chưa có thông báo",
-      "description": "Cảnh báo budget, phê duyệt, run thất bại và nhiều thứ khác sẽ hiện ở đây."
-    },
-    "clearAll": "Xoá tất cả",
-    "dismissRow": "Bỏ qua",
-    "triggerLabel": "Thông báo{count, plural, =0 {} other {, # chưa đọc}}",
     "outcome": {
       "improvement": {
         "ready": "Bản cải thiện {agent} của bạn đã sẵn sàng để xem xét.",
@@ -14255,7 +14301,8 @@
         "not_completed": "Lần kiểm tra của nó không hoàn tất thành công; hãy xem Hoạt động.",
         "budget_paused": "Lần kiểm tra của nó chạm giới hạn run; hãy xem Hoạt động và budget.",
         "delivery_unavailable": "Hội thoại nguồn của nó không khả dụng. Hãy xem lại đích gửi.",
-        "watch_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần kiểm tra không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng."
+        "watch_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần kiểm tra không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng.",
+        "finding_not_saved": "Nó đã tìm thấy một điều nhưng không lưu được. Hãy tự kiểm tra nguồn của nó."
       },
       "capabilityRequested": "{requester} đã yêu cầu {capability} trong {agent}: {reason}",
       "suggestionsReady": "AgenticOS có {count, plural, other {# gợi ý mới}} cho bạn.",
@@ -14332,8 +14379,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}",
       "briefingNeedsModel": "Gợi ý đã bật nhưng chưa chọn mô hình. Hãy chọn trong AI và dịch vụ."
     },
-    "needsAttention": "Cần chú ý",
-    "repeated": "Lặp lại {count} lần"
+    "needsAttention": "Cần chú ý"
   },
   "workflows": {
     "pickerWebhookCredentials": "Thông tin xác thực webhook",
@@ -16750,7 +16796,9 @@
       "label": "Nhóm",
       "every": "Tất cả nhóm",
       "nothingShared": "Chưa có gì được chia sẻ với {name}",
-      "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm."
+      "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm.",
+      "remove": "Bỏ bộ lọc {name}",
+      "unknown": "Nhóm không xác định"
     },
     "addToGroupAll": "Chọn tất cả",
     "addToGroupNone": "Xoá",
@@ -16761,7 +16809,10 @@
     "formDescription": "Chọn tên và biểu tượng. Thêm mô tả ngắn để mọi người biết nội dung nào thuộc về đây.",
     "budgetOptions": "Giới hạn budget",
     "agentsFor": "Tác nhân cho nhóm này",
-    "addTile": "Tác nhân, ứng dụng, kỹ năng hoặc kho kiến thức"
+    "addTile": "Tác nhân, ứng dụng, kỹ năng hoặc kho kiến thức",
+    "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng, vì budget hằng tháng không giới hạn chúng.",
+    "spendLeavesOutNoCap": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng.",
+    "fullSpend": "Xem toàn bộ chi phí trên bảng điều khiển của nhóm"
   },
   "directory": {
     "searchMappings": "Tìm ánh xạ…",
@@ -19434,7 +19485,7 @@
   "watches": {
     "title": "Giám sát chỉ đọc",
     "description": "Trợ lý kiểm tra các tài khoản đã kết nối của chính bạn theo lịch và cho bạn biết điều gì mới. Nó chỉ đọc, và chỉ bạn thấy những gì nó tìm được.",
-    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, mục Chủ động.",
+    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, trong AI & dịch vụ, bằng công tắc “Cho phép các tác vụ định kỳ giám sát chỉ đọc”.",
     "noConnections": "Trước tiên hãy kết nối một tài khoản của chính bạn ở trang máy chủ MCP - GitHub, Linear, hộp thư của bạn.",
     "add": "Theo dõi và thông báo",
     "resumed": "Đã theo dõi lại",
@@ -19602,7 +19653,11 @@
     "reportMode": "Khi nào báo cáo",
     "reportModeHint": "Một lần đọc thất bại hoặc không khả dụng luôn được hiển thị là lỗi.",
     "changesOnly": "Chỉ khi có thay đổi liên quan",
-    "everyCheck": "Sau mỗi lần kiểm tra, kể cả khi không có thay đổi"
+    "everyCheck": "Sau mỗi lần kiểm tra, kể cả khi không có thay đổi",
+    "rowNeverLooked": "{cadence} · chưa có lần xem nào hoàn tất",
+    "ownedBy": "Chủ sở hữu: {name}",
+    "onlyOwnerChanges": "Chỉ chủ sở hữu mới có thể thay đổi hoặc dừng mục này.",
+    "active": "Đang bật"
   },
   "inbox": {
     "title": "Hộp thư",
@@ -19610,9 +19665,9 @@
     "filterLabel": "Hiện",
     "filter": {
       "all": "Tất cả",
-      "approvals": "Phê duyệt",
-      "watches": "Kết quả tác vụ định kỳ",
-      "done": "Xong"
+      "done": "Xong",
+      "waiting": "Đang chờ bạn",
+      "new": "Mới"
     },
     "empty": {
       "title": "Không có gì đang chờ ở đây",
@@ -19689,6 +19744,36 @@
         "team": "Mời"
       },
       "later": "Để sau"
+    },
+    "newEmpty": "Không có gì mới",
+    "andMore": "và {count} mục nữa",
+    "matter": {
+      "run_failed": "Lượt chạy thất bại",
+      "budget_exceeded": "Đã hết ngân sách",
+      "capability_requested": "Yêu cầu khả năng",
+      "artifact_share_requested": "Yêu cầu về ứng dụng",
+      "channel_binding_requested": "Yêu cầu kênh",
+      "content_reported": "Tin nhắn bị báo cáo",
+      "table_cells_review": "Ô cần xem lại",
+      "memory_deadline_change": "Hạn chót đã đổi",
+      "ingestion_failed": "Chưa thêm được tệp",
+      "mcp_server_down": "Máy chủ không phản hồi",
+      "eval_suite_failed": "Đánh giá không đạt",
+      "workflow_log_alert": "Cảnh báo nhật ký quy trình",
+      "background_task_paused": "Tác vụ nền đã tạm dừng"
+    },
+    "step": {
+      "open": "Mở",
+      "raise": "Tăng",
+      "review": "Xem lại",
+      "reconnect": "Kết nối lại",
+      "logs": "Mở nhật ký",
+      "resume": "Tiếp tục",
+      "done": "Xong",
+      "dismiss": "Bỏ qua",
+      "decline": "Từ chối",
+      "approve": "Phê duyệt",
+      "reject": "Từ chối"
     }
   },
   "datasets": {
@@ -19994,8 +20079,6 @@
       "order_mode": "Cách khớp các lần gọi mong đợi"
     },
     "hint": {
-      "input": "Hãy viết tin nhắn của người dùng mà agent nên trả lời.",
-      "reference_answer": "Câu trả lời đúng hoặc các sự việc mà câu trả lời phải bao gồm.",
       "counter_example": "Một câu trả lời sai mà agent phải tránh lặp lại.",
       "note": "Thêm ngữ cảnh cho bất kỳ ai xem xét trường hợp kiểm thử này.",
       "history": "Các lượt trước đó, cũ nhất trước. Để trống nếu chỉ có một tin nhắn.",
@@ -20073,7 +20156,6 @@
     "generate": "Tạo",
     "importRowProblem": "Dòng {row}: {message}",
     "importRowFieldProblem": "Dòng {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 lần kiểm tra} other {# lần kiểm tra}}",
     "anonymisedHint": "Người mà trường hợp này được lấy từ họ đã bị xoá, nên nội dung đã bị gỡ. Các run đánh giá sẽ bỏ qua trường hợp này cho đến khi bạn viết lại hoặc gỡ nó.",
     "anonymisedInput": "Đã gỡ: người mà trường hợp này được lấy từ họ đã bị xoá.",
     "editDetails": "Sửa chi tiết",
@@ -20240,7 +20322,6 @@
     "table": {
       "question": "Câu hỏi",
       "source": "Nguồn",
-      "expectations": "Kết quả mong đợi",
       "tags": "Thẻ",
       "actions": "Thao tác",
       "number": "Số trường hợp"
@@ -20263,17 +20344,15 @@
     "importJsonlHint": "JSONL: mỗi dòng một đối tượng JSON. Dùng mảng cho history, expected_tool_calls, checks và tags. Tải lên .jsonl, không phải mảng JSON.",
     "settingsTab": "Cài đặt",
     "caseSection": {
-      "tools": "Kỳ vọng về công cụ",
-      "checks": "Kiểm tra bổ sung",
-      "labels": "Tag và ghi chú",
-      "history": "Ngữ cảnh hội thoại",
-      "counter": "Phản ví dụ"
+      "tools": "Dùng công cụ",
+      "checks": "Kiểm tra khác",
+      "labels": "Thẻ và ghi chú",
+      "history": "Tin nhắn trước đó",
+      "counter": "Không được nói"
     },
-    "optionalField": "Không bắt buộc",
     "historyMessagePlaceholder": "Tin nhắn trước đó, đúng như đã gửi…",
     "placeholder": {
       "input": "vd: Khi nào tôi nhận được tiền hoàn?",
-      "reference_answer": "vd: Tiền hoàn về thẻ của bạn trong vòng 5 ngày làm việc.",
       "counter_example": "vd: Hoàn tiền luôn mất 30 ngày.",
       "note": "Ví dụ: tránh việc đưa ra thời hạn hoàn tiền cũ."
     },
@@ -20293,12 +20372,6 @@
     "sourceUserMessage": "Tin nhắn của người dùng",
     "sourceAgentAnswer": "Câu trả lời của agent",
     "conversationTitle": "Hội thoại",
-    "editor": {
-      "conversation": "Hội thoại",
-      "conversationHint": "Tin nhắn và ngữ cảnh mà agent nhận được.",
-      "expectations": "Hành vi mong đợi",
-      "expectationsHint": "Một câu trả lời tốt gồm những gì, và cách kiểm tra."
-    },
     "journey": {
       "next": {
         "grading": "Thiết lập chấm điểm",
@@ -20362,6 +20435,23 @@
       "summary": "{good} trên {total} câu trả lời là tốt",
       "fix": "Sửa {count, plural, other {# câu hỏi}}",
       "close": "Đóng"
+    },
+    "addAnother": "Thêm câu hỏi khác",
+    "fromConversations": "Từ cuộc trò chuyện thật",
+    "noConversations": "Bạn chưa có cuộc trò chuyện nào.",
+    "untitledConversation": "Chưa có tiêu đề",
+    "writeFromScratch": "Tự viết từ đầu",
+    "chooseQuestion": "Chọn một câu hỏi đáng để hỏi lại",
+    "correctIt": "Sửa lại",
+    "keepAnswer": "Câu trả lời tốt, giữ lại",
+    "someoneWrites": "Ai đó viết",
+    "whatShouldItSay": "Agent nên trả lời thế nào?",
+    "askAgain": "Hỏi lại",
+    "versions": {
+      "questions": "Câu hỏi",
+      "byVersion": "Theo phiên bản",
+      "notAsked": "Chưa hỏi",
+      "right": "Câu trả lời đúng"
     }
   },
   "knowledgeGaps": {
@@ -22392,50 +22482,32 @@
   },
   "wikiGraph": {
     "title": "Dạng đồ thị",
-    "files": "Dạng tệp",
-    "search": "Tìm ghi chú, bí danh hoặc thẻ",
-    "refresh": "Làm mới",
     "loading": "Đang đọc các ghi chú Markdown…",
-    "automatic": "Làm mới mỗi 30 giây khi đang hiển thị",
     "failed": "Không thể đọc workspace này. Hãy thử lại hoặc kiểm tra quyền truy cập của bạn.",
-    "counts": "{pages, plural, =1 {1 ghi chú} other {# ghi chú}} · {links, plural, =1 {1 liên kết} other {# liên kết}}",
     "partial": "Đồ thị này chưa đầy đủ",
     "limits": "Quá trình quét đọc tối đa 200 ghi chú, 256 KiB mỗi tệp và tổng cộng 8 MiB, với tối đa 256 mối quan hệ mỗi ghi chú và 2048 trên toàn đồ thị. Hãy làm mới sau khi chỉnh sửa, hoặc thu hẹp tập tệp. Bí danh và thẻ dùng chung giới hạn 128 mục mỗi ghi chú và 4096 trên toàn đồ thị.",
     "skipped": "Đã bỏ qua: {path}",
     "unreadable": "Không thể đọc: {path}",
     "invalidFrontmatter": "Frontmatter YAML không hợp lệ. Siêu dữ liệu bị bỏ qua cho các ghi chú này: {paths}",
-    "empty": "Hãy thêm các ghi chú Markdown có liên kết wiki, liên kết Markdown hoặc quan hệ trong frontmatter để tạo đồ thị.",
-    "open": "Mở ghi chú",
-    "notes": "Ghi chú",
-    "noMatches": "Không có ghi chú phù hợp",
-    "outgoing": "Liên kết tới",
-    "backlinks": "Liên kết ngược",
-    "none": "Không",
     "unresolved": "Liên kết chưa phân giải",
     "missing": "{target} — không có trong lần quét này",
     "ambiguous": "{target} — có nhiều hơn một ghi chú khớp",
-    "zoomIn": "Phóng to",
-    "zoomOut": "Thu nhỏ",
-    "reset": "Đặt lại khung nhìn",
-    "overview": "Tổng quan đồ thị",
-    "details": "Chi tiết ghi chú",
-    "closeDetails": "Đóng chi tiết ghi chú",
-    "showLabels": "Hiện tất cả nhãn",
-    "showArrows": "Hiện mũi tên chỉ hướng",
-    "fileBrowser": "Tệp",
     "allFiles": "Tất cả tệp",
-    "clearFolder": "Xoá bộ lọc thư mục",
-    "filterFolder": "Lọc đồ thị theo {path}",
-    "fileBrowserHint": "Chỉ các ghi chú Markdown đã lập chỉ mục mới xuất hiện trong đồ thị. Các tệp khác mở trong trình xem tệp.",
-    "groups": "Nhóm",
-    "resetFilters": "Đặt lại bộ lọc",
-    "groupBy": "Nhóm theo",
-    "folders": "Thư mục",
-    "tags": "Thẻ",
-    "toggleGroup": "Bật/tắt nhóm {group}",
     "rootFolder": "Thư mục gốc",
-    "untagged": "Chưa gắn thẻ",
-    "visibleNotes": "Hiển thị {visible}/{total} ghi chú"
+    "search": "Tìm tệp",
+    "open": "Mở tệp",
+    "empty": "Liên kết các tệp Markdown với nhau hoặc với tệp khác, các liên kết sẽ hiện ở đây.",
+    "emptyTitle": "Chưa có tệp nào được liên kết",
+    "connectedTo": "<name>{file}</name> và những gì nó liên kết tới",
+    "mentionedIn": "Được nhắc đến trong",
+    "uses": "Sử dụng",
+    "mentionsIt": "Nhắc đến tệp này",
+    "usedHere": "Được dùng ở đây",
+    "noLinks": "Chưa liên kết với tệp khác",
+    "views": "Hiển thị tệp dưới dạng",
+    "listView": "Danh sách",
+    "graphView": "Đồ thị",
+    "noMatches": "Không có tệp phù hợp"
   },
   "workspaceHome": {
     "newChat": "Cuộc trò chuyện mới",
@@ -22520,8 +22592,8 @@
     "title": "Có thể thiết lập",
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
-    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn mô hình trong Chủ động.",
+    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Bản tóm tắt hằng ngày & gợi ý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Bản tóm tắt hằng ngày & gợi ý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."
@@ -33351,7 +33423,6 @@
     "recentTitle": "Lượt chạy nền gần đây",
     "recentEmpty": "Chưa có gì tự chạy.",
     "routineRun": "Lượt chạy quy trình",
-    "watchRun": "Lượt kiểm tra theo dõi",
     "issue": {
       "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
       "routineSetup": "{name} cần được thiết lập trước khi chạy",
@@ -33359,7 +33430,7 @@
       "routineFailing": "{name} thất bại ở lượt chạy gần nhất",
       "watchStopped": "Mục theo dõi {name} đã dừng",
       "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
-      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
+      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong 7 ngày qua"
     }
   },
   "moderation": {
@@ -33892,5 +33963,29 @@
       "other": "Loại máy chủ khác",
       "private": "Câu hỏi và tệp gửi cho mô hình này không rời khỏi mạng của bạn."
     }
+  },
+  "specChanges": {
+    "nothing": "Không có gì thay đổi.",
+    "instructions": "Đã đổi hướng dẫn",
+    "model": "Đã đổi mô hình",
+    "modelTo": "Đã chuyển sang {name}",
+    "limitTo": "Đã đặt giới hạn hằng tháng là {amount}",
+    "limitRemoved": "Đã bỏ giới hạn hằng tháng",
+    "capability": {
+      "added": "Nay có thể dùng {name}",
+      "removed": "Không còn dùng {name}",
+      "asks": "Hỏi trước khi dùng {name}",
+      "acts": "Không còn hỏi trước khi dùng {name}",
+      "settings": "Đã đổi cách dùng {name}"
+    },
+    "linked": {
+      "collection_ids": "Đã đổi cơ sở tri thức",
+      "skill_ids": "Đã đổi kỹ năng",
+      "context_ids": "Đã đổi tệp ngữ cảnh",
+      "table_bindings": "Đã đổi bảng",
+      "mcp_servers": "Đã đổi máy chủ MCP",
+      "subagents": "Đã đổi các tác nhân có thể hỏi"
+    },
+    "other": "{count, plural, other {Đã đổi thêm # cài đặt}}"
   }
 }

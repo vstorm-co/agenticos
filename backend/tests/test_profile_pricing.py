@@ -353,6 +353,7 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
         ("voight", "z-ai/glm-5.4"),
         ("nodecode", "nodecode-cyber-v1"),
         ("trustedrouter", "anthropic/claude-sonnet-5.5"),
+        ("aiapi_network", "deepseek-v4.1-flash"),
     ],
 )
 async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
@@ -406,6 +407,7 @@ async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
         ("nodecode", "nodecode-cyber-v1"),
         ("trustedrouter", "anthropic/claude-sonnet-5.5"),
         ("xindu", "gpt-6.3-astra"),
+        ("aiapi_network", "deepseek-v4.1-flash"),
     ],
 )
 async def test_gateway_explicit_profile_rates_support_a_capped_run(

@@ -631,7 +631,7 @@ export function ChatModelPicker({
         }
         failure={
           profilesStatus === "failed" || (!personalSource && secretReadError) ? (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("profilesUnavailable")}{" "}
               <Button
                 variant="ghost"
@@ -645,7 +645,7 @@ export function ChatModelPicker({
               </Button>
             </p>
           ) : failure ? (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {failure}
             </p>
           ) : null
@@ -701,7 +701,7 @@ export function ChatModelPicker({
               className="animate-in fade-in space-y-4 pt-6 duration-150 motion-reduce:animate-none"
             >
               {(profilesStatus === "failed" || (!personalSource && secretReadError)) && (
-                <p role="alert" className="text-destructive text-xs">
+                <p role="alert" className="text-destructive-ink text-xs">
                   {t("profilesUnavailable")}{" "}
                   <Button
                     type="button"
@@ -758,11 +758,11 @@ export function ChatModelPicker({
                       placeholder={placeholderWords(modelPlaceholder(provider?.id), tRoot)}
                     />
                     {catalogError && (
-                      <p role="alert" className="text-destructive text-xs">
+                      <p role="alert" className="text-destructive-ink text-xs">
                         {t("catalogFailed")}
                       </p>
                     )}
-                    {failure !== null && <p className="text-destructive text-xs">{failure}</p>}
+                    {failure !== null && <p className="text-destructive-ink text-xs">{failure}</p>}
                   </div>
 
                   {/* A key can be added here rather than on another page. A picker that can

@@ -10,7 +10,7 @@ import type {
 } from "@/types/eval-suites";
 import { percent } from "../format";
 
-/** The colour of a result, in the verdict's own: red breaks, green passes, amber says nothing. */
+/** The colour of a result, in the verdict's own: dark breaks, grey passes, amber says nothing. */
 export const RESULT_TONE: Record<
   EvalSuiteResultStatus,
   "secondary" | "success" | "warning" | "destructive" | "outline"

@@ -105,8 +105,12 @@ export function AgentAvatar({
           it would show as a ring wherever the two discs disagree. Never drawn
           while an uploaded picture loads: the generated face is another colour
           than the picture, so the slot changed colour under the reader as the
-          picture arrived, on every list it sits in. Empty until then, and the
-          face only for a picture that could not be loaded. */}
+          picture arrived, on every list it sits in. A quiet placeholder until then, unless
+          the picture is here at once, and the face only for one that could not
+          be loaded. */}
+      {src && failed !== src && (
+        <AvatarFallback delayMs={120} className="bg-foreground/8 skeleton animate-pulse" />
+      )}
       {(!src || failed === src) && (
         <AvatarFallback className="bg-transparent">
           <AvatarFace

@@ -47,7 +47,7 @@ export function ArchiveTableDialog({
         <SchemaDependents error={error} />
       ) : (
         error != null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {getErrorMessage(error, tErrors)}
           </p>
         )

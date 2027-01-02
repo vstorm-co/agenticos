@@ -32,6 +32,10 @@ vi.mock("@/hooks/use-projects", () => ({
 }));
 const waiting = vi.fn<() => { id: string }[]>(() => []);
 vi.mock("@/hooks/use-suggestions", () => ({ useSuggestions: () => ({ suggestions: waiting() }) }));
+const matters = vi.fn<() => number>(() => 0);
+vi.mock("@/hooks/use-notifications", () => ({
+  useNotificationInbox: () => ({ notifications: Array.from({ length: matters() }) }),
+}));
 const approvals = vi.fn<() => number>(() => 0);
 vi.mock("@/hooks/use-pending-approvals", () => ({
   usePendingApprovals: () => ({ count: approvals() }),

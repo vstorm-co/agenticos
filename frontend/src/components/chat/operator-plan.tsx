@@ -245,7 +245,7 @@ function TableUndo({ created }: { created: CreatedTable }) {
         {t("archiveTable")}
       </Button>
       {archive.isError && (
-        <span className="text-destructive">
+        <span>
           {undoRefusal(archive.error)}{" "}
           <Link
             href={ROUTES.TABLE_DETAIL(created.id)}

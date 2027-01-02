@@ -143,7 +143,7 @@ function ConflictReview({ candidates, org }: { candidates: MemoryClaim[]; org: s
       </Button>
       {mutation.isError &&
         !(mutation.error instanceof ApiError && mutation.error.status === 409) && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {errors("unexpected")}
           </p>
         )}

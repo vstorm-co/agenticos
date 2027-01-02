@@ -93,7 +93,7 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
       }
     >
       {binding.problem ? (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("taken", { accelerator: describeAccelerator(binding.accelerator, mac) })}
         </p>
       ) : null}

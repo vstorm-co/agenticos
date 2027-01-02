@@ -20,7 +20,7 @@ import { type WireRunState, useNodeRunSummary, useWireRunState, useRunMotion } f
  */
 const VARIANT_CLASS: Record<EdgeVariant, string> = {
   data: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
-  error: "!stroke-destructive/80 ![stroke-width:1.25]",
+  error: "!stroke-destructive-ink/80 ![stroke-width:1.25]",
   branch: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
 };
 const VARIANT_ARROW: Record<EdgeVariant, string> = {
@@ -36,7 +36,7 @@ const SELECTED_ARROW = "fill-primary";
 /**
  * A wire on a run's canvas, by the step it leads into: faint and dashed while
  * that step waits, green dashes moving into the one running, solid green on the
- * path taken, red into a failure, faded down a branch the run never took.
+ * path taken, dark into a failure, faded down a branch the run never took.
  *
  * Widths are important like the strokes: xyflow's stylesheet is unlayered, so its
  * stroke-width beats any utility in a layer.
@@ -45,7 +45,7 @@ const RUN_WIRE: Record<WireRunState, string> = {
   pending: "!stroke-muted-foreground/45 [stroke-dasharray:4_5] ![stroke-width:1.5]",
   running: "!stroke-success/35 ![stroke-width:2]",
   done: "!stroke-success ![stroke-width:2]",
-  failed: "!stroke-destructive ![stroke-width:2.5]",
+  failed: "!stroke-destructive-ink ![stroke-width:2.5]",
   // Still a visible connection - only the steps it leads to are faded.
   faded: "!stroke-muted-foreground opacity-70 [stroke-dasharray:4_5] ![stroke-width:1.5]",
 };

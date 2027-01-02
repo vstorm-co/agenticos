@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { SURFACE_LABEL } from "@/components/agents/exposure-channel-tiles";
+
+import { SURFACES } from "./run-filter-bar";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "./surface-icon";
 
 /**
@@ -29,7 +32,9 @@ describe("SurfaceIcon", () => {
     "trigger",
     "eval",
     "follow_ups",
-    "proactive",
+    "watch_check",
+    "channel_reply",
+    "platform_work",
     "table",
   ])("draws a decorative mark for %s", (surface) => {
     const { container } = render(<SurfaceIcon surface={surface} />);
@@ -37,6 +42,17 @@ describe("SurfaceIcon", () => {
     expect(mark).not.toBeNull();
     expect(mark).toHaveAttribute("aria-hidden", "true");
   });
+
+  it.each(Object.keys(SURFACE_LABEL))(
+    "gives runs from %s a mark, a name and a place in the filter",
+    (channel) => {
+      const { container } = render(<SurfaceIcon surface={channel} />);
+
+      expect(container.querySelector("svg")).not.toBeNull();
+      expect(surfaceLabel(channel, (key) => key)).not.toBe(channel);
+      expect(SURFACES).toContain(channel);
+    },
+  );
 
   it("renders nothing for a surface it has no mark for", () => {
     const { container } = render(<SurfaceIcon surface="carrier-pigeon" />);

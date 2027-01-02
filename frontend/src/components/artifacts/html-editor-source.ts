@@ -107,8 +107,12 @@ const presentation = new Set([
   "rowspan",
 ]);
 
-interface Block {
+export interface Block {
+  /** Its place in the page, which editing its text or style never moves. */
+  index: number;
   tag: string;
+  /** The elements around it, the nearest last. */
+  parents: readonly number[];
   start: Token.LocationWithAttributes;
   end: number;
   text: string;
@@ -177,23 +181,57 @@ const shapeAttrs = new Set([
 ]);
 
 // Only this fixed bridge can run. No script, URL, event handler or nonce from
-// the App is copied. A private port carries offsets and validated media blobs.
+// the App is copied. A private port carries block numbers, their boxes, the text
+// and inline style of the one being edited, and validated media blobs.
 const bridge = `
 const {port1,port2}=new MessageChannel();
 parent.postMessage(document.currentScript.dataset.channel,"*",[port2]);
 document.currentScript.remove();
 const blocks=new Map();
+let selected=null,watched=[],preview=false,due=false;
+const box=index=>{
+  const element=blocks.get(index);
+  if(!element)return [];
+  const {left,top,width,height}=element.getBoundingClientRect();
+  return [[index,left,top,width,height]];
+};
+function report(){
+  due=false;
+  const style=selected===null?null:getComputedStyle(blocks.get(selected));
+  port1.postMessage({
+    selected,
+    size:style?Math.round(parseFloat(style.fontSize)):0,
+    color:style?style.color:"",
+    boxes:[...new Set(selected===null?watched:[selected,...watched])].flatMap(box),
+  });
+}
+function later(){if(!due){due=true;requestAnimationFrame(report);}}
+function mark(index){
+  document.querySelector("[data-selected]")?.removeAttribute("data-selected");
+  selected=!preview&&blocks.has(index)?index:null;
+  if(selected!==null)blocks.get(selected).dataset.selected="";
+  report();
+}
 addEventListener("DOMContentLoaded",()=>{
  for (const element of document.querySelectorAll("[data-app-block]")){
    blocks.set(Number(element.dataset.appBlock),element);
+   element.tabIndex=0;
  }
  port1.onmessage=({data})=>{
-   if(data.preview){
-     document.documentElement.dataset.preview="";
-     document.querySelector("[data-selected]")?.removeAttribute("data-selected");
+   if("preview" in data){
+     preview=data.preview;
+     document.documentElement.toggleAttribute("data-preview",preview);
+     for(const element of blocks.values())element.tabIndex=preview?-1:0;
+     if(preview)mark(null);
      return;
    }
-   const element=blocks.get(data.offset);
+   if("watch" in data){watched=data.watch;later();return;}
+   if("select" in data){
+     mark(data.select);
+     blocks.get(selected)?.scrollIntoView({block:"nearest"});
+     return;
+   }
+   const element=blocks.get(data.index);
    if(!element)return;
    if(data.blob){
      const media=document.createElement(data.kind);
@@ -202,16 +240,23 @@ addEventListener("DOMContentLoaded",()=>{
      media.style.cssText="width:100%;max-height:60vh;object-fit:contain;display:block";
      element.prepend(media);
    }else{
-     document.querySelector("[data-selected]")?.removeAttribute("data-selected");
-     document.documentElement.removeAttribute("data-preview");
-     element.dataset.selected="";
-     element.scrollIntoView({block:"nearest"});
+     if(element.textContent!==data.text)element.textContent=data.text;
+     element.setAttribute("style",data.style);
    }
+   later();
  };
+ addEventListener("resize",later);
+ document.addEventListener("scroll",later,true);
 });
-document.addEventListener("click",event=>{
+const pick=event=>{
+ if(preview)return;
  const block=event.target.closest("[data-app-block]");
- if(block && !document.documentElement.hasAttribute("data-preview"))port1.postMessage(Number(block.dataset.appBlock));
+ mark(block?Number(block.dataset.appBlock):null);
+};
+document.addEventListener("click",pick);
+document.addEventListener("keydown",event=>{
+ if(event.key==="Enter")pick(event);
+ else if(event.key==="Escape"&&!preview)mark(null);
 });
 `;
 
@@ -256,14 +301,27 @@ function previewNodes(page: Nodes.ParentNode): PreviewNode[] | null {
   return visible ? nodes : null;
 }
 
+/** More than this around a block is a section of the page, not one card. */
+const MOST_TOGETHER = 6;
+
 /** Only the disposable preview is serialized. Source edits use the original offsets. */
 export function inspectHtml(source: string) {
   const page = parse(source, { sourceCodeLocationInfo: true });
   const blocks: Block[] = [];
   const slides: number[] = [];
+  const inside: number[] = [];
+  const add = (block: Omit<Block, "index" | "parents">, parents: readonly number[]) => {
+    for (const parent of parents) inside[parent] = (inside[parent] ?? 0) + 1;
+    return String(blocks.push({ ...block, index: blocks.length, parents }) - 1);
+  };
   let bodyEnd = source.length;
   let mainEnd: number | undefined;
-  function visit(parent: Nodes.ParentNode, depth: number, current: number | null) {
+  function visit(
+    parent: Nodes.ParentNode,
+    depth: number,
+    current: number | null,
+    parents: readonly number[],
+  ) {
     // Limit nesting before parse5's recursive serializer sees user-authored markup.
     parent.childNodes = parent.childNodes.filter((node) => {
       if (tree.isTextNode(node)) return true;
@@ -322,9 +380,12 @@ export function inspectHtml(source: string) {
         after !== undefined &&
         !source.slice(start.endOffset, end).trim()
       ) {
-        blocks.push({ tag, start, end, after, file, style: "", text: file.name, slide });
+        const place = add(
+          { tag, start, end, after, file, style: "", text: file.name, slide },
+          parents,
+        );
         node.attrs.push(
-          { name: "data-app-block", value: String(start.startOffset) },
+          { name: "data-app-block", value: place },
           { name: "data-frame-file", value: file.display },
         );
         node.attrs.push({ name: "data-file-width", value: String(file.width) });
@@ -342,22 +403,35 @@ export function inspectHtml(source: string) {
         (!child || tree.isTextNode(child)) &&
         !source.slice(start.endOffset, end).includes("<")
       ) {
-        blocks.push({
-          tag,
-          start,
-          end,
-          text: child?.value ?? "",
-          after,
-          slide,
-          style: node.attrs.find((a) => a.name === "style")?.value ?? "",
-        });
-        node.attrs.push({ name: "data-app-block", value: String(start.startOffset) });
+        const place = add(
+          {
+            tag,
+            start,
+            end,
+            text: child?.value ?? "",
+            after,
+            slide,
+            style: node.attrs.find((a) => a.name === "style")?.value ?? "",
+          },
+          parents,
+        );
+        node.attrs.push({ name: "data-app-block", value: place });
       }
-      visit(node, depth + 1, slide);
+      // The page itself is not a card: what is in it belongs together only further in.
+      const whole = tag === "html" || tag === "body" || tag === "main";
+      visit(node, depth + 1, slide, whole ? [] : [...parents, inside.push(0) - 1]);
       return true;
     });
   }
-  visit(page, 0, null);
+  visit(page, 0, null, []);
+  /** What is edited together with a block: the smallest card, row or list around it. */
+  function group(block: Block): Block[] {
+    const card = block.parents.findLast((parent) => {
+      const size = inside[parent] ?? 0;
+      return size > 1 && size <= MOST_TOGETHER;
+    });
+    return card === undefined ? [block] : blocks.filter((one) => one.parents.includes(card));
+  }
   function preview(activeSlide: number, nonce: string, channel: string) {
     const policy =
       `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src 'nonce-` +
@@ -400,7 +474,7 @@ export function inspectHtml(source: string) {
       return active.after;
     return slides[index] ?? mainEnd ?? bodyEnd;
   }
-  return { blocks, preview, slides, insertion, previewNodes: () => previewNodes(page) };
+  return { blocks, group, preview, slides, insertion, previewNodes: () => previewNodes(page) };
 }
 
 function escapeText(text: string): string {
@@ -434,26 +508,42 @@ export function inlineFormat(source: string, block: Block) {
         declarations.set(key, node);
     }
   }
-  function read(key: Formatting) {
-    const loc = declarations.get(key)?.value.loc;
-    return loc ? style.slice(loc.start.offset, loc.end.offset).trim() : "";
-  }
-  function set(key: Formatting, value: string): string {
-    const loc = declarations.get(key)?.value.loc;
+  /** Null takes the declaration out, back to what the page says on its own. */
+  function set(key: Formatting, value: string | null): string {
+    const declared = declarations.get(key);
+    const loc = value === null ? declared?.loc : declared?.value.loc;
+    if (value === null && !loc) return source;
     const css = loc
-      ? style.slice(0, loc.start.offset) + value + style.slice(loc.end.offset)
+      ? style.slice(0, loc.start.offset) +
+        (value ?? "") +
+        (value === null
+          ? style.slice(loc.end.offset).replace(/^\s*;\s*/, "")
+          : style.slice(loc.end.offset))
       : style + (style && !style.trimEnd().endsWith(";") ? ";" : "") + key + ":" + value;
     const position = start.attrs?.style;
+    // Nothing left of our own: the page is again as it was written.
+    if (position && !css.trim())
+      return source.slice(0, position.startOffset).trimEnd() + source.slice(position.endOffset);
     const insertion = start.startOffset + 1 + tag.length;
     const attribute = 'style="' + escapeText(css).replaceAll('"', "&quot;") + '"';
     return position
       ? source.slice(0, position.startOffset) + attribute + source.slice(position.endOffset)
       : source.slice(0, insertion) + " " + attribute + source.slice(insertion);
   }
-  const color = read("color").replace(/^#([a-f\d])([a-f\d])([a-f\d])$/i, "#$1$1$2$2$3$3");
-  return {
-    color: /^#[a-f\d]{6}$/i.test(color) ? color : "#000000",
-    size: /^(\d+)px$/i.exec(read("font-size"))?.[1] ?? "",
-    set,
-  };
+  return { set };
+}
+
+/** The page's own colours, the most used first: what a swatch offers. */
+export function pageColours(source: string, most: number): string[] {
+  const counts = new Map<string, number>();
+  for (const [, , hex = ""] of source.matchAll(
+    /(color|background|fill)[^;:{}]*:\s*#([a-f\d]{6}|[a-f\d]{3})\b/gi,
+  )) {
+    const full = "#" + (hex.length === 3 ? hex.replace(/./g, "$&$&") : hex).toLowerCase();
+    counts.set(full, (counts.get(full) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, most)
+    .map(([hex]) => hex);
 }

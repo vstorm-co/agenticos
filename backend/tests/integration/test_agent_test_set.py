@@ -379,6 +379,31 @@ async def test_enough_questions_ask_for_none_unless_more_are_asked_for(db, monke
     assert (more.counts.generated_requested, more.generation_skipped) == (5, None)
 
 
+async def test_answers_to_an_eval_or_a_tried_workflow_case_join_no_test_set(
+    db, monkeypatch
+) -> None:
+    org, owner, _, agent, _ = await _world(db)
+    _generator(monkeypatch)
+    await _rate(db, org, agent, owner, "An eval case?", rating=1, minutes=1, surface="eval")
+    await _rate(
+        db,
+        org,
+        agent,
+        owner,
+        "A tried case?",
+        rating=1,
+        minutes=2,
+        surface="workflow",
+        is_test=True,
+    )
+    await _rate(db, org, agent, owner, "A step in use?", rating=1, minutes=3, surface="workflow")
+
+    built = await _service(db).bootstrap_for_agent(owner, agent.id)
+
+    held = await DatasetService(db).list_cases(owner, built.dataset_id)
+    assert [case.input for case in held.items] == ["A step in use?"]
+
+
 async def test_a_question_the_caller_cannot_open_is_left_out(db, monkeypatch) -> None:
     org, owner, colleague, agent, _ = await _world(db)
     _generator(monkeypatch)

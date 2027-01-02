@@ -1,5 +1,5 @@
 ---
-source_sha: "7ebbc12f06b1"
+source_sha: "af8ac4d6341c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -18,7 +18,7 @@ Nowe generowane propozycje Inbox zawierają gotową prośbę o konkretne działa
 
 Operator może sprawdzić plan odświeżenia przez `agenticos cmd refresh-inbox --organization-id UUID`, a następnie dodać `--queue`, aby je zakolejkować. Nadal obowiązują skonfigurowany model i dotychczasowe budżety. Tylko otwarte, generowane propozycje są zastępowane po poprawnym odczycie; błąd lub odmowa pozostawia je bez zmian. Zaakceptowane i odrzucone decyzje, findings, powiązane sprawy oraz approval pozostają nietknięte. Decyzja podjęta podczas generowania anuluje zastąpienie propozycji danej osoby.
 
-Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki są zielone. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
+Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki wypełnia kolor tekstu. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
 
 Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API.
 
@@ -46,7 +46,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostaje twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -107,7 +107,7 @@ Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą
 
 Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
 
-Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP pokazują stan obwódką wokół ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Po wskazaniu karty ciemnieje jej krawędź, a karta wciska się po kliknięciu.
+Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP pokazują stan obwódką wokół ikony zamiast plakietki: szarą, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Po wskazaniu karty ciemnieje jej krawędź, a karta wciska się po kliknięciu.
 
 Tabele otwierają się na własnej stronie głównej zamiast galerii: jedna lista z filtrem według tego, czyje są, szablony, przypięte tabele z podglądem na żywo i lista ostatnich zmian; zobacz [stronę główną Tabel](virtual-tables.md#tables-home).
 
@@ -372,6 +372,51 @@ Reszta czeka pod **Dostosuj → Dodaj widget** (Customize → Add widget), w gru
 wyszukiwarką: między innymi integracje, kanały, rutyny, synchronizacja wiedzy, działy,
 członkowie, sandboxy i karty jakości.
 
+**Runy na tych kartach to praca wykonana przez agentów**: czaty i wywołania API, ale też
+rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. Nie liczy
+się też **praca platformy** (Platform work): to, co platforma robi dla ludzi sama, na
+przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania,
+oraz sprawdzenia obserwacji, które nic nie znalazły. Jedno i drugie nadal kosztuje, więc
+**Wydatki** (Spend) wymieniają je obok innych części rachunku. Słupki na tej karcie
+pokazują, ile policzył każdy dostawca modeli za wszystko w tym okresie poza indeksowaniem,
+także za ewaluacje i pracę platformy. Dla organizacji i dla grupy są to kwoty z tabeli
+**Według dostawcy** (By provider) w **Aktywność → Wydatki**.
+
+Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
+wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku
+**Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
+imieniu.
+
+Linia pod powitaniem w widoku **Ja** mówi, ile razy agenty zostały uruchomione przez ciebie.
+Runy, które wystartowały automatycznie w twoim imieniu, na przykład rutyn i obserwacji, są
+policzone osobno. Mając `runs:view`, otworzysz jedne i drugie w **Aktywności** linkiem
+**Pokaż wszystkie** (See all).
+
+**Link z karty do Aktywności otwiera runy, które karta policzyła**, także **Zobacz
+wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
+grupa. Karta zawężona do osoby otwiera to, co ta osoba uruchomiła sama. Karta zawężona
+do agenta otwiera całą jego pracę, więc na liście jest też to, co zrobił dla innych
+agentów. **Aktywne osoby** (Active people) i **Kto z tego korzysta** (Who is using it)
+otwierają tylko to, co ludzie uruchomili sami, także po zawężeniu do agenta.
+
+**Ostatnie niepowodzenia** (Recent failures) pokazują też ewaluacje i własnych agentów
+platformy, tak samo jak strona, którą otwierają. **Wydatki** (Spend) otwierają
+**Aktywność → Wydatki**, gdzie można wybrać grupę, ale nie jednego agenta ani jedną
+osobę.
+
+**Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
+kiedy zrobiły to ostatnio. Nazwisko otwiera runy, które karta policzyła, czyli te, które
+ta osoba uruchomiła sama. Pod kosztem osoby widać, ile kosztowała praca platformy dla
+niej. Linia pod listą mówi, ile osób nie używało agentów, chociaż coś dla nich zrobiono, i
+ile ta praca kosztowała. Prowadzi do **Aktywność → Wydatki → Według osoby**, gdzie te
+osoby są wymienione. Te same liczby podaje API: zobacz,
+[co pokazują agregaty dashboardu](governance.md#what-the-dashboards-aggregates-show).
+
+**Agenci: używani i zapomniani** (Agents: adopted and forgotten) wymienia opublikowanych
+agentów, którzy w tym okresie nic nie zrobili. Pomija agenta, na którym działa czyjaś
+włączona obserwacja, oraz **AgenticOS**, pod którym zapisywane są nocne sugestie.
+Na dashboardzie grupy wymienia agentów, którzy nic nie zrobili dla osób z tej grupy.
+
 Karta **Wyniki zatwierdzeń (Approval outcomes)** czeka w katalogu, dla każdego, kto może
 oglądać workflow. Pokazuje, jak ludzie rozstrzygali [kroki zatwierdzenia](workflows.md#running-a-workflow),
 o które pytały workflow w danym okresie. Pokazuje odsetek zatwierdzonych bez zmian,
@@ -425,11 +470,13 @@ odrzucona, zamiast nadpisać układ, który chciałeś zachować.
 
 **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
+
+Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo porządkowanie twojej pamięci, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Sprawdzenie obserwacji jest widoczne, dopóki trwa, a takie, które nic nie znalazło, nie zostawia tu potem śladu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
-Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
+Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, ciemny pierścień zostaje, gdy się zatrzymał, a ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
 Gdy agent pracuje, po linii pod jego nazwą przesuwa się światło. Zwinięta do paska lista czatów zachowuje te twarze z pierścieniami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
@@ -453,7 +500,9 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. Sprawdzenie, które nic nie znalazło, ma oznaczenie **Nic nowego**. Inna [praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam pomijana, chyba że czeka na decyzję człowieka. Gdy nie działało nic innego, zakładka o tym mówi, a **Pokaż pracę platformy** (Show platform work) ją wyświetla.
+
+**Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w ostatnich 7 dniach. Ten ostatni wiersz otwiera te runy w **Aktywności**.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
@@ -469,13 +518,25 @@ Gdy **Pomiń ten run** (Skip this run) pomija termin z powodu trwającego urucho
 
 Nazwy rutyn zawijają się na telefonach. Brak wyników daje przycisk **Wyczyść wyszukiwanie**, a **Ponów** odświeża zadania i obserwacje po błędzie odczytu. Edycja harmonogramu i wyzwalacza zdarzeniowego przewija się między stałym nagłówkiem i stopką z przyciskami. Zapis blokuje pola oraz zamykanie do zakończenia żądania; odmowa zachowuje wpisane dane.
 
-Routines ma dwie zakładki. **Zadania agentów** uruchamiają wybranego agenta według
-harmonogramu lub zdarzenia, z jego narzędziami; runy widać w Activity.
-**Moje obserwacje** tylko odczytują osobiste połączenia i przekazują znaleziska do
-prywatnego Inbox. Każda zakładka ma własne przyciski tworzenia.
-`/routines?tab=watches` otwiera obserwacje. Jedno sprawdzenie wykonuje najwyżej
-30 zapytań do modelu, a długie wyniki są przycinane, więc obserwacja dużego
-workspace pozostaje tania.
+**Rutyny** to jedna lista tego, co agenci robią z własnej inicjatywy. Rutyna według
+harmonogramu lub zdarzenia uruchamia wybranego agenta z jego narzędziami, a jej runy
+widać w Activity. Obserwacja tylko odczytuje osobiste połączenia właściciela i przekazuje
+znaleziska do jego prywatnego Inbox. Jedno sprawdzenie wykonuje najwyżej 30 zapytań do
+modelu, a długie wyniki są przycinane, więc obserwacja dużego workspace pozostaje tania.
+
+Przy rutynie widać właściciela, czyli osobę, która ją utworzyła, albo informację, że był to
+były członek. Bez `members:view` widzisz właściciela tylko przy własnych rutynach.
+
+Mając `runs:view`, widzisz też obserwacje innych osób, tak jak ich sprawdzenia w
+Activity: właściciela, agenta, jak często sprawdza, kiedy ostatnio ukończono sprawdzenie
+i czy jest włączona. Tytuł i polecenie widać tylko wtedy, gdy możesz otworzyć
+konfigurację agenta; w innym razie wiersz nazywa się **Obserwacja**. Tego, co obserwacja
+znalazła i które konto czyta, nie widać nigdy, a zmienić ją może tylko właściciel.
+Obserwacja osoby, która odeszła z organizacji, już nie działa i nie ma jej na liście. Bez
+`runs:view` widzisz tylko własne obserwacje.
+
+Filtr obok wyszukiwania pokazuje całą listę dla **Wszyscy** albo tylko **Moje**: rutyny,
+które utworzyłeś, i twoje obserwacje.
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Zmiany w każdej z nich czekają na pasek zapisu strony, który zapisuje lub odrzuca je razem.
 
@@ -495,30 +556,31 @@ Zapisana rozmowa od razu pokazuje placeholdery historii, bez migania powitania; 
 
 **Inbox**, pod Czatem w pasku bocznym, to to, co platforma przyniosła ci z
 własnej inicjatywy: co twoje [obserwacje](governance.md#proactive-work) znalazły
-na twoich połączeniach i co zaproponował nocny przegląd. Liczba obok mówi, ile
+na twoich połączeniach i co zaproponował nocny przegląd. Kropka obok mówi, że coś
 czeka. Czyta się go jak skrzynkę pocztową: jeden wiersz na rzecz, pilne
 pierwsze, skąd i kiedy przyszła, a odpowiedzi w wierszu. Wiersz pokazuje jedną
 linię opisu, a naciśnięcie jej rozwija resztę; prośba o zatwierdzenie rozwija
 argumenty wywołania z samej prośby, z **Zatwierdź** (Approve) i **Odrzuć** (Reject) na jej wysokości.
-Filtruj po źródle albo
-otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
+Otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
-zawężonego do obserwacji. Pierwsze z nich pokazuje na dashboardzie karta
+na **Czeka na Ciebie**. Pierwsze z nich pokazuje na dashboardzie karta
 **Czeka na Ciebie** (Waiting for you). Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
 
-**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
+W widoku **Wszystkie** Inbox ma dwie części: **Czeka na Ciebie** (Waiting for you), z której sprawa znika dopiero po załatwieniu, i [**Nowe**](#the-bell) (New), z której znika po przeczytaniu. Każda ma własną zakładkę, a **Załatwione** (Done) trzyma to, na co odpowiedziano lub co przeczytano. Kropka przy **Inbox** w pasku bocznym świeci tylko wtedy, gdy coś na Ciebie czeka.
+
+**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Czeka na Ciebie**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 
 **Pytania z workflow czekające na odpowiedź** pojawiają się w widokach
-**Wszystkie** i **Pilne**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
+**Wszystkie** i **Czeka na Ciebie**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
 Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
 formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
 To, co obserwacja znajdzie, a co nie musi trafić do ciebie od razu, czeka na
-twój poranek: o godzinie, którą trzyma proaktywność organizacji, jedno
-powiadomienie i jedna wiadomość prywatna od każdego jej bota w Slacku, Teams i
-Mattermost, który cię zna, wymieniają to, co nowe. Każde znalezisko trafia tylko
-do jednego briefingu.
+twój poranek. O godzinie, którą trzyma proaktywność organizacji, jedno
+powiadomienie mówi, ile jest nowych znalezisk, a jedna wiadomość prywatna od
+każdego jej bota w Slacku, Teams i Mattermost, który cię zna, podaje tytuły
+najwyżej pięciu z nich. Każde znalezisko trafia tylko do jednego briefingu.
 
 Gdy **Codzienny briefing i sugestie** (Daily briefing & suggestions) jest włączony, ten sam briefing przychodzi
 raz dziennie także bez znalezisk, jeśli od poprzedniego jest coś do
@@ -526,14 +588,17 @@ powiedzenia:
 
 - **W nocy** - ile twoich rutyn, obserwacji, wyzwalaczy i harmonogramów
   zakończyło się, nie powiodło albo zostało zatrzymanych przez budżet.
+  Sprawdzenie obserwacji, które nic nie znalazło, się nie liczy.
 - **Czeka na ciebie** - zgody, pytania agentów i przebiegi, które zostawiły w
   odpowiedzi krok wymagający zgody do dokończenia przez ciebie, bo nikt nie mógł
   go zatwierdzić.
 - **Nowe w twojej pamięci** - ile rzeczy agenci nowo o tobie zapamiętali, z
   linkiem do **Ustawienia → Pamięć**, gdzie każdą możesz przejrzeć lub cofnąć.
 
-Wiadomość zawiera tylko liczby. To, co zapamiętano, zostaje w konsoli, bo
-komunikator to strona trzecia. **Ustawienia → Asystent** pozwala się wypisać.
+O tych trzech rzeczach wiadomość podaje tylko liczby. To, co zapamiętano, zostaje w
+konsoli, bo komunikator to strona trzecia. Żeby się wypisać, wyłącz **Nocne propozycje
+dla mnie** w **Inbox → Ustawienia Inbox**. To, co znajdą twoje obserwacje, nadal będzie
+przychodzić.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,
@@ -549,68 +614,26 @@ ekranową; panele boczne zatrzymują fokus wewnątrz i oddają go do elementu, k
 otworzył. W polu wyszukiwania listy Escape najpierw czyści zapytanie, a kolejne
 naciśnięcie zamyka dialog.
 
-## Dzwonek { #the-bell }
+## Co nowego { #the-bell }
 
-U dołu paska bocznego: bieżący licznik tego, czego jeszcze nie
-przeczytałeś, a kliknięcie otwiera samą listę. W przeciwieństwie do widgetu
-powyżej, otwarcie pobiera stronę, na której właśnie jesteś, a nie pięciokartowy
-podgląd — **Wczytaj więcej** (Load more) cofa cię, stronę po stronie, przez organizację, w
-której właśnie jesteś, plus to, co zaadresowano do całego wdrożenia, aż dojdzie
-do tego, co wypadło z zasięgu.
+To, co tylko informuje - zakończony run, wzmianka, coś udostępnionego Tobie, zdarzenie bezpieczeństwa - stoi w Inboxie pod **Nowe** (New), od najnowszych, poniżej **Czeka na Ciebie** (Waiting for you). Dzwonka nie ma: Inbox jest jednym miejscem na jedno i drugie.
 
-Każdy wiersz zaczyna się od tego, czego dotyczy: twarzy agenta z plakietką
-mówiącą, jak poszedł jego run, albo ikony rodzaju zdarzenia — zielonej dla
-ukończonego runu albo serwera MCP, który znów działa, czerwonej dla porażki
-albo wyczerpanego budgetu, bursztynowej dla zatwierdzenia albo ostrzeżenia
-o budgecie.
+- **Wiersz** zaczyna się od tego, czego dotyczy: twarzy agenta albo ikony rodzaju zdarzenia. Naciśnij go, aby przejść tam, gdzie się to stało; to też oznacza go jako przeczytany. Wiersz bez miejsca docelowego, na przykład ogłoszenie, można tylko przeczytać.
+- **Kilka podobnych z rzędu** stoi jako jeden wpis, „i jeszcze 3”, który rozwija się do każdego z nich.
+- **Oznacz wszystkie jako przeczytane** (Mark all read) obejmuje wszystko pod **Nowe** i nic z tego, co czeka na Ciebie.
+- **Załatwione** (Done) trzyma przeczytane razem z tym, na co odpowiedziano, według czasu.
 
-Przełącz organizację, a dzwonek jest jej:
-powiadomienie z organizacji, którą zostawiłeś, nie zniknęło — jest za
-przełącznikiem. Administrator wdrożenia to jedyny wyjątek — jego dzwonka nie
-zawęża organizacja, w której akurat działa, bo audytorium „admins” sięga go bez
-członkostwa, po którym można by zawęzić.
+To, co Cię potrzebuje, stoi pod **Czeka na Ciebie** i ma dwa przyciski: nieudany run, wyczerpany budżet, prośba o możliwość, aplikację lub kanał, zgłoszona wiadomość, komórki tabeli do sprawdzenia, zmieniony termin w pamięci, plik, którego nie udało się dodać, serwer MCP, który przestał odpowiadać, gorsza ewaluacja, alert z logów workflow albo wstrzymane zadania w tle. **Załatwione** odkłada sprawę. Znika też sama, gdy załatwiono ją gdzie indziej: kolega odpowiedział na prośbę, serwer znów odpowiada albo zadania wznowiono.
 
-Wiersz z celem jest linkiem; ten bez celu — najczęściej własne ogłoszenie
-administratora aplikacji — służy tylko do oznaczenia jako przeczytany.
-Oznaczenie jednego wiersza jako przeczytanego albo wszystkich naraz od razu
-aktualizuje licznik; nic tutaj nie czeka na przeładowanie strony. **Oznacz wszystkie jako przeczytane** (Mark all
-read) zbiera partiami nawet pięć tysięcy nieprzeczytanych wierszy, a potem pyta
-o licznik jeszcze raz — więc przy większej zaległości plakietka dalej pokazuje
-to, co wciąż jest nieprzeczytane, a kolejne kliknięcie dokańcza resztę, zamiast
-żeby plakietka ogłaszała skrzynkę, którą przerobiła tylko częściowo.
+Jedna sprawa to jeden wpis. Zatwierdzenie, pytanie, sugestia i znalezisko są na liście same w sobie, więc ich powiadomienie się nie powtarza; otwarcie Inboxa oznacza je jako przeczytane. Znalezisko odrzucone w Slacku znika także tutaj.
 
-Każde kliknięcie zawsze posuwa sprawę dalej, nawet gdy cała partia to wiersze,
-których czytający już nie widzi. Nigdy ich nie oznacza: sprawdzenie dotyczy
-_bieżących_ uprawnień, więc ktoś zdegradowany na tydzień i przywrócony zastałby
-powiadomienia bezpieczeństwa z tego tygodnia już przeczytane. Zamiast tego
-ucięte zamiatanie mówi, gdzie się zatrzymało, a kolejne kliknięcie rusza stamtąd.
+Przełącz organizację, a Inbox jest jej: powiadomienie z organizacji, którą opuszczasz, czeka za przełącznikiem. Wyjątkiem jest administrator wdrożenia, bo powiadomienia dla „administratorów” docierają do niego bez członkostwa, które by je zawęziło.
 
-I licznik, i zamiatanie mówią, kiedy zatrzymały się na tej granicy, a nie na końcu skrzynki
-— `approximate` w `GET /notifications/unread-count` i `remaining` w
-`POST /notifications/mark-all-read` — bo inaczej licznik dokładnie na granicy i
-prawdziwy licznik dokładnie tej samej wielkości to ta sama liczba.
+Oznaczanie wszystkich obejmuje do pięciu tysięcy nieprzeczytanych wierszy, partiami, i pyta ponownie, więc dłuższa zaległość wymaga kolejnego kliknięcia. Nigdy nie oznacza wierszy, których już nie widzisz: decydują _obecne_ uprawnienia, więc osoba zdegradowana na tydzień i przywrócona znajdzie powiadomienia bezpieczeństwa z tego tygodnia nieprzeczytane. `GET /notifications` i `POST /notifications/mark-all-read` przyjmują `part` (`waiting`, `news` lub `done`), aby objąć jedną część; `approximate` i `remaining` mówią, że licznik lub oznaczanie zatrzymało się na swoim limicie.
 
-Przeczytane to nie to samo co usunięte i dostępne jest jedno i drugie.
-Najechanie na wiersz odsłania krzyżyk, który wyjmuje go z listy; **Clear**
-w nagłówku wyjmuje wszystko, co jest aktualnie na liście — przeczytane
-i nieprzeczytane. Wyczyszczenie nieprzeczytanego wiersza oznacza go zarazem
-jako przeczytany, bo wiersz, do którego nic na ekranie już nie sięga, nie może
-dalej liczyć się do plakietki. Tak jak „Mark all read", jedno czyszczenie ma
-granicę — tysiąc wierszy — a dłuższa zaległość wymaga drugiego kliknięcia.
+Odłożony wiersz jest zachowany i już nie czeka, więc następne sprawdzenie budżetu czy ponowienie nie zapisze tego samego faktu drugi raz; _nowy_ fakt nadal przychodzi. Wiersze znikają dziewięćdziesiąt dni po zapisaniu, jeśli je przeczytano, a po roku niezależnie od tego.
 
-Czego wyczyszczony wiersz _nie_ robi, to nie wraca. Powiadomienie zostaje
-zachowane i przestaje być wypisywane, zamiast zostać usunięte, i właśnie to
-sprawia, że tak jest: skrzynka rozpoznaje powtórzenie po fakcie, który opisuje,
-więc usunięty wiersz to taki, który następne sprawdzenie budżetu albo następna
-próba zapisałyby ponownie. Odrzucenie alertu, którym się już zająłeś, jest więc
-ostateczne — dla tego wystąpienia; _nowy_, o nowym fakcie, nadal przyjdzie.
-Wiersze wychodzą też same z siebie: dziewięćdziesiąt dni po zapisaniu, jeśli
-zostały przeczytane, i rok niezależnie od tego.
-
-To, co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts)
-— ta strona to tylko dwa miejsca, w których to czytasz: dzwonek dla tego, co
-się właśnie wydarzyło, karta na dashboardzie dla kilku najnowszych, przy
-następnym otwarciu strony.
+Co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts). Karta na dashboardzie pokazuje kilka najnowszych.
 
 ## Asystent { #the-assistant }
 
@@ -684,7 +707,8 @@ odhacza je w trakcie wykonania
 
 Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
-udał, i gdy formularz jest otwarty, niedokończony, od minuty.
+udał, i gdy formularz jest otwarty, niedokończony, od minuty. Nie wspomina o
+nieudanej pracy platformy.
 
 Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `models:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali mogą poprosić o to administratora, jak opisano przy pierwszym czacie nowej organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
 
@@ -693,8 +717,8 @@ Możesz napisać wiadomość w widżecie lub wybrać szkic Architecta w czacie: 
 Architekt jest agentem jak każdy inny, więc jego nazwę, model, wiedzę i resztę
 spec edytuje się w Agent Builderze - może to zrobić ktoś, kto zmienia ustawienia
 organizacji, bo uruchamia go każdy w organizacji. Na stronie organizacji jest
-karta, która włącza lub wyłącza go dla wszystkich i prowadzi do Agent Buildera. **Ustawienia →
-Asystent** to już tylko twoje własne wskazówki.
+karta, która włącza lub wyłącza go dla wszystkich i prowadzi do Agent Buildera. Twoje
+własne wskazówki są w **Ustawienia → Konto i bezpieczeństwo**.
 
 ## Domyślne agenty platformy { #shipped-agent-defaults }
 
@@ -883,7 +907,7 @@ Rozwinięte szczegóły pracy mają ograniczoną wysokość i własne przewijani
 
 Udane zapisy MCP pokazują karty z linkami do projektów, tabel, zadań, rekordów, agentów, workflow, skilli i Context. Błędy nie tworzą kart sukcesu. Wysłana wiadomość pojawia się blisko góry z miejscem na odpowiedź; ręczne przewijanie zachowuje pozycję. Listy Person i Agent przewijają się w oknie rekordu. Pytania działają także po wznowieniu czatu przez HTTP po zatwierdzeniu operacji.
 
-Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox i dzwonek również pokazują powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
+Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox również pokazuje powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
 
 **Pod odpowiedzią.** Agent z [Następnymi krokami](reference/capabilities.md#follow-ups)
 proponuje pod najnowszą odpowiedzią do trzech następnych kroków jako przyciski, a
@@ -961,7 +985,7 @@ opisuje [Kanały](channels.md).
 
 **Wychodzenie w trakcie odpowiedzi.** Nie musisz czekać. Zamknij kartę, wyjdź z
 aplikacji albo otwórz inną rozmowę, a agent dokończy odpowiedź sam: trafi ona do
-rozmowy, a dzwonek - i e-mail, jeśli zostawiasz je włączone dla runów, które się
+rozmowy, a Inbox - i e-mail, jeśli zostawiasz je włączone dla runów, które się
 kończą albo nie udają - powie Ci, że jest, z linkiem do niej. Tura, która po
 godzinie bez nikogo przy ekranie wciąż trwa, zostaje zatrzymana i dostajesz o tym
 informację ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)).
@@ -969,7 +993,8 @@ Taka, która czeka na zatwierdzenie albo na Twoją odpowiedź na pytanie, powiad
 Cię przez nie.
 Gdy wrócisz, zanim odpowiedź się skończy - do rozmowy, z innej karty, po
 odświeżeniu strony - czat podejmie ją tam, gdzie jest, ze wszystkim, co agent już
-zrobił, i dalej rysuje ją na bieżąco.
+zrobił, i dalej rysuje ją na bieżąco. Zerwane połączenie wraca samo, a odpowiedź się
+uzupełnia.
 
 **Zatrzymaj generowanie** zatrzymuje rozpoczętą przez Ciebie turę także po
 odświeżeniu czatu. Pole wiadomości pokazuje, że żądanie czeka na odpowiedź
@@ -1407,7 +1432,7 @@ Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa 
 
 Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
 
-Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
+Bursztynowa kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 
@@ -1454,7 +1479,7 @@ Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy c
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 
-Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [Inbox](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
 
 Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
 
@@ -1542,7 +1567,7 @@ Wybierz wywołanie, aby otworzyć je w tym samym panelu co run, z własnym linki
 
 Z podsumowań rozmów zapisujemy tylko liczbę wiadomości. Koszt wywołania wykonanego dla uruchomienia jest już wliczony w to uruchomienie, dlatego jest wyszarzony. **Eksport CSV** daje osobny plik dla uruchomień i osobny dla wywołań, każdy dla wybranego okresu i bez treści żądań i odpowiedzi.
 
-**Aktywność** (Activity) wymienia każdy run w organizacji osobie z `runs:view`:
+**Aktywność** (Activity) wymienia runy w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów
 platformy przy ich własnej pracy. To, kto może przeczytać run i jego zapis, nie
 zależy od rodzaju runa.
@@ -1554,9 +1579,91 @@ generatora przypadków. Agent odpowiadający na przypadek ewaluacji ma etykietę
 **Ewaluacja**. Obok etykiety jest link do miejsca, gdzie tę pracę się czyta:
 sesji Improve, ewaluacji, tematu luki w wiedzy albo datasetu.
 
-Filtr **Pochodzenie** zawęża listę do **Rozmów**, **Improve i ewaluacji** albo
-**Agentów systemowych**. Domyślnie obejmuje każde pochodzenie, więc link ze
-szkicu albo z sesji do jej runa trafia na wiersz, który lista pokazuje.
+Filtr **Pochodzenie** zawęża listę do jednego rodzaju pracy. Domyślnie obejmuje każde
+pochodzenie, więc link ze szkicu albo z sesji do jej runa trafia na wiersz, który lista
+pokazuje:
+
+- **Praca agentów** - to, o co proszono agentów, także rutyny, workflow i tabele.
+- **Uruchomione przez osobę** - ta część pracy agentów, którą ludzie uruchomili sami.
+  Wybierz też osobę, a lista pokaże to, co dashboard liczy jako jej użycie.
+- **Poprawianie i ewaluacje** oraz **Agenci systemowi** - ewaluacje i własni agenci
+  platformy.
+- **Praca platformy** - to, co platforma robi dla ludzi sama, oraz sprawdzenia
+  obserwacji, które nic nie znalazły. Zobacz,
+  [co liczy się jako praca platformy](governance.md#what-the-dashboards-aggregates-show).
+
+Aktywność otwiera się bez pracy platformy. Jeśli przez to lista pomija jakieś runy,
+wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż je** dodaje je do listy, a
+**Pomiń je** znów je ukrywa. Znak `+` przy koszcie znaczy „co najmniej tyle”: części
+tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
+trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
+
+Run, który czeka na decyzję człowieka, jest na liście zawsze.
+
+Kolumna **Powierzchnia** nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź
+na kanale** albo **Praca platformy**. Wybór powierzchni **Sprawdzenie obserwacji**
+pokazuje każde sprawdzenie, a to, które nic nie znalazło, ma oznaczenie **Nic nowego**.
+Powierzchnia **Następne kroki** zawiera samą pracę platformy. Pod sprawdzeniem obserwacji
+stoi to, czego ona szuka, jeśli czytelnik może otworzyć konfigurację agenta, na którym
+działa.
+
+Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
+[grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w
+dwóch grupach liczy się w obu, a kto odszedł z grupy, już się w niej nie liczy. Lista,
+wiersz o pracy platformy, **Eksportuj CSV** i każda tabela w **Wydatkach** obejmują
+wtedy tylko runy tej grupy. Nie widać tego, co dotyczy całej organizacji: kwoty od
+początku miesiąca, miesiąca agenta na tle budżetu, kosztu indeksowania ani porównania
+wersji agenta. Organizacja bez grup nie ma tego filtra.
+
+Nazwa wybranej grupy stoi obok przycisku **Filtry**. Wybierz ją, aby zdjąć filtr.
+Zakładki **Zatwierdzenia** grupa nigdy nie zawęża: kolejka mówi wtedy, że dotyczy całej
+organizacji, a na zakładce nie ma liczby.
+
+**Wydatki → Według agenta** (Spend → By agent) pokazuje dla każdego agenta kartę z kosztem
+jego własnych runów, a pod nim osobną linię **Praca platformy** (Platform work). Razem to pełny koszt runów agenta. Kwota za miesiąc
+przy budżecie agenta obejmuje obie części, bo budżet liczy obie. Nazwa agenta otwiera
+runy, które liczy jego karta. To, co zrobił dla innego agenta, jest na karcie tamtego
+agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
+
+Karty **Według wersji** (By version) nad taką listą trzymają się tego samego wyboru: to, co
+agent zrobił dla innego agenta, liczą tylko wtedy, gdy lista to pokazuje. Pozostałe filtry
+listy nie zmieniają kart.
+
+**Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
+osoby, a obok pracę platformy. **Runy** to to, co osoba uruchomiła sama.
+**Automatyczne** (Automatic) to to, co działo się w jej imieniu bez niej: rutyny,
+obserwacje, które coś znalazły, kolumny tabel, workflow, które uruchomiły się same,
+i odpowiedzi na kanałach. Obie kolumny sumują się do listy, którą otwiera nazwa osoby, a
+**Koszt** obejmuje obie. Gdy dla kogoś pracowała tylko platforma, w obu jest 0, a nazwa
+otwiera tę pracę. Na telefonie nie widać żadnej z tych kolumn.
+
+**Automatyczne** liczy też osoby bez konta, które użyły strony lub widżetu opublikowanych
+przez tę osobę albo agenta, którego dodała do kanału. Wyjątkiem jest prywatny czat na
+WhatsAppie z botem, który odpowiada osobom bez konta: agent odpowiada tam we własnym
+imieniu, więc te runy nie należą do nikogo.
+
+Ewaluacje, ulepszenia i indeksowanie też nie należą do nikogo, więc zdanie pod tabelą mówi,
+jaką część wydatków powyżej tabela pomija.
+
+**Wydatki → Praca platformy** (Spend → Platform work) pokazuje, z czego składała się praca
+platformy: codzienny briefing, utrzymanie pamięci, podpowiedzi kolejnych pytań, decyzje o
+dołączeniu do kanału i sprawdzenia obserwacji, które nic nie znalazły. **Inna praca platformy**
+(Other platform work) zawiera to, co zapisano bez rodzaju, więc wiersze sumują się do całości.
+Nazwa w wierszu otwiera runy, które ten wiersz liczy. Lista pokazuje ten rodzaj obok filtrów i
+tam można go zdjąć.
+
+Zdanie pod tą tabelą mówi, gdzie każdą z tych rzeczy się ogranicza lub wyłącza: w **AI i
+usługi** (AI & services), na stronie **Rutyny** (Routines) albo w ustawieniach agenta. Miejsce
+jest linkiem, jeśli możesz je otworzyć. Tabele według agenta i według osoby mają link do tej.
+
+Tabele **Według agenta**, **Według dostawcy** i **Według klucza** mają dla całej
+organizacji podobne zdanie: ile z wydatków powyżej nie ma w żadnym ich wierszu. Kolumna
+**Runy** nie w każdej tabeli liczy to samo: według dostawcy i według klucza liczy
+wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
+
+Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
+i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
+Na przykład `/runs?tab=spend&by=person` otwiera koszty według osoby.
 
 ### Odpowiedzi częściowe { #partial-answers }
 
@@ -1566,6 +1673,11 @@ odpowiedzią w czacie. Najedź na nią, by zobaczyć powód (zobacz
 [statusy runa](concepts.md#run)). Na dashboardzie **Wyniki** (Outcomes) ma dla nich wiersz
 Partial; udziały ukończonych w kartach Summary i Activity liczą tylko czyste
 ukończenia.
+
+Filtr **Status** pokazuje je osobno jako **Odpowiedzi częściowe** albo razem z runami,
+które się nie udały, jako **Problemy i odpowiedzi częściowe**. To drugie pokazuje na
+dashboardzie karta **Ostatnie niepowodzenia** (Recent failures) i to otwiera jej **Zobacz
+wszystko** (See all).
 
 ## Do czego służy każdy obszar { #what-each-area-is-for }
 
@@ -1612,8 +1724,8 @@ poszerzyć.
 Kategorie i tagi agenta utrzymujesz na jego stronie szczegółów, obok kontrolek
 avatara, a zmiana działa od razu, bez publikowania nowej wersji.
 
-Zakładka **Historia** agenta zawiera jego opublikowane wersje i nazwane
-środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
+Zakładka **Historia** agenta zawiera jego opublikowane wersje, z opisem zmian
+zwykłymi słowami, i nazwane środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
 każdą sesję Popraw, co zmierzyła, co postanowiono i ile kosztowała. Zakończona
 sesja otwiera kreator tylko do odczytu, z decyzją w ostatnim kroku; zobacz
 [Historię usprawnień](authoring.md#improvement-history).
@@ -1626,7 +1738,9 @@ organizacji, aby potwierdzić. Opcja usuwania organizacji nie obejmuje osobistyc
 
 **Role** zaczynają od Twojej przypisanej roli w organizacji, jeśli jest dostępna. Wybierz **Wszystkie role**, aby porównać kolumny. W **Katalogu** wyszukasz mapowania po grupie katalogowej, grupie organizacji lub przypisanej roli. **Retencja danych** rozróżnia odziedziczony okres od prośby o przechowywanie bez limitu i pokazuje obok faktycznie stosowaną politykę.
 
-Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz, a poranny briefing raz dziennie przypomina o tym osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
+Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet. W nowej organizacji obie usługi, razem z monitorowaniem, są od razu włączone i czekają na model: nic, co go wywołuje, nie działa, dopóki go nie wybierzesz. Raz dziennie poranny briefing przypomina o modelu dla sugestii osobom, które mogą go wybrać, z linkiem do **AI i usługi** (AI & services). O modelu dla utrzymania pamięci nie wspomina, a czaty zakończone przed jego wyborem nie są czytane, także później.
+
+AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka karty, bez kafelka z ikoną; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
 
 Po zalogowaniu zaproszenia wysłane na e-mail konta pojawiają się także w konsoli i onboardingu, bez otwierania linku z wiadomości. Odbiorca wybiera organizację i jawnie przyjmuje zaproszenie; Później zostawia dostępny skrót Zaproszenia. Lista zawiera tylko aktualne zaproszenia na bieżący adres konta, bez linków współdzielonych i organizacji, do których użytkownik już należy. Przyjęcie przełącza organizację i otwiera jej powitanie. Serwer nie zwraca tokenu zaproszenia w tej skrzynce.
 
@@ -1704,8 +1818,8 @@ problem zostaje odczytany jako cisza.
   bramkowane uprawnieniem, którego wymagają ich dane.
 - Zapisany układ **może ukrywać i zmieniać kolejność, ale nigdy nie odsłania** —
   bramka działa na końcu.
-- **Dzwonek** to bieżący licznik nieprzeczytanych, z pełną listą o jedno
-  kliknięcie, niezależnie od tego, na której stronie akurat jesteś.
+- **Inbox** trzyma to, co na Ciebie czeka, i to, co nowe, o jedno kliknięcie
+  od strony, na której akurat jesteś.
 - **Chat, Slack i API to ten sam runner**, więc to, co widzisz w konsoli, jest
   tym, co dostaje klient.
 - **Zmiany wprowadzone gdzie indziej docierają same** — przez API, MCP albo
@@ -1715,7 +1829,7 @@ problem zostaje odczytany jako cisza.
 - Strona pokazująca "nic jeszcze nie ma" może być **nieudanym żądaniem**, a nie
   pustym zasobem.
 
-Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje zielona strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
+Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
 
 Nowsza stabilna wersja AgenticOS pojawia się jako **Dostępna jest wersja …** w menu pod awatarem, nad wersją, z której korzystasz, i otwiera oficjalne wydanie. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
 
@@ -1898,7 +2012,7 @@ W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajd
 
 Profil to jedna kolumna kart - dane osobowe, kontekst agentów, wygląd, strona startowa czatu, konta czatu i kodowania, osobiste klucze modeli oraz zapominanie twojej pamięci - których formularze mają wspólny pasek zapisu. Kontenery list wypełniają dostępną wysokość. Organizacje i grupy otwiera się przez **Zarządzaj organizacjami** (Manage organizations) w przełączniku workspace, bez powielania ich w sidebarze. Puste strony, listy i tabele korzystają ze wspólnej ilustracji. Directory czeka na uprawnienia i dane, zanim pokaże pojedynczą akcję utworzenia mapowania.
 
-Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto** (Account), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
+Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto i bezpieczeństwo** (Account & security), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
 
 Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. Przy pierwszym uruchomieniu **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
 
@@ -1948,7 +2062,7 @@ Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat 
 
 ## Kontrolki w wąskim czacie i na telefonie { #narrow-chat-controls }
 
-W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy lub czerwony przy limicie.
+W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy blisko limitu i ciemny po jego osiągnięciu.
 
 **Ustawienia czatu** (Chat controls, ⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i zwinięty wiersz **Użycie** (Usage), który pokazuje zajętość kontekstu i koszt rozmowy, a po rozwinięciu wszystkie odczyty. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
 

@@ -153,8 +153,8 @@ class UserUpdate(BaseSchema):
     proactive_opt_out: bool | None = Field(
         default=None,
         description=(
-            "Leave me out of the organization's nightly look at my week, whatever the "
-            "organization has turned on."
+            "Leave me out of nightly suggestions and of the daily briefing about my work, "
+            "whatever the organization has turned on."
         ),
     )
 

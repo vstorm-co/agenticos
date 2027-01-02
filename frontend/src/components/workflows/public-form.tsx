@@ -146,7 +146,7 @@ export function PublicForm({
   if (thanks !== null) {
     return (
       <div className="space-y-3 py-6 text-center" role="status">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
+        <CheckCircle2 className="text-success mx-auto h-10 w-10" aria-hidden="true" />
         <p className="text-base wrap-anywhere">{thanks}</p>
       </div>
     );
@@ -197,7 +197,7 @@ export function PublicForm({
         />
       </div>
       {refusal !== null && (
-        <p className="text-destructive text-sm" role="alert">
+        <p className="text-destructive-ink text-sm" role="alert">
           {t(`refused.${refusal}`)}
         </p>
       )}

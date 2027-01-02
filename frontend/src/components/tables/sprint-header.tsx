@@ -245,7 +245,7 @@ export function SprintHeader({
           value={read.done}
           max={read.total || 1}
           aria-label={doneLabel}
-          className="bg-muted mt-1.5 h-1.5 [&>div]:bg-emerald-500"
+          className="bg-muted [&>div]:bg-success mt-1.5 h-1.5"
         />
       </div>
       <div className="flex items-center gap-3">
@@ -255,9 +255,7 @@ export function SprintHeader({
           <p
             className={cn(
               "tabular-nums",
-              gap > 0
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-emerald-600 dark:text-emerald-400",
+              gap > 0 ? "text-amber-600 dark:text-amber-400" : "text-success",
             )}
           >
             {gap > 0

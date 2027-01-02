@@ -399,7 +399,7 @@ function Reading({
           className={cn(
             "text-foreground font-medium tabular-nums",
             level === "warning" && "text-warning",
-            level === "critical" && "text-destructive",
+            level === "critical" && "text-destructive-ink",
           )}
         >
           {value}

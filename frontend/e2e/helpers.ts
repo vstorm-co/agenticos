@@ -612,10 +612,13 @@ export async function openConnectionSettings(page: Page): Promise<void> {
   const fold = page.getByRole("button", { name: /^Connection settings ·/ });
   const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
   await expect(fold.or(endpoint).first()).toBeVisible();
-  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
-    await fold.click();
-  }
-  await expect(endpoint).toBeVisible();
+  // The form redraws once the picked provider's keys arrive, folded again.
+  await expect(async () => {
+    if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+      await fold.click();
+    }
+    await expect(endpoint).toBeVisible({ timeout: 1_000 });
+  }).toPass();
 }
 
 export function savedModels(page: Page): Locator {

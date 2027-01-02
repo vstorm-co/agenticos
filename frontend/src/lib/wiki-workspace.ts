@@ -128,7 +128,10 @@ export async function readWikiWorkspace(
       results[offset + index] = page;
     }
   }
-  const graph = buildWikiGraph(results.filter((page) => page !== null));
+  const graph = buildWikiGraph(
+    results.filter((page) => page !== null),
+    files.items.filter((file) => !file.is_dir).map((file) => file.path),
+  );
   return {
     ...graph,
     files: files.items,

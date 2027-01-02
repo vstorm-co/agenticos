@@ -47,6 +47,8 @@ interface StartEvalDialogProps {
   datasetId?: string;
   /** What to test, when the caller already knows - the draft's own Test button. */
   target?: EvalTarget;
+  /** Only these questions of the dataset, rather than all of it. */
+  caseIds?: string[];
   onOpenChange: (open: boolean) => void;
 }
 
@@ -68,6 +70,7 @@ export function StartEvalDialog({
   agentId: givenAgent,
   datasetId: givenDataset,
   target: givenTarget,
+  caseIds,
   onOpenChange,
 }: StartEvalDialogProps) {
   const t = useTranslations("evals");
@@ -85,6 +88,7 @@ export function StartEvalDialog({
   const [request, setRequest] = useState<EvalRunRequest>({
     ...BLANK,
     dataset_id: givenDataset ?? "",
+    ...(caseIds && { case_ids: caseIds }),
   });
   const {
     agents,

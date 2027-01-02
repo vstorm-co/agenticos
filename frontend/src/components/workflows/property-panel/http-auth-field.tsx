@@ -100,7 +100,7 @@ export function HttpAuthField({
           </SelectContent>
         </Select>
         {(errors?.get("auth") ?? error("kind")) && (
-          <p className="text-destructive text-xs">{errors?.get("auth") ?? error("kind")}</p>
+          <p className="text-destructive-ink text-xs">{errors?.get("auth") ?? error("kind")}</p>
         )}
       </div>
       {kind !== "none" && (
@@ -131,7 +131,7 @@ export function HttpAuthField({
                   onChange={(event) => onChange({ ...current, header_name: event.target.value })}
                 />
                 {error("header_name") && (
-                  <p className="text-destructive text-xs">{error("header_name")}</p>
+                  <p className="text-destructive-ink text-xs">{error("header_name")}</p>
                 )}
               </div>
               <div className="space-y-2" data-field={path("header_prefix")}>
@@ -146,7 +146,7 @@ export function HttpAuthField({
                 />
                 <p className="text-muted-foreground text-xs">{t("httpAuthPrefixHint")}</p>
                 {error("header_prefix") && (
-                  <p className="text-destructive text-xs">{error("header_prefix")}</p>
+                  <p className="text-destructive-ink text-xs">{error("header_prefix")}</p>
                 )}
               </div>
             </>
@@ -161,7 +161,7 @@ export function HttpAuthField({
                 onChange={(event) => onChange({ ...current, query_name: event.target.value })}
               />
               {error("query_name") && (
-                <p className="text-destructive text-xs">{error("query_name")}</p>
+                <p className="text-destructive-ink text-xs">{error("query_name")}</p>
               )}
             </div>
           )}

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useAgents } from "@/hooks";
 import { seedPastel } from "@/lib/avatar-blob";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { AgentFace } from "../agent-face";
 import { BarList } from "../primitives/bar-list";
 import { SplitList } from "../primitives/split-list";
@@ -31,6 +31,8 @@ export function AgentsAdoptionWidget({ title, period, seeAll, options }: Dashboa
         {(usage) => (
           <Ranking
             period={period}
+            options={options}
+            onDuty={usage.agents_on_duty ?? []}
             rows={usage.by_agent ?? []}
             split={resolveStyle("agents", options?.style) === "donut"}
           />
@@ -42,17 +44,22 @@ export function AgentsAdoptionWidget({ title, period, seeAll, options }: Dashboa
 
 function Ranking({
   rows,
+  onDuty,
   period,
+  options,
   split,
 }: {
   /** One bar shared between the agents, rather than one for each. */
   split: boolean;
   rows: { agent_id: string; name: string; runs: number }[];
+  /** Agents a watch checks with: on duty, though a check that finds nothing is no run. */
+  onDuty: readonly string[];
   period: DashboardWidgetProps["period"];
+  options: DashboardWidgetProps["options"];
 }) {
   const t = useTranslations("dashboard.widgets.agents");
   const { agents } = useAgents();
-  const ran = new Set(rows.map((row) => row.agent_id));
+  const ran = new Set([...rows.map((row) => row.agent_id), ...onDuty]);
   const idle = agents.filter((agent) => agent.status === "published" && !ran.has(agent.id)).length;
   return (
     <>
@@ -62,7 +69,7 @@ function Ranking({
             id: row.agent_id,
             label: (
               <Link
-                href={runsHref({ period, agentId: row.agent_id })}
+                href={cardRunsHref({ period, card: options, agentId: row.agent_id })}
                 className="font-medium hover:underline"
               >
                 {row.name}
@@ -81,7 +88,7 @@ function Ranking({
           items={rows.slice(0, SHOWN).map((row) => ({
             label: row.name,
             value: row.runs,
-            href: runsHref({ period, agentId: row.agent_id }),
+            href: cardRunsHref({ period, card: options, agentId: row.agent_id }),
             icon: <AgentFace agentId={row.agent_id} className="size-7" />,
           }))}
         />

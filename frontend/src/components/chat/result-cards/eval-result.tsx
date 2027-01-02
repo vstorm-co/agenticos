@@ -206,7 +206,7 @@ function WordByWord({
       {parts && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <Side label={t("eval.before")} parts={parts.before} tone="text-success-ink" />
-          <Side label={t("eval.now")} parts={parts.after} tone="text-destructive-ink" />
+          <Side label={t("eval.now")} parts={parts.after} tone="text-destructive" />
         </div>
       )}
     </div>

@@ -4,12 +4,35 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import and_, case, delete, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    String,
+    and_,
+    case,
+    cast,
+    delete,
+    func,
+    not_,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.announcement import Announcement
-from app.db.models.notification import CHAT_NOTIFICATION_CHANNELS, Notification
+from app.db.models.artifact_share_request import ArtifactShareRequest, ShareRequestStatus
+from app.db.models.channel_binding_request import BindingRequestStatus, ChannelBindingRequest
+from app.db.models.content_report import ContentReport, ReportStatus
+from app.db.models.notification import (
+    BRIEFING_OCCURRENCE,
+    CHAT_NOTIFICATION_CHANNELS,
+    ELSEWHERE_EVENT_TYPES,
+    WAITING_EVENT_TYPES,
+    InboxPart,
+    Notification,
+    NotificationEventType,
+)
 from app.db.models.notification_delivery import DeliveryStatus, NotificationDelivery
 from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.user import NotificationPreference, User
@@ -164,6 +187,29 @@ async def upsert_channel_preferences(
     await db.execute(stmt)
 
 
+def _in_part(part: InboxPart) -> ColumnElement[bool]:
+    """The rows of one part of the Inbox. What waits and is then settled is dismissed, and
+    is listed again as done."""
+    waiting = Notification.event_type.in_(sorted(WAITING_EVENT_TYPES))
+    briefing = Notification.occurrence_id.startswith(BRIEFING_OCCURRENCE)
+    elsewhere = Notification.event_type.in_(sorted(ELSEWHERE_EVENT_TYPES))
+    put_away = Notification.dismissed_at.is_not(None)
+    read = Notification.read_at.is_not(None)
+    news = or_(
+        Notification.event_type == NotificationEventType.APPROVAL_REQUESTED.value,
+        briefing,
+        and_(not_(waiting), not_(elsewhere)),
+    )
+    if part is InboxPart.WAITING:
+        return and_(waiting, not_(put_away))
+    if part is InboxPart.NEWS:
+        return and_(news, not_(read), not_(put_away))
+    if part is InboxPart.DONE:
+        return or_(and_(waiting, put_away), and_(news, read))
+    # One with an outcome is cleared with it, and until then a call may still go out for it.
+    return and_(elsewhere, not_(briefing), not_(put_away), Notification.outcome_id.is_(None))
+
+
 async def list_inbox_page(
     db: AsyncSession,
     *,
@@ -172,6 +218,7 @@ async def list_inbox_page(
     is_app_admin: bool = False,
     after: tuple[datetime, uuid.UUID] | None,
     limit: int,
+    part: InboxPart | None = None,
 ) -> list[Notification]:
     """A page of the inbox, newest first - `id` breaks a `created_at` tie one
     transaction writing several recipients' rows at once can produce.
@@ -184,11 +231,13 @@ async def list_inbox_page(
     do not belong to - so without this, that row is gated visible but never
     fetched, since the active-organization filter runs before the gate ever
     sees it.
+
+    `part` narrows it to one part of the Inbox.
     """
     conditions = [
         Notification.recipient_user_id == recipient_id,
         Notification.in_app_visible.is_(True),
-        Notification.dismissed_at.is_(None),
+        Notification.dismissed_at.is_(None) if part is None else _in_part(part),
     ]
     if not is_app_admin:
         conditions.append(
@@ -222,6 +271,7 @@ async def list_unread(
     is_app_admin: bool = False,
     after: tuple[datetime, uuid.UUID] | None = None,
     cap: int,
+    part: InboxPart | None = None,
 ) -> list[Notification]:
     """One batch of candidate unread rows, newest first, up to `cap`.
 
@@ -244,6 +294,8 @@ async def list_unread(
         Notification.read_at.is_(None),
         Notification.dismissed_at.is_(None),
     ]
+    if part is not None:
+        conditions.append(_in_part(part))
     if not is_app_admin:
         conditions.append(
             or_(
@@ -367,6 +419,67 @@ async def dismiss_ids(db: AsyncSession, *, ids: list[uuid.UUID], dismissed_at: d
         )
     )
     return result.rowcount or 0  # ty: ignore[missing-attribute]
+
+
+async def dismiss_occurrence(
+    db: AsyncSession, *, event_type: str, occurrence: str, dismissed_at: datetime
+) -> int:
+    """Close one matter for everybody told of it: what it asked for is settled.
+
+    `occurrence` is the whole occurrence id, or how it starts when it ends in `%`.
+    """
+    matched = (
+        Notification.occurrence_id.startswith(occurrence[:-1], autoescape=True)
+        if occurrence.endswith("%")
+        else Notification.occurrence_id == occurrence
+    )
+    ids = await db.scalars(
+        select(Notification.id).where(
+            Notification.event_type == event_type, matched, Notification.dismissed_at.is_(None)
+        )
+    )
+    return await dismiss_ids(db, ids=list(ids), dismissed_at=dismissed_at)
+
+
+async def dismiss_settled_requests(
+    db: AsyncSession, *, organization_id: uuid.UUID, dismissed_at: datetime
+) -> int:
+    """Close every request and report of the organization that nobody has to answer any
+    more, for everybody told of it: decided, void, or gone with what it was about."""
+    still_open = {
+        NotificationEventType.ARTIFACT_SHARE_REQUESTED: select(
+            cast(ArtifactShareRequest.id, String)
+        ).where(
+            ArtifactShareRequest.organization_id == organization_id,
+            ArtifactShareRequest.status == ShareRequestStatus.PENDING.value,
+        ),
+        NotificationEventType.CHANNEL_BINDING_REQUESTED: select(
+            cast(ChannelBindingRequest.id, String)
+        ).where(
+            ChannelBindingRequest.organization_id == organization_id,
+            ChannelBindingRequest.status == BindingRequestStatus.PENDING.value,
+        ),
+        NotificationEventType.CONTENT_REPORTED: select(cast(ContentReport.id, String)).where(
+            ContentReport.organization_id == organization_id,
+            ContentReport.status == ReportStatus.OPEN.value,
+        ),
+    }
+    ids = await db.scalars(
+        select(Notification.id).where(
+            Notification.organization_id == organization_id,
+            Notification.dismissed_at.is_(None),
+            or_(
+                *(
+                    and_(
+                        Notification.event_type == event_type.value,
+                        Notification.occurrence_id.not_in(open_ids),
+                    )
+                    for event_type, open_ids in still_open.items()
+                )
+            ),
+        )
+    )
+    return await dismiss_ids(db, ids=list(ids), dismissed_at=dismissed_at)
 
 
 async def get_announcements(

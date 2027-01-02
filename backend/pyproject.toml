@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.136.0"
+version = "1.137.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -832,6 +832,11 @@ include = [
     # timeout, a cancellation, a nonzero exit, an oversized output - so it is held
     # to the same bar as the other security-sensitive services here.
     "app/services/office_convert.py",
+    "app/services/office_word.py",
+    "app/services/office_word_drawn.py",
+    "app/services/office_word_math.py",
+    "app/services/office_word_notes.py",
+    "app/services/office_word_numbering.py",
     "app/services/chat_timeline.py",
     "app/services/service_connection.py",
     "app/services/embedding_probe_token.py",
@@ -2102,6 +2107,11 @@ include = [
     # timeout, a cancellation, a nonzero exit, an oversized output - so it is held
     # to the same bar as the other security-sensitive services here.
     "app/services/office_convert.py",
+    "app/services/office_word.py",
+    "app/services/office_word_drawn.py",
+    "app/services/office_word_math.py",
+    "app/services/office_word_notes.py",
+    "app/services/office_word_numbering.py",
     "app/services/chat_timeline.py",
     "app/services/service_connection.py",
     "app/services/embedding_probe_token.py",

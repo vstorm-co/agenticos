@@ -54,11 +54,11 @@ export function AppChat({
     <aside
       aria-label={t("label", { agent: agent.name })}
       className={cn(
-        "bg-background absolute inset-0 z-10 flex min-h-0 flex-col overflow-hidden md:static md:w-[26rem] md:shrink-0 md:border-s",
+        "bg-background md:bg-panel absolute inset-0 z-10 flex min-h-0 flex-col overflow-hidden md:static md:me-2 md:mb-2 md:w-[26rem] md:shrink-0 md:rounded-2xl",
         !open && "hidden",
       )}
     >
-      <header className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
+      <header className="flex shrink-0 items-center gap-2 px-4 py-2">
         {face("sm")}
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{agent.name}</h2>
         <IconButton aria-label={t("close")} onClick={onClose}>

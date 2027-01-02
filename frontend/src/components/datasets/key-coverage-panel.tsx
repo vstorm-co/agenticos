@@ -71,7 +71,7 @@ function AgentCoverage({ datasetId, agent }: { datasetId: string; agent: Agent }
   if (loading) return <LoadingState variant="pending" />;
   if (error) {
     return (
-      <p className="text-destructive text-sm" role="alert">
+      <p className="text-destructive-ink text-sm" role="alert">
         {t("unreadable")}
       </p>
     );
@@ -111,7 +111,7 @@ function Report({ report }: { report: KeyCoverageReport }) {
   }
   if (report.status === "failed") {
     return (
-      <p className="text-destructive text-sm" role="alert">
+      <p className="text-destructive-ink text-sm" role="alert">
         {t("failed", { error: report.error ?? "" })}
       </p>
     );
@@ -150,10 +150,10 @@ function Report({ report }: { report: KeyCoverageReport }) {
               <span
                 className={
                   item.verdict === "not_covered"
-                    ? "text-destructive"
+                    ? "text-destructive-ink"
                     : item.verdict === "unsure"
                       ? "text-muted-foreground"
-                      : "text-emerald-700 dark:text-emerald-400"
+                      : "text-success"
                 }
               >
                 {t(`verdict.${item.verdict}`)}

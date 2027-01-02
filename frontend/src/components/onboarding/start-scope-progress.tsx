@@ -66,7 +66,7 @@ export function StartScopeProgress() {
         </div>
       )}
       {journey.failed && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("saveFailed")}
         </p>
       )}

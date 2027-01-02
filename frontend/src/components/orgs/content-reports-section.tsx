@@ -174,7 +174,7 @@ function ReportRow({ report }: { report: ContentReport }) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-destructive"
+            className="text-muted-foreground hover:text-foreground"
             disabled={busy || report.message_id === null}
             onClick={() => setConfirming(true)}
           >

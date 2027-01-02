@@ -1,5 +1,5 @@
 ---
-source_sha: "ba4b33af0917"
+source_sha: "4208e8c56d6c"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -105,7 +105,7 @@ Die Ansicht **Testläufe** eines Datasets, in seinem Menü **⋯**, zeigt alle g
 Die Karte **Eval-Runs** (Eval runs) im Dashboard listet die neuesten Runs der
 Organisation mit ihrem Agent und ihrem Urteil. Die Fälle eines Evals und die
 Bewertung durch den Bewerter bleiben aus jeder anderen Dashboard-Zahl heraus.
-[Aktivität](console.md#activity) führt sie mit allen anderen Runs auf,
+[Aktivität](console.md#activity) führt sie mit den anderen Runs auf,
 beschriftet mit **Eval** und **Bewerter**, und ihr Filter **Herkunft** grenzt die
 Liste auf sie ein.
 
@@ -137,7 +137,9 @@ die `environment_id`, die zu vergleichenden `model_profile_ids` und
 `paired_baseline`. Die Schätzung ist der durchschnittliche Preis eines Runs des
 Agents auf jedem Modell, gemessen an seinen letzten abgeschlossenen Runs, mal
 die Zahl der Fälle, plus ein Aufruf des Bewerters pro Fall, wenn ein Bewerter
-das Dataset bewertet .
+das Dataset bewertet. Der Durchschnitt lässt die
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) weg, weil
+sie wenig darüber sagt, was eine Antwort kostet.
 
 Die Schätzung berücksichtigt modellgestützte Bewertung, wenn das Dataset sie verlangt, zum unter Bewertung gewählten Modellpreis. Kein Organisationsschalter deaktiviert diesen Bewerter.
 
@@ -271,8 +273,8 @@ Ein durch Prüfung erzielter Erfolg erlaubt eine ausdrückliche Beförderung. Er
 
 Jeder Fall ist ein gewöhnlicher Run des Agents mit der Oberfläche `eval`. Er
 wird vor jeder Modellanfrage gegen die Budgets geprüft, und seine Kosten
-werden erfasst. Er bleibt aus den Nutzungszahlen des Dashboards heraus, die nur
-die Produktion zählen und die Kosten des Eval-Verkehrs daneben melden
+werden erfasst. Er bleibt aus den Nutzungszahlen des Dashboards heraus, die die
+Arbeit der Agents zählen und die Kosten des Eval-Verkehrs daneben melden
 (`cost.eval_usd`), und die Run-Historie lässt ihn weg, wenn danach gefragt wird
 (`?exclude_surface=eval`). Das Lesen des einzelnen Runs nennt den Eval-Run und
 den Fall, den er beantwortet hat (`eval_case`), für eine lesende Person, die

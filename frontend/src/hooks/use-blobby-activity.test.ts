@@ -35,7 +35,7 @@ describe("useBlobbyActivity", () => {
     });
   });
 
-  it("counts only the person's own running runs", () => {
+  it("counts only runs doing something for the person who asked", () => {
     reads.running = 2;
     expect(renderHook(() => useBlobbyActivity(true)).result.current).toEqual({
       kind: "running",
@@ -43,7 +43,12 @@ describe("useBlobbyActivity", () => {
     });
     expect(reads.runs).toHaveBeenCalledWith(
       undefined,
-      expect.objectContaining({ statuses: ["running"], userId: "u1", enabled: true }),
+      expect.objectContaining({
+        statuses: ["running"],
+        userId: "u1",
+        enabled: true,
+        includeBackground: false,
+      }),
     );
   });
 

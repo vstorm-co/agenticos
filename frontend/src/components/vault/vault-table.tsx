@@ -143,7 +143,7 @@ export function VaultTable({
               <p
                 className={
                   row.account.needs_reconnect || row.account.polling_failed
-                    ? "text-destructive text-xs"
+                    ? "text-destructive-ink text-xs"
                     : "text-muted-foreground text-xs"
                 }
               >

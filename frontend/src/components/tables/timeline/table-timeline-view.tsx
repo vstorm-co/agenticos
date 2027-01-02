@@ -440,7 +440,7 @@ export function TableTimelineView({
                     markerEnd={`url(#timeline-arrow-${viewId})`}
                     className={cn(
                       arrow.violated
-                        ? "text-destructive stroke-destructive"
+                        ? "text-destructive stroke-destructive-ink"
                         : "text-muted-foreground stroke-muted-foreground",
                     )}
                   />

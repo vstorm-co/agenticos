@@ -170,7 +170,6 @@ async fn evaluate_navigation(view: &Webview, expression: &str) -> Result<Value, 
     evaluate_inner(view, expression, true).await
 }
 async fn evaluate_inner(view: &Webview, expression: &str, navigation: bool) -> Result<Value, String> {
-    let document = evaluated(view, "JSON.stringify(String(performance.timeOrigin))".into()).await?;
     // Poll a bounded promise slot: native engines differ in whether their eval
     // callback awaits a JavaScript Promise. Results never travel through page IPC.
     let key = format!("__agenticos_result_{}", uuid::Uuid::new_v4().simple());
@@ -179,25 +178,31 @@ async fn evaluate_inner(view: &Webview, expression: &str, navigation: bool) -> R
         view: view.clone(),
         key: key_js.clone(),
     };
-    view.eval(format!(r#"(() => {{const key={key_js}; window[key]=null; Promise.resolve().then(() => (
+    evaluated(view, format!("window[{key_js}] = null; JSON.stringify(null)")).await?;
+    view.eval(format!(r#"(() => {{const key={key_js}; if (!(key in window)) return; Promise.resolve().then(() => (
 {expression}
 )).then(value => window[key]={{ok:true,value:value === undefined ? null : value}}, () => window[key]={{ok:false}});}})()"#)).map_err(|e| e.to_string())?;
     let result = tokio::time::timeout(Duration::from_secs(7), async {
         loop {
-            let result = evaluated(view, format!("JSON.stringify(window[{key_js}] || null)")).await?;
+            // Only a new page lacks the slot. `performance.timeOrigin` cannot tell a new
+            // page: WebKit works it out from two clocks at each read, so it can move.
+            let result = evaluated(
+                view,
+                format!("JSON.stringify({key_js} in window ? window[{key_js}] : {{replaced: true}})"),
+            )
+            .await?;
+            if result.get("replaced").is_some() {
+                return if navigation {
+                    Ok(Value::Null)
+                } else {
+                    Err("Execution context was destroyed".to_owned())
+                };
+            }
             if !result.is_null() {
                 return if result.get("ok").and_then(Value::as_bool) == Some(true) {
                     Ok(result.get("value").cloned().unwrap_or(Value::Null))
                 } else {
                     Err("The page could not complete this script.".to_owned())
-                };
-            }
-            let current = evaluated(view, "JSON.stringify(String(performance.timeOrigin))".into()).await?;
-            if current != document {
-                return if navigation {
-                    Ok(Value::Null)
-                } else {
-                    Err("Execution context was destroyed".to_owned())
                 };
             }
             tokio::time::sleep(Duration::from_millis(25)).await;

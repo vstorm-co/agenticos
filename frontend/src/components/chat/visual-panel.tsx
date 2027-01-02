@@ -34,11 +34,11 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import {
   DEFAULT_HEIGHT,
-  drewVisual,
   REVISE,
   framedElsewhere,
   inlineImages,
   isVisualTool,
+  mayShow,
   resolveVisual,
   streamedDrawing,
   svgAspect,
@@ -138,15 +138,6 @@ export function ConversationVisualsProvider({
 /** The conversation on screen, for a part of a turn that reads from it; null where none can. */
 export function useConversationOnScreen(): string | null {
   return useContext(ConversationVisuals).conversationId;
-}
-
-/**
- * Whether a call still stands to show a revision: not failed, and not finished
- * by a refusal that drew nothing.
- */
-function mayShow(call: ToolCall): boolean {
-  if (call.status === "error") return false;
-  return !(call.status === "completed" && call.result !== undefined && !drewVisual(call.result));
 }
 
 /**
@@ -594,17 +585,19 @@ function VisualPanel({ call }: { call: ToolCall }) {
           </div>
         )}
       </VisualWorkspace>
-      {/* Keep the opener mounted so closing the workspace can return focus here. */}
-      <IconButton
+      {/* Under the drawing, on the answer's own edge: over it, the button hung in
+          the empty space beside a drawing narrower than the column. Kept mounted
+          so closing the workspace can return focus here. */}
+      <button
         type="button"
         hidden={workspace.open}
         data-tour="chat-visual-workspace"
-        aria-label={t("openWorkspace")}
         onClick={() => workspace.show()}
-        className="bg-background/85 border-foreground/10 hover:bg-background absolute top-2 right-2 z-10 rounded-full border shadow-sm backdrop-blur-sm"
+        className="text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-ring touch:h-10 mt-1 -ml-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 [&[hidden]]:hidden"
       >
-        <PanelRightOpen className="size-4" />
-      </IconButton>
+        <PanelRightOpen className="size-4" aria-hidden />
+        {t("openWorkspace")}
+      </button>
       {label !== null && (
         <p
           className={cn(

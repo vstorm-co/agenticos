@@ -26,7 +26,7 @@ export function useConversationOutcomes(conversationId: string | null) {
 
 /**
  * Settle one outcome from wherever it is shown. Everything that shows it - these
- * cards and the bell's rows - is refreshed, because they are one outcome.
+ * cards and the Inbox's rows - is refreshed, because they are one outcome.
  */
 export function useSettleOutcome(via: "inbox" | "chat") {
   const client = useQueryClient();

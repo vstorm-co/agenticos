@@ -3,7 +3,7 @@
 import { CountPill } from "@/components/ui/count-pill";
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -13,6 +13,7 @@ import { ApprovalsTab } from "@/components/runs/approvals-tab";
 import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card";
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
+import { heldFigures } from "@/lib/query-freshness";
 import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -23,25 +24,36 @@ import {
   usePermissions,
   useSpend,
   useUrlState,
+  useUrlValue,
   useWorkflowApprovalHistory,
   useWorkflowApprovals,
 } from "@/hooks";
-import { useActivityFeed } from "@/hooks/use-rag-activity";
+import { organizationInQuery } from "@/hooks/use-active-organization";
+import { useActivityRows } from "@/hooks/use-rag-activity";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { periodEnd, periodStart } from "@/lib/dashboard/period";
 import { formatPeriodParam, parsePeriodParam, type Period } from "@/lib/dashboard/period";
 import { getErrorMessage } from "@/lib/api-error";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import {
+  chosenGroup,
+  DEFAULT_RUN_FILTERS,
   parseRunFilters,
   parseRunsTab,
+  parseSpendFacet,
+  platformWorkParam,
+  showsPlatformWork,
   writeRunFilters,
   type RunFilters,
 } from "@/lib/runs/filter-params";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
+
+const readPeriod = (params: URLSearchParams) => parsePeriodParam(params.get("period"));
+const writePeriod = (period: Period) => setUrlParam("period", formatPeriodParam(period));
 
 /**
  * What the agents did: three figures, and the tabs that each answer separately -
@@ -73,7 +85,8 @@ export default function RunsPage() {
   // reach one is to name it, and `FocusedRun` is what answers. A row in the
   // table opens the same view, which is why this too is state and not only a
   // parameter somebody arrives with.
-  const [focusedRunId, runView] = useUrlOverlay("run");
+  // The list stays in use beside an open run, so closing it keeps the filters.
+  const [focusedRunId, runView] = useUrlOverlay("run", { keepParams: true });
   const focusRun = (id: string | null) => (id === null ? runView.close() : runView.open(id));
   // The dashboard's p95 figure links here sorted by duration over the same
   // window - the number and the runs behind it, one click apart. The sort
@@ -82,24 +95,24 @@ export default function RunsPage() {
   // The page's one window, shared by the figures, all tabs and the
   // exports - the same `?period=` vocabulary the dashboard round-trips, so a
   // narrowed view survives a reload and travels in a pasted link.
-  const [period, setPeriod] = useState<Period>(() => parsePeriodParam(searchParams.get("period")));
-  const changePeriod = (next: Period) => {
-    setPeriod(next);
-    setUrlParam("period", formatPeriodParam(next));
-  };
+  const [period, changePeriod] = useUrlValue<Period>(readPeriod, writePeriod);
   // Every narrowing the run history offers, mirrored into the URL like the
   // window above it. It is the page's rather than the tab's for the reason
   // `agent` and `run` are: a component that reaches for the URL itself can only
   // be used on the page whose URL it knows. And it is in the URL at all so that
   // a card counting one slice can link to *those runs* - the dashboard says
   // Mattermost 31 and used to be able to offer only all 58 (#768).
-  const [filters, setFilters] = useState<RunFilters>(() =>
-    parseRunFilters(new URLSearchParams(searchParams.toString())),
-  );
-  const changeFilters = (next: RunFilters) => {
-    setFilters(next);
-    writeRunFilters(next);
-  };
+  // It follows the address too: a person's name in Spend opens their runs on this
+  // very page.
+  const [filters, changeFilters] = useUrlValue<RunFilters>(parseRunFilters, writeRunFilters);
+  // Not one of the filters: those count on the phone's button and take the blame for an
+  // empty list.
+  const [background, changeBackground] = useUrlState("background");
+  const platformWorkShown = showsPlatformWork(background, filters);
+  const showPlatformWork = (shown: boolean) => changeBackground(platformWorkParam(shown, filters));
+  // A row of Spend counts only what was asked of the agent itself, so its link says so.
+  const [delegated, changeDelegated] = useUrlState("delegated");
+  const delegatedShown = delegated !== "hide";
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -107,6 +120,9 @@ export default function RunsPage() {
   // (#935). Resolved against the permission below rather than trusted, so a
   // link naming a tab the reader may not open lands on one they may.
   const [tabParam, changeTab] = useUrlState("tab");
+  // Which slice of the bill the Spend tab shows, so a card counting people can
+  // link to them.
+  const [spendFacet, changeSpendFacet] = useUrlState("by");
   const [approvalId, changeApproval] = useUrlState("approval");
   const {
     can,
@@ -167,12 +183,31 @@ export default function RunsPage() {
   // One control, drawn first among the open tab's filters: the window narrows
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
-  const { total: activityCount } = useActivityFeed({
-    startedFrom: range.from,
-    startedTo: range.to,
-    enabled: canView,
+  // Of the rows under the tab, so narrowed by everything that narrows them.
+  const { total: activityCount, isStale: activityCountIsStale } = useActivityRows(
+    agentId,
+    filters,
+    period,
+    { platformWorkShown, delegatedShown, enabled: canView },
+  );
+  const groupId = chosenGroup(filters);
+  // Nothing narrows the queue, so beside one group's runs its count would read as theirs.
+  const queueIsWider = canDecide && groupId !== undefined;
+  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView, groupId });
+  // A group is one organization's, so a reader who goes to another leaves it behind.
+  // Before the first one is known, nobody has gone anywhere.
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const cameFrom = useRef(organizationId);
+  const leaveGroup = useEffectEvent(() => {
+    // An address that names the organization the reader arrives in names its group too.
+    if (groupId === undefined || organizationInQuery(searchParams) === organizationId) return;
+    changeFilters({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
   });
-  const { spend } = useSpend(range, { enabled: canView });
+  useEffect(() => {
+    const left = cameFrom.current;
+    cameFrom.current = organizationId;
+    if (left !== null && left !== organizationId) leaveGroup();
+  }, [organizationId]);
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -237,6 +272,8 @@ export default function RunsPage() {
               // tab's content stayed hidden and switching appeared to do
               // nothing at all (#934).
               runView.replace(null);
+              // The slice belongs to the Spend tab in the same way.
+              changeSpendFacet(null);
             }}
           >
             <PageToolbar>
@@ -248,21 +285,25 @@ export default function RunsPage() {
                   <Activity className="size-4 shrink-0" aria-hidden />
                   {t("runs2")}
                   {activityCount > 0 && (
-                    <CountPill className="ms-2">{activityCount.toLocaleString(locale)}</CountPill>
+                    <CountPill {...heldFigures(activityCountIsStale, "ms-2")}>
+                      {activityCount.toLocaleString(locale)}
+                    </CountPill>
                   )}
                 </TabsTrigger>
                 {canOpenApprovals && (
                   <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
                     <ShieldCheck className="size-4 shrink-0" aria-hidden />
                     {t("approvals")}
-                    {waiting > 0 && <CountPill className="ms-2">{waiting}</CountPill>}
+                    {waiting > 0 && !queueIsWider && (
+                      <CountPill className="ms-2">{waiting}</CountPill>
+                    )}
                   </TabsTrigger>
                 )}
                 <TabsTrigger value="spend" data-tour="activity-tab-spend">
                   <Wallet className="size-4 shrink-0" aria-hidden />
                   {t("spend")}
                   {spent > 0 && (
-                    <CountPill className="ms-2">
+                    <CountPill {...heldFigures(spendIsStale, "ms-2")}>
                       {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
                       {money.format(spent, locale)}
                     </CountPill>
@@ -288,6 +329,11 @@ export default function RunsPage() {
                     className="mt-0 flex-1 flex-col data-[state=active]:flex md:min-h-0"
                   >
                     <div className="flex flex-1 flex-col gap-4 md:min-h-0">
+                      {queueIsWider && (
+                        <p className="text-muted-foreground px-1 text-sm">
+                          {t("approvalsOfEveryGroup")}
+                        </p>
+                      )}
                       <WorkflowApprovalsCard />
                       <ApprovalsTab
                         period={period}
@@ -310,7 +356,14 @@ export default function RunsPage() {
                     period={period}
                     filters={filters}
                     onFiltersChange={changeFilters}
-                    onAgentChange={changeAgent}
+                    onAgentChange={(next) => {
+                      changeAgent(next);
+                      changeDelegated(null);
+                    }}
+                    platformWorkShown={platformWorkShown}
+                    onPlatformWorkChange={showPlatformWork}
+                    delegatedShown={delegatedShown}
+                    onShowDelegated={() => changeDelegated(null)}
                     onFocusRun={focusRun}
                     focusedRunId={focusedRunId}
                     initialDurationSort={sortParam === "duration"}
@@ -318,7 +371,17 @@ export default function RunsPage() {
                 </TabsContent>
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">
-                  <SpendTab period={period} periodControl={periodControl} />
+                  <SpendTab
+                    period={period}
+                    periodControl={periodControl}
+                    groupId={groupId}
+                    onGroupChange={(next) =>
+                      changeFilters({ ...filters, groupId: next ?? DEFAULT_RUN_FILTERS.groupId })
+                    }
+                    facet={parseSpendFacet(spendFacet)}
+                    // The default writes nothing, like every other choice in this address.
+                    onFacetChange={(next) => changeSpendFacet(next === "agent" ? null : next)}
+                  />
                 </TabsContent>
               </div>
 

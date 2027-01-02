@@ -78,7 +78,7 @@ export function MergeFileDiff({
   if (failed.length > 0)
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2">
-        <p className="text-destructive min-w-0 flex-1 text-xs">
+        <p className="text-destructive-ink min-w-0 flex-1 text-xs">
           {t("readFailed", { reason: getErrorMessage(failed[0]!.error, tErrors) })}
         </p>
         <Button

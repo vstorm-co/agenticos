@@ -34,7 +34,7 @@ import { useChanged } from "@/hooks/use-changed";
 import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useSystemAgents } from "@/hooks/use-system-agents";
-import { SystemAgentActivity } from "./org-system-agents";
+import { PlatformWorkBadge, SystemAgentActivity } from "./org-system-agents";
 import { submitFailure } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { WATCH_INTERVALS, cadenceLabel } from "@/lib/watch-cadence";
@@ -271,7 +271,12 @@ function NightlyForm({
         collapsible={collapsible}
         defaultOpen={defaultOpen}
         title={t("nightly")}
-        status={<SetupIndicator hints={proactivitySetupHints(org)} />}
+        status={
+          <span className="flex items-center gap-1.5">
+            <PlatformWorkBadge />
+            <SetupIndicator hints={proactivitySetupHints(org)} />
+          </span>
+        }
         description={t("nightlyHint")}
         id="org-proactive-enabled"
         checked={form.enabled}
@@ -301,7 +306,7 @@ function NightlyForm({
               }
               description={
                 errors[MODEL_FIELD] ? (
-                  <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                  <span>{errors[MODEL_FIELD]}</span>
                 ) : form.enabled && form.modelId === null ? (
                   t("waitingForModel")
                 ) : (

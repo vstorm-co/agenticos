@@ -17,24 +17,23 @@ export function ChatWorkspaceHeader({
   title,
   subtitle,
   actions,
+  onBack,
 }: {
   panel: WorkspacePanel;
+  /** Where one thing of a list leads back to, instead of the first page. */
+  onBack?: () => void;
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
   const t = useTranslations("chat");
   const workspace = useRequiredChatWorkspace();
-  const home = () => {
-    workspace.openPanel("files");
-    // The button pressed goes with its panel.
-    requestAnimationFrame(() => document.getElementById(`${workspace.id}-panel-files`)?.focus());
-  };
   return (
     <ChatPanelHeader
       title={title}
       subtitle={subtitle}
-      onBack={panel === "files" ? undefined : home}
+      onBack={onBack ?? (panel === "files" ? undefined : workspace.openHome)}
+      inner={onBack !== undefined}
       actions={
         <>
           {actions}

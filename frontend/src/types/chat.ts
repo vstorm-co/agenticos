@@ -133,6 +133,8 @@ export interface ChatMessage {
   runWaitingFor?: "approval" | "answer";
   /** A terminal run status confirmed by the saved transcript, independent of live frames. */
   runFinished?: boolean;
+  /** The question's run is still at work, as the saved transcript last said. */
+  runLive?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
   /** Refused by a spent budget: a pause until somebody raises it, not a fault. */

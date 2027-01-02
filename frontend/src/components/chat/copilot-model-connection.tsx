@@ -122,7 +122,7 @@ function CopilotFlow({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {getErrorMessage(error, errors)}
         </p>
       )}

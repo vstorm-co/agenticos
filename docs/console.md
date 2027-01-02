@@ -10,7 +10,7 @@ The subscriptions table keeps the first two reported limits in a compact preview
 
 Page titles, list controls and table headers share a compact hierarchy. Tables embedded in lists use one outer frame and keep their row height while loading. Agent cards open Build even when Evals needs attention; its indicator stays visible. Run history remains in Activity instead of above the Builder. Run inspection shows the recorded failure reason and keeps complete raw events behind disclosures. Chat keeps the model name above its provider or personal account. Projects precede Build in navigation; Knowledge starts folded and opens for its active page or your explicit choice.
 
-The default themes distinguish the canvas, sidebar, cards and floating panels. Blue identifies links and keyboard focus; enabled switches use green. Navigation uses regular weight with a medium active label. Builder section summaries show the current model, variables, voice state and first messages before opening their editors. Sign-in and account recovery use the same concise heading style and a static identity panel.
+The default themes distinguish the canvas, sidebar, cards and floating panels. Blue identifies links and keyboard focus; enabled switches fill with the text colour. Navigation uses regular weight with a medium active label. Builder section summaries show the current model, variables, voice state and first messages before opening their editors. Sign-in and account recovery use the same concise heading style and a static identity panel.
 
 New generated Inbox proposals carry a ready-to-send action request, rather than a question containing an item ID. Repeated work retains the source requests and their local dates, weekdays and time zone, so a suggested schedule can follow the evidence. Selecting a proposal prepares an editable draft and never sends it automatically. Phone chat shows two starter prompts; wider screens retain four.
 
@@ -40,9 +40,9 @@ The chat workspace opens at 55% of the chat width on desktop. Drag the divider t
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
-Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
+Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and a dot beside Inbox shows that something waits for you.
 
-Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Inbox, Explore, Chat, Rooms, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Inbox, Explore, Chat, Rooms, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -102,7 +102,7 @@ On a wide screen, cards open with a picture of what they hold: an agent's face, 
 
 Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
 
-Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. MCP server cards show their state as a ring round the icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards darken their edge when pointed at and press in when clicked.
+Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. MCP server cards show their state as a ring round the icon instead of a status badge: grey in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards darken their edge when pointed at and press in when clicked.
 
 Tables open on their own home instead of a gallery: one list with a filter by whose they are, templates, pinned tables with a live preview and a list of recent changes; see [the Tables home](virtual-tables.md#tables-home).
 
@@ -354,6 +354,47 @@ The rest wait in **Customize → Add widget**, in groups you can search: integra
 channels, routines, knowledge sync, departments, members, sandboxes and the quality cards
 among them.
 
+**Runs on these cards are the work agents did**: chats and API calls, and also
+routines, watches, table columns and workflow steps. Evals are not counted. Neither is
+**platform work**: what the platform does for people on its own, such as preparing
+nightly suggestions, tidying their memory and proposing follow-up questions, and a
+watch's checks that found nothing. Both still cost money, so **Spend** names them beside
+the other parts of the bill. Its bars show what each model provider charged for everything
+in the period except indexing, evals and platform work included. For the organization and
+for a group they are the amounts under **Activity → Spend → By provider**.
+
+Failed platform work is not under recent failures, and it does not mark an agent as
+needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
+are the ones you started yourself, and the cost is everything done in your name.
+
+The line under the greeting on **Me** says how many times you ran agents yourself. Runs that
+started automatically in your name, such as those of your routines and watches, are counted
+apart. With `runs:view`, **See all** opens both in **Activity**.
+
+**A link from a card to Activity opens the runs the card counted**, **See all**
+included: the same period, the same kind of work and, on the **Group** view, the same
+group. A card narrowed to one person opens what that person started. One narrowed to an
+agent opens all of that agent's work, so the list also holds what it did for other
+agents. **Active people** and **Who is using it** open only what people started
+themselves, also when they are narrowed to an agent.
+
+**Recent failures** also lists evals and the platform's own agents, and so does the page
+it opens. **Spend** opens **Activity → Spend**, which can be narrowed to a group but not
+to one agent or person.
+
+**Who is using it** lists the people who used an agent themselves, and when each of them
+last did. A name opens the runs it counts: the ones that person started. Under a person's
+cost it shows what platform work cost for them. A line below
+the list counts the people who used no agent but had work done for them, and what that
+work cost. It opens **Activity → Spend → By person**, which names them. The API gives the
+same figures: see
+[what the dashboard's aggregates show](governance.md#what-the-dashboards-aggregates-show).
+
+**Agents: adopted and forgotten** names the published agents that did no work in the
+period. It leaves out an agent that somebody's active watch runs on, and **AgenticOS**,
+which nightly suggestions are recorded under. On a group's dashboard it names the agents
+that did nothing for the people of that group.
+
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
 workflows asked them. It shows the share approved as proposed, the edits and their
@@ -407,11 +448,13 @@ Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names, descriptions and departments.
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then waiting on somebody else, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then waiting on somebody else, then stopped, then working, then thinking, then an answer you have not opened, then idle.
+
+Only your own runs count: chats you started, routines and watches you created, and work an agent delegated for you. [Platform work](governance.md#what-the-dashboards-aggregates-show), such as suggesting a follow-up question or tidying your memory, does not make an agent look busy, stopped or recently used. A watch's check shows while it runs, and one that found nothing leaves no trace here afterwards. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
-A ring around each face shows the state: an arc in the agent's own colour turns while it thinks or runs a tool, an amber ring breathes while it waits for your approval or answer, a red ring stays when it stopped, and a green tick sits on its corner while a finished answer is unopened. An idle agent has nothing around its face, and a draft you have not published is greyed. With reduced motion the arc is a still ring. The section asks again the moment a chat turn starts or ends, so the ring follows your own chats at once.
+A ring around each face shows the state: an arc in the agent's own colour turns while it thinks or runs a tool, an amber ring breathes while it waits for your approval or answer, a dark ring stays when it stopped, and a tick sits on its corner while a finished answer is unopened. An idle agent has nothing around its face, and a draft you have not published is greyed. With reduced motion the arc is a still ring. The section asks again the moment a chat turn starts or ends, so the ring follows your own chats at once.
 
 While it works, a light passes over the line under its name. Folded to its rail, the chat list keeps these faces and their rings above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
 
@@ -435,7 +478,9 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is left out unless it waits for a person's decision. When nothing else ran, the tab says so and **Show platform work** lists it.
+
+**Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem in the last 7 days. That last line opens those runs in **Activity**.
 
 ## Routines and watches
 
@@ -451,11 +496,25 @@ If **Skip this run** prevents an overlapping occurrence, history records the rea
 
 Routine names wrap on phones. A search with no matches offers **Clear search**; **Retry** reloads both tasks and watches after a read failure. Schedule and event editing scrolls between a fixed header and action footer. Routine writes freeze fields and dismissal until they settle; a refusal preserves the draft.
 
-Routines has two tabs. **Agent routines** runs a chosen agent on a schedule or
-event, with its configured tools; runs appear in Activity. **My watches** only
-reads your personal connected accounts and sends findings to your private Inbox.
-Each check makes at most 30 model requests, with long results trimmed, so a watch
-on a large workspace stays cheap. Each tab has its own creation controls. `/routines?tab=watches` opens watches.
+**Routines** is one list of what agents do on their own. A scheduled or event routine
+runs a chosen agent with its configured tools, and its runs appear in Activity. A watch
+only reads its owner's personal connected accounts and sends findings to that person's
+private Inbox. Each check makes at most 30 model requests, with long results trimmed, so
+a watch on a large workspace stays cheap.
+
+A routine names its owner, the person who created it, or says that it was a former member.
+Without `members:view` you see the owner only on your own routines.
+
+With `runs:view` you also see other people's watches, as you see their checks in
+Activity: the owner, the agent, how often it checks, when a check last finished and
+whether it is on. The title and the instructions show only if you may open the agent's
+configuration; otherwise the row is called **Watch**. What a watch found and which
+account it reads are never shown, and only its owner can change it. A watch of somebody
+who left the organization no longer runs and is not listed. Without `runs:view` you see
+only your own watches.
+
+The filter beside the search shows the whole list for **Everyone** or only what is
+**Mine**: the routines you created and your watches.
 
 Organization → AI & services shows individual cards with switches and expandable settings. Daily briefing & suggestions uses one model, budget and delivery schedule; monitoring and welcome messages have their own cards. Changes in any of them wait for the page's save bar, which saves or discards them together.
 
@@ -489,40 +548,46 @@ The main chat uses a wide composer. Its model library groups connected providers
 
 **Inbox**, under Chat in the sidebar, is what the platform brought you on its
 own: what your [watches](governance.md#proactive-work) found in your connections
-and what the nightly look proposed. The number beside it is how many wait. It
+and what the nightly look proposed. A dot beside it says that something waits. It
 reads like a mailbox: one row each, urgent ones first, where it came from and
 when, and the answers in the row. A row shows one line of what it is about, and
 pressing that line unfolds the rest; an approval request unfolds the call's
 arguments from the request itself, with **Approve** and **Reject** level with it.
-Filter by where they came from, or open
+Open
 **Done** for what you already took or declined, and bring a declined one back.
-**What they found** on the Watches card under Routines opens it narrowed to
-watches. **Waiting for you** on the dashboard shows the first of them. The new-chat Inbox line offers the first few, one at a time.
+**What they found** on the Watches card under Routines opens it on
+**Waiting for you**. **Waiting for you** on the dashboard shows the first of them. The new-chat Inbox line offers the first few, one at a time.
 
-**Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
+Under **All** the Inbox has two parts: **Waiting for you**, which leaves only once it is settled, and [**New**](#the-bell), which leaves once you read it. Each has a tab of its own, and **Done** holds what you answered or read. The dot beside **Inbox** in the sidebar shows only while something waits for you.
 
-**Workflow questions waiting for you** appears under **All** and **Urgent** when
+**Questions waiting for you** appears under **All** and **Waiting for you** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
+
+**Workflow questions waiting for you** appears under **All** and **Waiting for you** when
 a workflow agent needs your answer. Each entry names the workflow and the step.
 Choose **Answer** to open that step's form on the run page. The item stays in
 Inbox and in the waiting counts until you answer, the question expires or the run ends.
 
-What a watch finds that need not be heard at once waits for your morning: at
-the hour your organization's proactivity keeps, one notification and one direct
-message from each of its Slack, Teams and Mattermost bots that knows you list
-what is new. Each finding is in one briefing only.
+What a watch finds that need not be heard at once waits for your morning. At the
+hour your organization's proactivity keeps, one notification says how many new
+findings there are. A direct message from each of its Slack, Teams and Mattermost
+bots that knows you gives the titles of up to five of them. Each finding is in one
+briefing only.
 
 With **Daily briefing & suggestions** on, the same briefing comes once a day
 even without findings, when there is something to say since the last one:
 
 - **Overnight** - how many of your routines, watches, triggers and schedules
-  finished, failed, or were stopped by a budget.
+  finished, failed, or were stopped by a budget. A watch's check that found nothing
+  is not counted.
 - **Waiting for you** - approvals, questions from agents, and runs that left a
   gated step in their answer for you to finish because nobody could approve it.
 - **New in your memory** - how many things your agents newly remembered about
   you, with a link to **Settings → Memory**, where you can review or undo each.
 
-The message carries counts only. What was remembered stays in the console,
-because a chat app is a third party. **Settings → Assistant** leaves you out.
+About these three the message gives counts only. What was remembered stays in the
+console, because a chat app is a third party. To be left out, turn off **Nightly
+suggestions for me** under **Inbox → Inbox preferences**. What your watches find
+still reaches you.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or
@@ -531,70 +596,32 @@ keeps the avatar as the switcher; the phone menu offers the same control. Accoun
 settings stay in the account menu at the bottom.
 
 Search stays above the sidebar's destinations, with its keyboard shortcut visible
-on a computer. Notifications and the account menu stay below the scrolling list.
+on a computer. The account menu stays below the scrolling list.
 On touch devices, shared buttons, fields, tabs and menu choices have larger hit
 areas. Dialogs use the visible height above the on-screen keyboard; side panels
 keep keyboard focus inside and return it to the opener when dismissed. In a list's
 search field, Escape clears the query first and closes its dialog on the next press.
 
-## The bell
+## What is new { #the-bell }
 
-At the foot of the sidebar: a running count of what you have not read yet,
-and a click opens the list itself. Unlike the widget above, opening it fetches
-the page you are looking at, not a five-card preview - **Load more** keeps
-paging back through the organization you are currently in, plus anything
-addressed to the deployment as a whole, until it reaches what has aged out.
+What only informs you - a finished run, a mention, something shared with you, a security event - stands in the Inbox under **New**, newest first, below **Waiting for you**. There is no bell: the Inbox is the one place for both.
 
-Each row starts with what it is about: the agent's face, with a badge for how
-its run went, or an icon for the kind of event - green for a finished run or an
-MCP server back up, red for a failure or a spent budget, amber for an approval
-or a budget warning.
+- **A row** starts with what it is about: the agent's face, or an icon for the kind of event. Press it to go where it happened, which also reads it. One without a destination, such as an announcement, is only read.
+- **Several alike in a row** stand as one entry, "and 3 more", which opens to each of them.
+- **Mark all read** reads everything under **New** and nothing that waits for you.
+- **Done** keeps what you read among what you answered, by time.
 
-Switch organizations and the bell is that one's: a notification from the
-organization you left is not gone, it is behind the switcher. A deployment
-administrator is the one exception - theirs is not narrowed by the organization
-they happen to be acting in, because an "admins" audience reaches them without
-a membership to scope by.
+What needs you is under **Waiting for you** instead, with two buttons: a failed run, a spent budget, a request for a capability, an app or a channel, a reported message, table cells to review, a changed memory deadline, a file that could not be added, an MCP server that stopped answering, a worse evaluation, a workflow log alert or paused background jobs. **Done** puts it away. It also leaves by itself once the matter is settled somewhere else: when a colleague answers the request, the server answers again or the jobs resume.
 
-A row with a destination is a link; one without - an admin's own broadcast, most
-often - is only ever something to mark read. Marking one read, or everything at
-once, updates the count immediately; nothing here waits on a page reload. "Mark
-all read" sweeps as far as five thousand unread rows, in batches, and then asks
-for the count again, so a backlog larger than that leaves the badge showing what
-is still unread and a further click finishes it, rather than the badge claiming
-an inbox it only partly worked through.
+One matter is one entry. An approval, a question, a suggestion or a finding is listed as itself, so its notification is not repeated; opening the Inbox reads those. A finding you dismissed from Slack is gone here too.
 
-Each click always gets further, even where the whole batch was rows the reader
-can no longer see. It never marks those: the check is against _current_
-permissions, so somebody demoted for a week and restored would find that week's
-security notices already read. Instead a truncated sweep says where it stopped,
-and the next click resumes from there.
+Switch organizations and the Inbox is that one's: a notification from the organization you left is behind the switcher. A deployment administrator is the exception, because an "admins" audience reaches them without a membership to scope by.
 
-Both the count and the sweep say when they stopped on that bound rather than on
-the end of the inbox -
-`approximate` on `GET /notifications/unread-count`, `remaining` on
-`POST /notifications/mark-all-read` - because a count of exactly the bound and a
-genuine count of exactly the bound are otherwise the same number.
+Marking everything read sweeps as far as five thousand unread rows, in batches, and then asks again, so a longer backlog takes a further click. It never marks rows you can no longer see: the check uses your _current_ permissions, so somebody demoted for a week and restored finds that week's security notices unread. `GET /notifications` and `POST /notifications/mark-all-read` take `part` (`waiting`, `news` or `done`) to read or sweep one part; `approximate` and `remaining` say when a count or a sweep stopped at its bound.
 
-Read is not the same as gone, and both are offered. Hovering a row reveals a
-cross that takes it out of the list; **Clear** in the header takes out
-everything currently listed, read and unread alike. Clearing something unread
-also marks it read, because a row nothing on screen can reach must not go on
-counting towards the badge. Like "Mark all read", one clear is bounded - a
-thousand rows - and a longer backlog takes a second click.
+A row put away is kept and no longer waits, so the same fact is not written again by the next budget check or retry; a _new_ fact still arrives. Rows age out ninety days after being written if they were read, a year regardless.
 
-What a cleared row does _not_ do is come back. The notification is kept and
-stops being listed rather than being deleted, which is what makes that true:
-the inbox recognises a repeat by the fact it describes, so a deleted row is one
-the next budget check or the next retry would write again. Dismissing an alert
-you have dealt with is therefore final, for that occurrence - a _new_ one, about
-a new fact, still arrives. Rows also age out on their own: ninety days after
-being written if they were read, a year regardless.
-
-What lands here and what can be turned off is [Governance's](governance.md#alerts)
-to explain — this page is only the two places you read it: the bell for what
-just happened, the dashboard card for a handful of the most recent, the next
-time you open the page.
+What lands here and what can be turned off is [Governance's](governance.md#alerts) to explain. The dashboard card shows a handful of the most recent.
 
 ## The assistant
 
@@ -667,7 +694,8 @@ marks, and the card then ticks them off as they run
 
 Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
-and when a form has been open, unfinished, for a minute.
+and when a form has been open, unfinished, for a minute. It does not mention
+platform work that failed.
 
 Before a model is connected, the Architect opens the same chat with a setup card. Somebody who may connect a model - `models:manage` and `agents:edit`, and for the Architect also `org:settings` - is offered three ways: your own subscription, a provider key or a local model. Everybody else is offered to ask an administrator, as described under a new organization's first chat, and their bubble does not ask them to connect anything.
 
@@ -677,7 +705,7 @@ The Architect is an agent like any other, so its name, model, knowledge and the
 rest of its spec are edited in the Agent Builder - by somebody who may change
 the organization's settings, because everyone in the organization runs it. The
 organization's page has a card that switches it on or off for everyone and links
-to the Agent Builder. **Settings → Assistant** holds only your own tips.
+to the Agent Builder. Your own tips are under **Settings → Account & security**.
 
 ## Shipped agent defaults
 
@@ -868,7 +896,7 @@ Expanded work has a height limit and its own scrolling area during both live exe
 
 Successful MCP writes show linked cards for projects, tables, tasks, records, agents, workflows, skills and Context. Errors do not become success cards. After sending a message, the chat places it near the top with space for the answer; scrolling manually keeps your position. Person and Agent pickers scroll inside record dialogs. Questions remain available after an approval resumes a chat through HTTP.
 
-Finding notices sit beside the composer. When you reopen or refresh a conversation, pending tool approvals reappear as decision cards with details and Approve and Reject for people who can decide them. Inbox and the bell also surface approval notifications. A single request uses a compact bar with expandable details. In Inbox, Discuss with agent stays visible and other actions move into the row menu. Chat highlights links to console resources and gives inline code its own neutral background.
+Finding notices sit beside the composer. When you reopen or refresh a conversation, pending tool approvals reappear as decision cards with details and Approve and Reject for people who can decide them. Inbox also surfaces approval notifications. A single request uses a compact bar with expandable details. In Inbox, Discuss with agent stays visible and other actions move into the row menu. Chat highlights links to console resources and gives inline code its own neutral background.
 
 **Under an answer.** An agent with [Follow-ups](reference/capabilities.md#follow-ups)
 offers up to three next steps as buttons under its latest answer, and a click
@@ -945,14 +973,15 @@ answer. Slack, Telegram and Mattermost keep their own behaviour, described in
 
 **Leaving while it answers.** You do not have to wait for it. Close the tab, quit
 the app or open another conversation, and the agent finishes the answer on its
-own: it lands in the conversation, and the bell - and an email, if you keep them
+own: it lands in the conversation, and the Inbox - and an email, if you keep them
 for runs that finish or fail - tells you it is there, with a link back to it. A
 turn still going after an hour with nobody watching is stopped, and you are told
 that instead ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)).
 One that waits on an approval or on your answer to a question tells you through
 those. Come back while it is still answering - to the conversation, from
 another tab, after a reload - and the chat picks the answer up where it is,
-with everything it has done so far, and goes on drawing it as it arrives.
+with everything it has done so far, and goes on drawing it as it arrives. A
+connection that drops comes back by itself, and the answer catches up.
 
 **Stop generating** cancels a turn you started, including after you reload the
 chat. The composer shows the request as pending until the server replies. The
@@ -1376,7 +1405,7 @@ Focus lasts at most 24 hours and Away at most 30 days. While your Focus runs, a 
 
 Meeting sharing is off by default. Turn on **Show meetings from my calendar** under **Status** to enable it for all your organizations. Only colleagues in the organization where you connected the calendar can see its busy times.
 
-A red dot means **In a meeting**: the Google or Microsoft calendar you connected as your own account in **Integrations** ([Integrations](integrations.md)) says you are busy, and colleagues see until when. They never see the meeting's title, place or who is invited. The console asks that calendar about every five minutes, so a meeting shows within five minutes of starting. A status you set outranks a meeting, and a meeting outranks Available.
+An amber dot means **In a meeting**: the Google or Microsoft calendar you connected as your own account in **Integrations** ([Integrations](integrations.md)) says you are busy, and colleagues see until when. They never see the meeting's title, place or who is invited. The console asks that calendar about every five minutes, so a meeting shows within five minutes of starting. A status you set outranks a meeting, and a meeting outranks Available.
 
 Click a person's face to open their card: their name, whether they can be reached, their role in the organization, their job title, the time where they are, and up to five projects you both work in, with how many more there are. A project is listed only when you can open it yourself.
 
@@ -1423,7 +1452,7 @@ An open room has a header with its name, what it is for, and how many people and
 
 In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
 
-The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them. If you own the room, a line above the composer offers to add them.
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the Inbox](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them. If you own the room, a line above the composer offers to add them.
 
 Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used.
 
@@ -1511,7 +1540,7 @@ Select a call to open it in the same panel as a run, with a link of its own: ins
 
 For conversation summaries only message counts are recorded. A call made for a run is already part of that run's cost, so its own cost is shown in gray. **Export CSV** offers one file for runs and one for calls, each over the chosen period, and omits request and response content.
 
-**Activity** lists every run in the organization to a holder of `runs:view`:
+**Activity** lists the runs in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the
 platform's own agents at work. Who may read a run and its transcript does not
 change with the kind of run.
@@ -1523,9 +1552,86 @@ for the case generator. An agent answering an eval case is labelled **Eval**.
 Beside the label is a link to where that work is read: the Improve session, the
 eval run, the knowledge-gap topic or the dataset.
 
-The **Source** filter narrows the list to **Conversations**, **Improve and
-evals** or **System agents**. It starts on every source, so a link from a draft
-or a session to its run lands on a row the list shows.
+The **Source** filter narrows the list to one kind of work. It starts on every source,
+so a link from a draft or a session to its run lands on a row the list shows:
+
+- **Agent work** - what agents were asked for, including routines, workflows and tables.
+- **Started by a person** - the part of agent work that people started themselves. Choose
+  a person too, and the list holds what the dashboard counts as their use.
+- **Improve and evals** and **System agents** - the evals, and the platform's own agents.
+- **Platform work** - what the platform does for people on its own, and a watch's checks
+  that found nothing. See
+  [what counts as platform work](governance.md#what-the-dashboards-aggregates-show).
+
+Activity opens without platform work. If that leaves runs out, a line above the list says
+how many and what they cost: **Show them** adds them, and **Leave them out** hides them
+again. A `+` after the cost means at least that much: some of those runs could not be fully
+priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
+the filters or changing the period does not change it.
+
+A run that waits for a person's decision is always listed.
+
+The **Surface** column calls a run by what it was: a **Watch check**, a **Channel reply**,
+or **Platform work**. Choosing the surface **Watch check** shows every check, and one that
+found nothing says **Nothing new**. The surface **Follow-ups** holds platform work alone.
+Under a watch's check stands what the watch looks for, for a reader who may open the
+configuration of the agent it runs on.
+
+The **group** filter narrows **Runs** and **Spend** to the people who are in one
+[group](departments.md) today, and it stays when you move between the two tabs. Somebody
+in two groups counts in both, and somebody who left a group no longer counts in it. The
+list, the line about platform work, **Export CSV** and every table in **Spend** then
+hold only that group's runs. What belongs to the whole organization is not shown: the
+month to date, an agent's month against its budget, the cost of indexing and the
+comparison of an agent's versions. An organization without groups has no such filter.
+
+The chosen group's name stands beside **Filters**; select it to take the filter off.
+**Approvals** is never narrowed: the queue then says that it is the whole organization's,
+and its tab shows no number.
+
+**Spend → By agent** gives each agent a card with what its own runs cost, and
+**Platform work** on a line below. Together they are what the agent's runs cost. An agent's month against its budget includes both, because
+the budget counts both. An agent's name opens the runs its card counts. What it did for
+another agent is on that agent's card, so the list leaves it out and says so; **Show that
+too** adds it.
+
+The **By version** cards above such a list follow the same choice: they count what the agent
+did for another agent only when the list shows it. The list's other filters do not change
+the cards.
+
+**Spend → By person** counts what agents did for each person, and platform work beside it.
+**Runs** is what the person started themselves. **Automatic** is what ran in their name
+without them: routines, watches that found something, table columns, workflows that started
+on their own and replies in channels. The two add up to the list the person's name opens,
+and **Cost** covers both. When only the platform worked for somebody, both are 0 and the
+name opens that work. A phone shows neither column.
+
+**Automatic** also counts people without an account who used a page or widget the person
+published, or an agent the person added to a channel. The exception is a private WhatsApp
+chat on a bot that answers people with no account: the agent answers there as itself, so
+those runs belong to nobody.
+
+Evals, improvements and indexing belong to nobody either, so a line under the table says how
+much of the spend above it leaves out.
+
+**Spend → Platform work** shows what the platform's own work was made of: the daily briefing,
+memory maintenance, follow-ups, decisions about joining a channel, and watch checks that found
+nothing. **Other platform work** holds what was recorded without a kind, so the rows add up to
+all of it. A row's name opens the runs it counts. The list names that kind beside its filters,
+and you can take it off there.
+
+The line under this table says where each of these is limited or switched off: in **AI &
+services**, on **Routines**, or in the settings of an agent. The place is a link if you may
+open it. The tables by agent and by person have a link to this one.
+
+**By agent**, **By provider** and **By key** have a line like it for the whole
+organization: how much of the spend above is in none of their rows. **Runs** does not
+count the same thing in every table: by provider and by key it counts every run, also
+platform work and the tasks one agent gave to another.
+
+The page's address keeps the list's filters, the choice about platform work, the open
+tab and how **Spend** splits the cost, so a link you share opens the same view.
+`/runs?tab=spend&by=person`, for example, opens the cost by person.
 
 ### Partial answers { #partial-answers }
 
@@ -1535,6 +1641,10 @@ chat answer. Hover it for the reason (see
 [run statuses](concepts.md#run)). On the dashboard, **Outcomes** has a
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
+
+The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+failed under **Problems and partial answers**. The second is what **Recent failures** on
+the dashboard shows, and what its **See all** opens.
 
 ## What each area is for
 
@@ -1580,7 +1690,8 @@ labels on the agents you can see; tick several to widen it. You maintain an agen
 categories and tags from its detail page, beside the avatar controls, and the
 change takes effect at once, without publishing a new version.
 
-An agent's **History** tab holds its published versions and named environments
+An agent's **History** tab holds its published versions, with what each one changed
+in plain words, and its named environments
 and, for whoever may read its runs, its **Improvement history**: each Improve
 session, what it measured, what was decided and what it cost. A finished session
 opens its wizard to be read, with what was decided on its last step; see
@@ -1594,7 +1705,9 @@ Personal workspaces are exempt from organization deletion.
 
 **Roles** starts with your assigned organization role when available. Choose **All roles** to compare columns. In **Directory**, search by directory group, organization group, or assigned role. **Data retention** distinguishes an inherited period from an explicit request to keep data indefinitely and shows the effective policy alongside it.
 
-Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen, and the morning briefing tells whoever may choose it once a day, linking to **AI & services**. AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
+Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen. Once a day the morning briefing tells whoever may choose the model for suggestions, with a link to **AI & services**. It does not mention the model for memory maintenance, and chats that finish before that one is chosen are not read, not even later.
+
+AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.
 
 After signing in, addressed email invitations also appear in the console and onboarding without opening the email link. The recipient chooses a workspace and accepts explicitly; Later keeps an Invitations shortcut available. Only live invitations to the account’s current email are shown, excluding shareable links and organizations already joined. Acceptance switches to the chosen organization and opens its welcome flow. The server never returns the invitation token through this inbox.
 
@@ -1671,8 +1784,8 @@ quiet one.
   permission their data needs.
 - A saved arrangement **can hide and reorder but never reveal** — the gate runs
   last.
-- **The bell** is a running unread count with the full list one click away,
-  independent of whichever page you are on.
+- **The Inbox** holds what waits for you and what is new, one click away from
+  whichever page you are on.
 - **Chat, Slack and the API are the same runner**, so what you see in the
   console is what a customer gets.
 - **Changes made elsewhere arrive on their own** — through the API, MCP or the
@@ -1682,7 +1795,7 @@ quiet one.
 - A page showing "nothing yet" may be **a failed request**, not an empty
   resource.
 
-Deployment administrators see the console build version at the foot of the account menu. The sidebar footer shows it only when an update is available, and on the collapsed rail that update appears as a green arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
+Deployment administrators see the console build version at the foot of the account menu. The sidebar footer shows it only when an update is available, and on the collapsed rail that update appears as an arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
 
 A newer stable AgenticOS version shows as **Version … is available** in the menu under your avatar, over the version you run, and opens the official release. Click it to see the running and available versions and open the official release. A background check runs when the console opens, every 30 minutes while active, and when stale data is revisited after focus or connectivity returns. The server shares public release checks for five minutes and sends no account, organization or deployment data to GitHub. Network failures leave the running version visible without claiming it is current. The notice never reloads the page or installs an update automatically.
 
@@ -1846,7 +1959,7 @@ Member managers can check whether an existing teammate and they can run a common
 
 Completed chat turns keep the text delivered before an agent asks a question visible beside the final answer, including after the question is declined or the run resumes. Tool results and reasoning stay in the expandable work history. This applies to stored conversations and shared chat views; it does not infer answers from text length.
 
-Run history distinguishes the person asking from the publisher whose authority admits an external request. An unlinked channel sender appears as their chat account, explicitly unverified, on desktop and phones; an anonymous request has no invented member identity. **Asked by** is visible by default. The run API retains `user_id` for its authority context and exposes `initiated_by_publisher_fallback` and `asked_in_chat` for truthful attribution. This presentation does not link accounts or grant access to a publisher’s personal connections.
+Run history distinguishes the person asking from the publisher whose authority admits an external request. An unlinked channel sender appears as their chat account, explicitly unverified, on desktop and phones; an anonymous request has no invented member identity. The column **Person** is visible by default. The run API retains `user_id` for its authority context and exposes `initiated_by_publisher_fallback` and `asked_in_chat` for truthful attribution. This presentation does not link accounts or grant access to a publisher’s personal connections.
 
 Recent visuals prefer saved thumbnails; when a thumbnail is unavailable, a drawing is rebuilt for its owner and rendered in the isolated visual frame as its tile approaches the viewport. This fallback does not require a server browser.
 
@@ -1866,7 +1979,7 @@ Choose **Reply font** in the account menu under **Appearance** or in **Settings 
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 
-Personal settings have no separate Assistant tab. Page tips live in **Account**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
+Personal settings have no separate Assistant tab. Page tips live in **Account & security**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
 
 The model picker applies selections directly without a success notification. Use **Back to the agent's own model** to clear the conversation override. In the first run, **My subscription** lists each service as a tile with a direct **Connect** action; the member conversation has no subscription step. **Settings → Subscriptions** lists one row per account, with search, pagination and provider-reported usage windows; unknown limits remain explicitly unavailable.
 
@@ -1916,7 +2029,7 @@ Delegates keep their own browser and desktop activity views. A delegate using th
 
 ## Narrow chat and page controls { #narrow-chat-controls }
 
-In the main chat, the agent chip chooses the agent. The **Model** button beside the shield names the model and opens the model library; in a narrow chat it shows the model's logo alone. A ring round Send fills with the conversation's context use and turns amber or red near a limit.
+In the main chat, the agent chip chooses the agent. The **Model** button beside the shield names the model and opens the model library; in a narrow chat it shows the model's logo alone. A ring round Send fills with the conversation's context use and turns amber near a limit and dark at it.
 
 **Chat controls** (⋯) starts with the open conversation's own actions (share, rename, favourite, archive, delete), then local tools, notifications and a closed **Usage** row that shows the context share and the conversation's cost, opening onto every reading. On phones it floats above the transcript beside Files, so none of these needs the conversation list. The composer keeps attachments, agent, permission mode and Send in one row. The model library puts its provider selector above the model list on phones, leaving the full width for model names.
 

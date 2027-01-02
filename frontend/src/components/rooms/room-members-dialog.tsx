@@ -131,7 +131,7 @@ export function RoomMembersDialog({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-destructive-ink hover:text-destructive-ink touch:min-h-11"
+                    className="text-destructive-ink hover:text-foreground touch:min-h-11"
                     disabled={removeMember.isPending}
                     onClick={() =>
                       void removeMember
@@ -148,11 +148,7 @@ export function RoomMembersDialog({
           </ul>
           {!room.is_global && (
             <DialogFooter>
-              <Button
-                variant="outline"
-                className="text-destructive-ink hover:text-destructive-ink"
-                onClick={() => setLeaving(true)}
-              >
+              <Button variant="outline" onClick={() => setLeaving(true)}>
                 {t("leave")}
               </Button>
             </DialogFooter>

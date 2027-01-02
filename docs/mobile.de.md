@@ -1,5 +1,5 @@
 ---
-source_sha: "376dda4d0983"
+source_sha: "6c524948152a"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -182,7 +182,8 @@ Frist, gilt der Versand als erfolgt und wird nicht erneut versucht.
 **Live-Aktivitäten** - Sperrbildschirm und Dynamic Island auf iOS, eine laufende
 Benachrichtigung auf Android - zeigen, was für Sie gerade läuft:
 
-- Ihre laufenden Runs, mit einer Uhr;
+- Ihre laufenden Runs, mit einer Uhr, aber ohne die
+  [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show);
 - eine wartende Freigabe mit Freigabe prüfen;
 - eine Frage, auf deren Antwort ein Agent wartet, die ihre Unterhaltung öffnet;
 - ein laufender Sprachanruf, mit seiner Uhr, der sagt, wenn der Agent etwas fragt.

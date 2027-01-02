@@ -70,7 +70,7 @@ function LogRow({ log }: { log: RAGSyncLog }) {
           <p className="text-muted-foreground mt-0.5 text-xs">{outcome.join(" · ")}</p>
         )}
         {log.error_message && (
-          <p className="text-destructive mt-0.5 text-xs leading-snug">{log.error_message}</p>
+          <p className="text-destructive-ink mt-0.5 text-xs leading-snug">{log.error_message}</p>
         )}
       </div>
     </div>

@@ -85,7 +85,7 @@ export function FilterValueField({
   const labelOf = (option: OptionDef) =>
     option.archived ? t("nodeFormFilterOptionArchived", { label: option.label }) : option.label;
   const errorLine = error !== undefined && (
-    <p id={`${id}-error`} className="text-destructive text-xs">
+    <p id={`${id}-error`} className="text-destructive-ink text-xs">
       {error}
     </p>
   );

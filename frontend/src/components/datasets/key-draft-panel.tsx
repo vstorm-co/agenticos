@@ -49,7 +49,7 @@ export function KeyDraftPanel({
   }
   if (error) {
     return (
-      <p className="text-destructive text-sm" role="alert">
+      <p className="text-destructive-ink text-sm" role="alert">
         {t("unreadable")}
       </p>
     );
@@ -100,9 +100,7 @@ export function KeyDraftPanel({
   return (
     <div className="space-y-2 text-sm">
       {draft?.status === "failed" && (
-        <p className="text-destructive" role="alert">
-          {t("failed", { error: draft.error ?? "" })}
-        </p>
+        <p role="alert">{t("failed", { error: draft.error ?? "" })}</p>
       )}
       <Button
         type="button"

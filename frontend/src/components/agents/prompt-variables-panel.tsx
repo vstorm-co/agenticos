@@ -169,7 +169,7 @@ export function PromptVariablesPanel({
           {t("addPromptVariable")}
         </Button>
       </div>
-      {nameProblem && <p className="text-destructive text-xs">{nameProblem}</p>}
+      {nameProblem && <p className="text-destructive-ink text-xs">{nameProblem}</p>}
 
       <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor="variables-time-zone" className="text-xs">

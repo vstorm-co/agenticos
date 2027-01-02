@@ -89,6 +89,7 @@ async def feed_page(
     since: datetime | None,
     until: datetime | None,
     operation: RagOperation | None,
+    include_background: bool,
     order_by: RunOrder,
     descending: bool,
     skip: int,
@@ -112,7 +113,12 @@ async def feed_page(
     if operation is None:
         runs = feed_runs(
             organization_id,
-            RunFilters(started_from=since, started_to=until, one_row_per_call=True),
+            RunFilters(
+                started_from=since,
+                started_to=until,
+                one_row_per_call=True,
+                include_background=include_background,
+            ),
         )
         halves.append((literal("run"), AgentRun.id, run_order_key(order_by), runs))
 

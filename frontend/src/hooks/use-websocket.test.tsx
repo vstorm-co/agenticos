@@ -422,7 +422,7 @@ describe("reconnecting", () => {
     Reflect.deleteProperty(navigator, "onLine");
   });
 
-  it.each([1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404])(
+  it.each([1000, 1005, 1008, 4001, 4003, 4401, 4403, 4404])(
     "does not resume a terminal close (%s) on browser signals",
     (code) => {
       const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
@@ -484,7 +484,7 @@ describe("reconnecting", () => {
   it("never retries an auth close, however retryable the rest are", () => {
     // The credential has already been refused; retrying it is a loop the server
     // pays for.
-    for (const code of [1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404]) {
+    for (const code of [1000, 1005, 1008, 4001, 4003, 4401, 4403, 4404]) {
       FakeSocket.instances = [];
       const { result } = renderHook(() =>
         useWebSocket({ url: "wss://api/chat", reconnectInterval: 1 }),

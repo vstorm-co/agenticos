@@ -13,6 +13,8 @@ import {
   ArchivedArtifactNotice,
   DeleteArtifactDialog,
 } from "@/components/artifacts/artifact-archive";
+import { useAppDiscussion } from "@/components/artifacts/app-discussion";
+import { CommentBubble } from "@/components/artifacts/comment-thread";
 import { AppTaskBar } from "@/components/app-tasks/app-task-bar";
 import { ArtifactFrame, type DataBridge } from "@/components/artifacts/artifact-frame";
 import { AgentRunCards } from "@/components/artifacts/agent-run-cards";
@@ -133,6 +135,12 @@ export function ArtifactViewer({
   // Changing the app by asking is offered to whoever may change it and may reach its agent.
   const { agent } = useAgent(
     artifact?.can_edit && artifact.archived_at === null ? artifact.agent_id : null,
+  );
+  const mayDiscuss = !!artifact?.discussion && artifact.discussion !== "hidden";
+  const { discussion } = useAppDiscussion(
+    artifactId,
+    versionId ?? artifact?.current_version?.id ?? null,
+    mayDiscuss && !!artifact.current_version && !artifact.archived_at && !editing,
   );
   const [chat, setChat] = useState<"never" | "open" | "closed">("never");
   const shortcuts = useQuickAccess();
@@ -291,6 +299,7 @@ export function ArtifactViewer({
       <AppWorkspace
         key={[viewerOrg, viewerSession, artifact.id].join(":")}
         app={artifact}
+        agent={agent}
         showDiscussion={!!commentLink || !!quote}
         onPublished={() => {
           setEditing(false);
@@ -331,7 +340,6 @@ export function ArtifactViewer({
   }
 
   const served = artifact.current_version;
-  const mayDiscuss = !!artifact.discussion && artifact.discussion !== "hidden";
   const reviewVersionId = reviewing?.version_id ?? null;
   // Closing the review puts the frame back where it was, off the audience's version.
   function closeReview() {
@@ -376,6 +384,7 @@ export function ArtifactViewer({
               }
             : undefined
         }
+        comments={discussion?.comments.filter((one) => !one.parent_id && !one.resolved).length}
         onAsk={
           agent && current
             ? () => {
@@ -503,7 +512,7 @@ export function ArtifactViewer({
         </ViewerNotice>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:mx-2 md:mb-2 md:overflow-hidden md:rounded-2xl">
           <ArtifactFrame
             discussion={
               mayDiscuss
@@ -519,10 +528,16 @@ export function ArtifactViewer({
                       setCompose((n) => n + 1);
                       setReview(true);
                     },
-                    show: (id) => {
-                      setActiveThread(id);
-                      setReview(true);
-                    },
+                    thread: (id, at, close) => (
+                      <CommentBubble
+                        id={artifact.id}
+                        version={versionId ?? served.id}
+                        threadId={id}
+                        at={at}
+                        onClose={close}
+                        edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
+                      />
+                    ),
                   }
                 : undefined
             }

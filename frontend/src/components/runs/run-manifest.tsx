@@ -113,7 +113,7 @@ export function RunManifest({ runId }: { runId: string }) {
                       key={call.tool_call_id ?? index}
                       className="flex min-w-0 items-center gap-2 font-mono text-xs"
                     >
-                      <span className={call.status === "failed" ? "text-destructive" : ""}>
+                      <span className={call.status === "failed" ? "text-destructive-ink" : ""}>
                         {call.tool}
                       </span>
                       <span className="text-muted-foreground min-w-0 flex-1 truncate">

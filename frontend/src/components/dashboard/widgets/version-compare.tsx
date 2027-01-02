@@ -34,7 +34,12 @@ export function VersionCompareWidget({ title, period, seeAll, options }: Dashboa
   const [previous, current] = numbered.slice(-2);
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      seeAll={seeAll}
+      options={options}
+      isStale={composed.isStale || versions.isStale}
+    >
       {composed.isLoading || (topAgent !== null && versions.isLoading) ? (
         <WidgetSkeleton shape="table" />
       ) : composed.error ? (

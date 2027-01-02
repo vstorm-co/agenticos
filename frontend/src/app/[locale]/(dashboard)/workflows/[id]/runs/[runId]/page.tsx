@@ -563,7 +563,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
           )}
           <TabsContent value="steps" className="min-h-0 flex-1 overflow-auto p-4">
             {logsError !== null && (
-              <p role="alert" className="text-destructive pb-2 text-xs">
+              <p role="alert" className="text-destructive-ink pb-2 text-xs">
                 {t("runLogsFailed")}
               </p>
             )}
@@ -777,7 +777,7 @@ function CalledRun({
 /** A step's recorded `WorkflowError`, as its code and its own sentence. */
 function StepProblem({ problem }: { problem: { code: string; message: string } }) {
   return (
-    <p className="text-destructive text-xs">
+    <p className="text-destructive-ink text-xs">
       {problem.code}: {problem.message}
     </p>
   );

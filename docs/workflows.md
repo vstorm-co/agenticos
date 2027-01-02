@@ -527,6 +527,12 @@ flight, the monthly budget spent - is marked failed with the reason. Try the cas
 after changing the prompt, the model or the instructions. A step holds up to 50
 cases, and trying them needs `workflows:edit`, like testing the draft.
 
+These runs measure the step, so they are nobody's use of an agent. The dashboard adds
+their cost to the evals, and Activity lists them under **Improve and evals** and as
+test runs. Nobody gets a notice for each run that finishes or fails, but a request for
+an approval or an answer still arrives. An agent tried this way cannot call anybody by
+phone. **Test step** stays the use of the person who pressed it.
+
 ### Catalog agents { #an-agent-configured-in-the-step }
 
 **Run an agent** selects a published agent from the catalog. Choosing it pins its current published version; the version picker can choose an older one, or **Always the live version**. A pinned version is immutable: a published workflow keeps running it. **Always the live version** runs whichever version is live when the step runs, the one the agent's default environment serves. If that version cannot run, the step fails with the reason and never falls back to an older one. The run card shows "live (v4)", the version that answered. For an existing incomplete step, **Use published version** fills the missing pin before testing. Create or edit agents in the Agent Builder.
@@ -987,7 +993,7 @@ retry.
 Use **Files** to download what the run stored, such as a rendered page or a script's output.
 
 When a workflow agent asks you a question, open **Answer** from
-[Inbox](console.md#the-inbox) under **All** or **Urgent**. The link opens the run
+[Inbox](console.md#the-inbox) under **All** or **Waiting for you**. The link opens the run
 and focuses the waiting step's answer form. If several steps are waiting, each
 has its own entry. You are also notified: the person a question is put to gets a
 **Workflow approvals and questions** notification that names the agent and the
@@ -1103,7 +1109,7 @@ holds up to 25 rules, and a switch on each pauses one.
 
 **Who is told** is the workflow's **owner**, which a new rule starts with, the
 organization's **admins**, or **specific people** you pick; a person who has left the
-organization is skipped. Each of them gets a notification in the bell and an email, as
+organization is skipped. Each of them gets a notification in the Inbox and an email, as
 their own [notification preferences](governance.md#alerts) allow, and one who can no
 longer view the workflow no longer sees it. The notification says how many lines
 matched, and its link opens the Logs page filtered to the rule's step and outcomes. A

@@ -211,7 +211,7 @@ export function UserDetailDrawer({
               // A failed read and an account in no organization are different
               // sentences, and an admin acting on the second when it was the
               // first is acting on nothing.
-              <p className="text-destructive text-xs">
+              <p className="text-destructive-ink text-xs">
                 {getErrorMessage(detailError, tErrors, t("membershipsCouldNotBeRead"))}
               </p>
             ) : !detail || detail.memberships.length === 0 ? (
@@ -253,7 +253,7 @@ export function UserDetailDrawer({
             {detailLoading ? (
               <LoadingState variant="skeleton-list" rows={1} />
             ) : detailError ? (
-              <p className="text-destructive text-xs">
+              <p className="text-destructive-ink text-xs">
                 {getErrorMessage(detailError, tErrors, t("sessionsCouldNotBeRead"))}
               </p>
             ) : (
@@ -273,7 +273,7 @@ export function UserDetailDrawer({
               // Not "No conversations." - a 502 and an account that has never
               // opened a chat are the same sentence, and an admin acting on the
               // second when it was the first is acting on nothing.
-              <p className="text-destructive text-xs">
+              <p className="text-destructive-ink text-xs">
                 {getErrorMessage(convsError, tErrors, t("couldnTLoadConversations"))}
               </p>
             ) : !conversations || conversations.length === 0 ? (

@@ -24,6 +24,15 @@ export function drewVisual(result: unknown): boolean {
   return typeof result === "string" && /^(Drew|Revised) /.test(result);
 }
 
+/**
+ * Whether a call still stands to show a revision: not failed, and not finished
+ * by a refusal that drew nothing.
+ */
+export function mayShow(call: ToolCall): boolean {
+  if (call.status === "error") return false;
+  return !(call.status === "completed" && call.result !== undefined && !drewVisual(call.result));
+}
+
 export type VisualKind = "svg" | "html" | "mermaid";
 
 /** A call that leaves a visual behind, whose arguments are shown as they arrive. */

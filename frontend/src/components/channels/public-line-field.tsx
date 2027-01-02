@@ -94,7 +94,7 @@ export function PublicLineField({
       </FormField>
 
       {line !== undefined && !line.can_turn_on && (
-        <p className="text-destructive text-sm">{t("publicLineNoLimit")}</p>
+        <p className="text-destructive-ink text-sm">{t("publicLineNoLimit")}</p>
       )}
 
       {line !== undefined && (

@@ -104,8 +104,8 @@ export function DiffFence({ source, label }: { source: string; label: string }) 
               key={index}
               className={cn(
                 "px-3.5 whitespace-pre-wrap",
-                removed && "bg-destructive/10 text-destructive-ink",
-                added && "bg-success/12 text-success-ink",
+                removed && "bg-destructive-ink/10 text-destructive-ink",
+                added && "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
                 hunk && "text-muted-foreground bg-muted/50",
               )}
             >

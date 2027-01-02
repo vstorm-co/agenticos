@@ -1,5 +1,5 @@
 ---
-source_sha: "260ab0b917e0"
+source_sha: "5cf8dfe3047d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -626,8 +626,9 @@ Jeśli osoba, dla której komórkę dodano do kolejki, odejdzie, straci tabelę 
 uruchamiania agenta, ta komórka zostaje pominięta, a pozostałe idą dalej.
 
 Okno szacuje wypełnianie przed startem: ile komórek i ile by kosztowały, na podstawie
-dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumna nie była
-jeszcze wypełniana. **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
+dotychczasowego kosztu tej kolumny albo, gdy kolumna nie była jeszcze wypełniana,
+ostatnich przebiegów agenta bez [pracy platformy](governance.md#what-the-dashboards-aggregates-show).
+**Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
 też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
 gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
 koszt i **Zatrzymaj** (Stop). Kursor agenta z jego twarzą i nazwą stoi na komórce, którą właśnie wypełnia;
@@ -645,9 +646,14 @@ pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
 nadpisuje ją tylko ponowne wypełnienie.
 
-Gdy komórki czekają na sprawdzenie, członek,
-którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
-**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
+Gdy wypełnianie kończy się komórkami do sprawdzenia albo takimi, których agent nie
+wypełnił, członek, którego zmiana lub **Start** je rozpoczęły, dostaje jedno powiadomienie
+**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Tak samo zgłasza je
+wypełnianie zatrzymane wcześniej: przez dzienny limit, wyczerpany budżet, nieudaną partię
+albo **Zatrzymaj**; komórki, do których nie doszło, się nie liczą. Pojedyncza komórka nie
+wysyła własnego powiadomienia, ani gdy zostanie wypełniona, ani gdy się nie uda.
+
+Powiadomienie otwiera przegląd kolumny, który otwiera też
 **Przejrzyj** na pasku: każdą niepewną odpowiedź z notatką i źródłami, potem każdą
 komórkę, której agent nie wypełnił. **Zostaw** przyjmuje odpowiedź bez zmian, zmieniając
 tylko jej znacznik; **Otwórz, by poprawić** otwiera rekord; **Wypełnij ponownie puste

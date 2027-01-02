@@ -1,23 +1,13 @@
 "use client";
 
-import { Spinner } from "@/components/ui/spinner";
-import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  GripVertical,
-  ListOrdered,
-  Paperclip,
-  RotateCcw,
-  Play,
-  Send,
-  X,
-} from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { ArrowDown, ArrowUp, Play, RotateCcw, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import type { QueuedMessage, SteerDraft } from "@/hooks/use-chat";
+import { departMessage, glideRows, joinMessage } from "@/lib/send-motion";
 import { cn } from "@/lib/utils";
 
 interface PendingMessagesProps {
@@ -35,20 +25,35 @@ interface PendingMessagesProps {
   /** Absent where the order cannot change. */
   onMove?: (id: string, to: number) => void;
   onResume?: () => void;
+  className?: string;
 }
 
-const ROW_ACTION =
-  "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-3.5";
+const ACTION =
+  "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-ring touch:h-10 touch:min-w-10 inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-4";
+
+const BUBBLE =
+  "text-foreground/80 max-w-full min-w-0 rounded-[20px] border-[1.5px] border-dashed px-4 py-2 text-start";
+
+/** A waiting message. It moves on from where it stands: into the task, or the conversation. */
+function WaitingBubble({ text, className, ...bubble }: ComponentProps<"div"> & { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = ref.current!;
+    joinMessage(text, node);
+    return () => departMessage(text, node);
+  }, [text]);
+  return <div ref={ref} className={cn(BUBBLE, className)} {...bubble} />;
+}
 
 /**
- * What the person typed while the agent worked, as a panel above the composer -
- * the same shape as the agent's plan beside it, folding to one line on a click.
+ * What the person typed while the agent worked, in the conversation where it will
+ * land: their own bubbles, under the running answer, dashed until they are sent.
  *
- * A message waits for the answer, as in any chat. Each row can be sent now
- * instead, into the running task, dropped, or moved: dragged by its handle or
- * stepped with the arrows, because the queue is the order they go in. One sent
- * into the task stays on the panel, marked, until the model has read it - then
- * it is in the conversation, as the person's own message, where it landed.
+ * A message waits for the answer, as in any chat. Each can be sent now instead,
+ * into the running task, dropped, or moved: dragged, or stepped with the arrows,
+ * because the queue is the order they go in. One sent into the task stays here,
+ * marked, until the model has read it - then it is in the conversation, as the
+ * person's own message, where it landed.
  */
 export function PendingMessages({
   messages,
@@ -59,11 +64,16 @@ export function PendingMessages({
   onSendNow,
   onMove,
   onResume,
+  className,
 }: PendingMessagesProps) {
   const t = useTranslations("chat");
-  const [open, setOpen] = useState(true);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const places = useRef<ReadonlyMap<string, number>>(new Map());
+  useLayoutEffect(() => {
+    places.current = list.current ? glideRows(list.current, places.current) : new Map();
+  }, [messages, steers]);
   if (messages.length === 0 && steers.length === 0) return null;
   const paused = messages.some((message) => message.paused);
 
@@ -73,202 +83,180 @@ export function PendingMessages({
   };
 
   return (
-    <div className="chat-composer-width panel border-foreground/8 mb-2 overflow-hidden rounded-xl border">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
-        className="hover:bg-foreground/[0.03] flex w-full items-center gap-2 px-3 py-2 text-left transition-colors"
-      >
-        <ListOrdered className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-        <span className="text-foreground/85 min-w-0 flex-1 truncate text-sm">
-          {messages.length > 0
-            ? t("queuedCount", { count: messages.length })
-            : t("whileWorking.steersWaiting")}
-        </span>
-        {messages.length > 0 && (
-          <span
-            className={cn(
-              "text-muted-foreground shrink-0 text-xs",
-              !waitingForNetwork && "max-sm:hidden",
-            )}
-          >
+    <div ref={list} className={cn("relative flex flex-col items-end gap-2 text-base", className)}>
+      {steers.map((steer) => (
+        <WaitingBubble
+          key={steer.id}
+          data-glide={steer.id}
+          text={steer.text}
+          className="border-foreground/20 max-w-[85%]"
+        >
+          <p className="line-clamp-3 wrap-anywhere whitespace-pre-wrap">{steer.text}</p>
+          <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
+            <Spinner className="size-3 shrink-0" aria-hidden />
+            {t("sentIntoTask")}
+          </p>
+        </WaitingBubble>
+      ))}
+
+      {messages.length > 0 && (
+        <ol
+          aria-label={t("queuedCount", { count: messages.length })}
+          className="flex w-full flex-col items-end gap-2"
+        >
+          {messages.map((message, index) => {
+            const fileCount = message.files?.length ?? 0;
+            const held = message.refused !== undefined || message.roomUnconfirmed;
+            const pointsAt = message.mentions?.length ?? 0;
+            return (
+              <li
+                key={message.id}
+                data-glide={message.id}
+                draggable={onMove !== undefined}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  setDragging(message.id);
+                }}
+                onDragOver={(event) => {
+                  if (dragging === null) return;
+                  event.preventDefault();
+                  setOver(index);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (dragging !== null) onMove?.(dragging, index);
+                  endDrag();
+                }}
+                onDragEnd={endDrag}
+                className={cn(
+                  // The actions stand beside the bubble; on a phone, under it.
+                  "group step-card-in flex max-w-[92%] flex-row-reverse items-center gap-1 max-md:flex-col max-md:items-end",
+                  dragging === message.id && "opacity-40",
+                )}
+              >
+                <WaitingBubble
+                  text={message.content}
+                  className={cn(
+                    onMove && "cursor-grab",
+                    held
+                      ? "border-destructive-ink/50"
+                      : index === 0
+                        ? "border-foreground/40"
+                        : "border-foreground/20",
+                    over === index && dragging !== message.id && "bg-foreground/[0.06]",
+                  )}
+                >
+                  <p
+                    title={message.content}
+                    className="line-clamp-3 wrap-anywhere whitespace-pre-wrap"
+                  >
+                    {message.content}
+                  </p>
+                  {fileCount > 0 && (
+                    <p className="text-muted-foreground text-xs">
+                      {t("fileCount", { count: fileCount })}
+                    </p>
+                  )}
+                  {held && (
+                    <p className="text-destructive-ink text-xs">
+                      {message.refused !== undefined
+                        ? t("queuedNotSent", { reason: message.refused })
+                        : t("roomUnconfirmed")}
+                    </p>
+                  )}
+                </WaitingBubble>
+                {/* On hover, as the actions under a message are; always there on
+                    a touch screen. The arrows are the keyboard's way to reorder. */}
+                <div
+                  className={cn(
+                    "touch:opacity-100 flex shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
+                    // A refused message waits on the person: its choices stay out.
+                    held && "opacity-100",
+                  )}
+                >
+                  {held && onRetry && (
+                    <button type="button" onClick={() => onRetry(message.id)} className={ACTION}>
+                      <RotateCcw aria-hidden />
+                      {t("queuedRetry")}
+                    </button>
+                  )}
+                  {onSendNow && !message.roomUnconfirmed && !paused && !message.retryOf && (
+                    <button
+                      type="button"
+                      onClick={() => onSendNow(message.id)}
+                      // Neither a file nor a mention can ride along into a running task,
+                      // and a thread's reply is for that thread's agent.
+                      disabled={fileCount > 0 || pointsAt > 0 || message.thread !== undefined}
+                      title={
+                        fileCount > 0
+                          ? t("sendNowNotWithFiles")
+                          : pointsAt > 0
+                            ? t("sendNowNotWithMentions")
+                            : message.thread !== undefined
+                              ? t("sendNowNotInThread")
+                              : t("sendNowHint")
+                      }
+                      className={ACTION}
+                    >
+                      <Send aria-hidden />
+                      {t("sendNow")}
+                    </button>
+                  )}
+                  {onMove && messages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => onMove(message.id, index - 1)}
+                        title={t("moveUp")}
+                        aria-label={t("moveUp")}
+                        className={ACTION}
+                      >
+                        <ArrowUp aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === messages.length - 1}
+                        onClick={() => onMove(message.id, index + 1)}
+                        title={t("moveDown")}
+                        aria-label={t("moveDown")}
+                        className={ACTION}
+                      >
+                        <ArrowDown aria-hidden />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onCancel(message.id)}
+                    title={t("removeFromQueue")}
+                    aria-label={t("removeFromQueue")}
+                    className={ACTION}
+                  >
+                    <X aria-hidden />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {messages.length > 0 && (
+        <div className="text-muted-foreground flex min-h-8 items-center gap-2 text-xs">
+          <p role="status">
             {paused
               ? t("queuedPaused")
               : waitingForNetwork
                 ? t("queuedWaitingForNetwork")
                 : t("queuedSendsAfterCurrent")}
-          </span>
-        )}
-        <ChevronDown
-          className={cn(
-            "text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform duration-200",
-            open && "rotate-180",
+          </p>
+          {paused && onResume && (
+            <Button type="button" variant="outline" size="sm" onClick={onResume}>
+              <Play aria-hidden className="size-3.5" />
+              {t("resumeQueue")}
+            </Button>
           )}
-        />
-      </button>
-
-      {paused && onResume && (
-        <div className="border-foreground/8 flex justify-end border-t px-2 py-1">
-          <Button type="button" variant="ghost" size="sm" onClick={onResume}>
-            <Play aria-hidden className="size-3.5" />
-            {t("resumeQueue")}
-          </Button>
-        </div>
-      )}
-
-      {open && (
-        <div className="border-foreground/8 max-h-56 scrollbar-thin overflow-y-auto border-t p-1.5">
-          {steers.map((steer) => (
-            <div
-              key={steer.id}
-              className="text-muted-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
-            >
-              <Spinner className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{steer.text}</span>
-              <span className="shrink-0 text-xs">{t("sentIntoTask")}</span>
-            </div>
-          ))}
-
-          <ol>
-            {messages.map((message, index) => {
-              const fileCount = message.files?.length ?? 0;
-              const held = message.refused !== undefined || message.roomUnconfirmed;
-              const pointsAt = message.mentions?.length ?? 0;
-              return (
-                <li
-                  key={message.id}
-                  data-send-failed={waitingForNetwork || message.refused !== undefined || undefined}
-                  draggable={onMove !== undefined}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    setDragging(message.id);
-                  }}
-                  onDragOver={(event) => {
-                    if (dragging === null) return;
-                    event.preventDefault();
-                    setOver(index);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (dragging !== null) onMove?.(dragging, index);
-                    endDrag();
-                  }}
-                  onDragEnd={endDrag}
-                  className={cn(
-                    "group hover:bg-foreground/[0.04] flex items-center gap-2 rounded-lg py-1 pr-1 pl-0.5 transition-colors",
-                    dragging === message.id && "opacity-40",
-                    over === index && dragging !== message.id && "bg-foreground/[0.06]",
-                  )}
-                >
-                  {onMove && (
-                    <GripVertical
-                      className="text-muted-foreground/50 h-3.5 w-3.5 shrink-0 cursor-grab"
-                      aria-hidden
-                    />
-                  )}
-                  <span className="text-muted-foreground w-4 shrink-0 text-center font-mono text-xs tabular-nums">
-                    {index + 1}
-                  </span>
-                  <span data-queued-body className="min-w-0 flex-1">
-                    <span className="text-foreground block truncate text-sm">
-                      {message.content}
-                    </span>
-                    {held && (
-                      <span className="text-destructive block truncate text-xs">
-                        {message.refused !== undefined
-                          ? t("queuedNotSent", { reason: message.refused })
-                          : t("roomUnconfirmed")}
-                      </span>
-                    )}
-                  </span>
-                  {fileCount > 0 && (
-                    <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs">
-                      <Paperclip className="h-3 w-3" aria-hidden />
-                      {t("fileCount", { count: fileCount })}
-                    </span>
-                  )}
-                  {/* On hover, as the actions under a message are; always there on
-                      a touch screen. The arrows are the keyboard's way to reorder. */}
-                  <span
-                    className={cn(
-                      "touch:opacity-100 flex shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
-                      // A refused message waits on the person: its choices stay out.
-                      held && "opacity-100",
-                    )}
-                  >
-                    {onMove && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => onMove(message.id, index - 1)}
-                          title={t("moveUp")}
-                          aria-label={t("moveUp")}
-                          className={ROW_ACTION}
-                        >
-                          <ArrowUp aria-hidden />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === messages.length - 1}
-                          onClick={() => onMove(message.id, index + 1)}
-                          title={t("moveDown")}
-                          aria-label={t("moveDown")}
-                          className={ROW_ACTION}
-                        >
-                          <ArrowDown aria-hidden />
-                        </button>
-                      </>
-                    )}
-                    {held && onRetry && (
-                      <button
-                        type="button"
-                        onClick={() => onRetry(message.id)}
-                        data-queued-retry
-                        title={t("queuedRetry")}
-                        className={cn(ROW_ACTION, "w-auto gap-1 px-1.5 text-xs")}
-                      >
-                        <RotateCcw aria-hidden />
-                        {t("queuedRetry")}
-                      </button>
-                    )}
-                    {onSendNow && !message.roomUnconfirmed && !paused && !message.retryOf && (
-                      <button
-                        type="button"
-                        onClick={() => onSendNow(message.id)}
-                        // Neither a file nor a mention can ride along into a running task,
-                        // and a thread's reply is for that thread's agent.
-                        disabled={fileCount > 0 || pointsAt > 0 || message.thread !== undefined}
-                        title={
-                          fileCount > 0
-                            ? t("sendNowNotWithFiles")
-                            : pointsAt > 0
-                              ? t("sendNowNotWithMentions")
-                              : message.thread !== undefined
-                                ? t("sendNowNotInThread")
-                                : t("sendNowHint")
-                        }
-                        className={cn(ROW_ACTION, "w-auto gap-1 px-1.5 text-xs")}
-                      >
-                        <Send aria-hidden />
-                        {t("sendNow")}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onCancel(message.id)}
-                      title={t("removeFromQueue")}
-                      aria-label={t("removeFromQueue")}
-                      className={cn(ROW_ACTION, "hover:text-destructive")}
-                    >
-                      <X aria-hidden />
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
         </div>
       )}
     </div>

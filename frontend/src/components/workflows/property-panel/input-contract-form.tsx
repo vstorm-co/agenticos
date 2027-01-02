@@ -139,7 +139,7 @@ function InputSchemaEditor({ node, disabled, updateNodeConfig }: InputContractFo
         }}
       />
       <JsonProblemMessage text={draft.text} />
-      {parsed === null && <p className="text-destructive text-xs">{t("schemaInvalid")}</p>}
+      {parsed === null && <p className="text-destructive-ink text-xs">{t("schemaInvalid")}</p>}
     </div>
   );
 }

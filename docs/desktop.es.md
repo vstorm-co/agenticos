@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a8fc6fac89"
+source_sha: "6ea39e85f2a5"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -340,7 +340,8 @@ Una criatura al estilo de los avatares de los agents que vive en el escritorio
 mientras la consola está abierta, minimizada o cerrada: uno de un reparto de seis,
 la cara de uno de tus agents o una cara propia. Avisa cuando hay una aprobación
 pendiente, algo nuevo en tu bandeja de entrada o tus runs en curso, y lo abre con
-un clic. Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
+un clic. No cuenta el [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
+Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
 pulsado o usa el control deslizante de Ajustes para cambiar su tamaño. Su propia
 pestaña en Ajustes elige el personaje, cuánto habla y si muestra actividad.
 
@@ -794,7 +795,7 @@ cuentas del operador; no pueden verificarse con un build local sin firma.
 
 Quick Ask admite hasta ocho pestañas independientes por ventana. Cada una conserva su borrador, adjuntos, agente y respuestas en curso. Conversaciones recientes abre una lista con búsqueda y reutiliza una pestaña ya abierta; los chats guardados recuperan mensajes e historial anterior. Las pestañas inactivas no capturan archivos, atajos de dictado ni el foco. Conversaciones recientes muestra avatares de agentes en una sección desplegable que ocupa solo el espacio necesario. Nuevo chat es la única acción para abrir una pestaña nueva.
 
-En el navegador, un icono de escritorio junto a la campana de la barra lateral ofrece la descarga; **Remind me in 14 days** silencia la oferta durante 14 días para esa cuenta en ese navegador.
+En el navegador, un icono de escritorio al pie de la barra lateral ofrece la descarga; **Remind me in 14 days** silencia la oferta durante 14 días para esa cuenta en ese navegador.
 
 Quick Ask tiene un botón de micrófono para iniciar el dictado con un clic, además del atajo de mantener pulsado. Las llamadas usan los mismos controles que el chat, con el transporte configurado del agente seleccionado, subtítulos, aprobaciones y preguntas. Los turnos hablados se guardan en la conversación. El envío de texto y el dictado esperan durante una llamada. Cambiar de pestaña o agente finaliza la llamada y libera el micrófono.
 

@@ -28,7 +28,7 @@ export function GroupPicker({
     <fieldset className="space-y-2 rounded-lg border p-3" disabled={disabled}>
       <legend className="px-1 text-xs font-medium">{t("groups")}</legend>
       {error ? (
-        <p className="text-destructive text-xs">{t("error")}</p>
+        <p className="text-destructive-ink text-xs">{t("error")}</p>
       ) : isLoading ? (
         <p className="text-muted-foreground text-xs">{t("loading")}</p>
       ) : options.length === 0 ? (

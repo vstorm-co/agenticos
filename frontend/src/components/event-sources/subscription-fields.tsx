@@ -130,7 +130,7 @@ function PresetFields({ provider, config, onChange, disabled }: SubscriptionFiel
         </SelectContent>
       </Select>
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("presetError")}
         </p>
       )}

@@ -170,7 +170,7 @@ export function LocalCodingControl() {
         </p>
       )}
       {selection.error && (
-        <p role="alert" className="text-destructive mt-2 text-xs">
+        <p role="alert" className="text-destructive-ink mt-2 text-xs">
           {getErrorMessage(selection.error, tErrors)}
         </p>
       )}

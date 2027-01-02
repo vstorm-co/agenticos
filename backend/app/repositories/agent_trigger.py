@@ -1,6 +1,6 @@
 """Agent trigger repository (PostgreSQL async)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
@@ -238,14 +238,21 @@ async def prompts_created_by(
 
 
 class RoutinePrompt(NamedTuple):
+    id: UUID
     prompt: str
     spec: dict[str, object]
 
 
 async def routine_prompts_for_screening(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID | None = None,
+    trigger_ids: Collection[UUID] | None = None,
 ) -> list[RoutinePrompt]:
     """Prompts with the immutable spec they would fire; unresolved targets are omitted.
+
+    Asked for the routines one person set up (`user_id`) or for named ones (`trigger_ids`).
 
     A named environment must resolve, rather than falling back to a different
     agent version. A routine whose latest fire was refused stays out even if
@@ -253,13 +260,20 @@ async def routine_prompts_for_screening(
     the last run, a fire timestamp still distinguishes an unknown verdict from
     a routine that has never fired; an unknown verdict is left out too.
     """
+    if (user_id is None) == (trigger_ids is None):
+        raise ValueError("Routine prompts are read for one person or for named routines")
     target = func.coalesce(
         AgentTrigger.pinned_version_id,
         AgentEnvironment.version_id,
         Agent.current_version_id,
     )
+    asked_for = (
+        AgentTrigger.created_by_user_id == user_id
+        if trigger_ids is None
+        else AgentTrigger.id.in_(trigger_ids)
+    )
     rows = await db.execute(
-        select(AgentTrigger.prompt, AgentVersion.spec)
+        select(AgentTrigger.id, AgentTrigger.prompt, AgentVersion.spec)
         .join(
             Agent, and_(Agent.id == AgentTrigger.agent_id, Agent.organization_id == organization_id)
         )
@@ -275,13 +289,13 @@ async def routine_prompts_for_screening(
         .outerjoin(AgentRun, AgentRun.id == AgentTrigger.last_run_id)
         .where(
             AgentTrigger.organization_id == organization_id,
-            AgentTrigger.created_by_user_id == user_id,
+            asked_for,
             or_(AgentTrigger.environment_id.is_(None), AgentEnvironment.id.is_not(None)),
             or_(AgentRun.id.is_not(None), AgentTrigger.last_fired_at.is_(None)),
             or_(AgentRun.id.is_(None), AgentRun.status != RunStatus.GUARDRAIL_BLOCKED.value),
         )
     )
-    return [RoutinePrompt(row.prompt, row.spec) for row in rows.all()]
+    return [RoutinePrompt(row.id, row.prompt, row.spec) for row in rows.all()]
 
 
 def _visible_agent(

@@ -996,6 +996,16 @@ class TriggerRead(BaseSchema, TimestampSchema):
     # The trigger's own title, or null to fall back to the agent's name.
     name: str | None = None
     created_by_user_id: UUID | None = None
+    created_by_name: str | None = Field(
+        default=None,
+        description="On a list: whose routine this is, by name or, without one, by email address. "
+        "Without `members:view`, set only on the caller's own.",
+    )
+    created_by_left: bool = Field(
+        default=False,
+        description="On a list: whoever created this is no longer in the organization. "
+        "Always false without `members:view`.",
+    )
     setup_required: bool = False
     setup_issues: list[str] = Field(default_factory=list)
     is_active: bool

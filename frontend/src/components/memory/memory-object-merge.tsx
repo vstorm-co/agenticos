@@ -140,11 +140,7 @@ export function MemoryObjectMerge({
           </Button>
         </form>
       )}
-      {(merge.error || undo.error) && (
-        <p role="alert" className="text-destructive">
-          {t("mergeFailed")}
-        </p>
-      )}
+      {(merge.error || undo.error) && <p role="alert">{t("mergeFailed")}</p>}
     </div>
   );
 }

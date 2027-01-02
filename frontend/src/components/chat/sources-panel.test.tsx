@@ -281,7 +281,7 @@ describe("where the panel opens", () => {
       "inset-0",
       "@min-[880px]/sources-layout:relative",
     );
-    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "400");
+    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "440");
   });
 });
 

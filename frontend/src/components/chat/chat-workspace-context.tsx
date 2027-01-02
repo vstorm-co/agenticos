@@ -17,7 +17,9 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useOrgStore } from "@/stores/org-store";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import type { SourceItem } from "@/lib/chat-sources";
 import type { ChatApp } from "./chat-apps";
+import type { ChatVisual } from "./chat-visuals";
 import { useMainChat } from "./main-chat-context";
 
 import { CHAT_PANEL_INITIAL_WIDTH, ROOM_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
@@ -32,6 +34,8 @@ export const isRoomPanel = (panel: string | null): panel is RoomPanel =>
 
 export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps" | RoomPanel;
 export type WorkspaceEnvironment = "browser" | "desktop";
+const NO_SOURCES: readonly SourceItem[] = [];
+const NO_VISUALS: readonly ChatVisual[] = [];
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;
 
@@ -53,6 +57,12 @@ interface Workspace {
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
+  /** The first page of the panel, whatever was read in it. */
+  openHome: () => void;
+  /** Counts the times it was asked for, so an open file gives way to the list. */
+  homeRequest: number;
+  /** All this conversation read, for the panel that lists it. */
+  sources: readonly SourceItem[];
   /** The agent somebody opened the panel about, until it closes. */
   shownAgent: string | null;
   showAgent: (id: string, from?: HTMLElement | null) => void;
@@ -62,8 +72,13 @@ interface Workspace {
   apps: readonly ChatApp[];
   selectedApp?: ChatApp;
   showApp: (id: string, from?: HTMLElement) => void;
+  /** The finished drawings of this conversation, newest first. */
+  visuals: readonly ChatVisual[];
+  /** The drawing that is open; none while the panel lists them. */
   selection: Selection;
   showVisual: (id: string) => void;
+  /** The list of drawings, whichever was open. */
+  openVisuals: () => void;
   release: (id: string) => void;
   slot: HTMLElement | null;
   setSlot: (slot: HTMLElement | null) => void;
@@ -81,6 +96,8 @@ export function ChatWorkspaceProvider({
   shared = false,
   room = false,
   apps = [],
+  sources = NO_SOURCES,
+  visuals = NO_VISUALS,
   environmentPanels = NO_ENVIRONMENTS,
 }: {
   children: ReactNode;
@@ -88,6 +105,8 @@ export function ChatWorkspaceProvider({
   shared?: boolean;
   room?: boolean;
   apps?: readonly ChatApp[];
+  sources?: readonly SourceItem[];
+  visuals?: readonly ChatVisual[];
   environmentPanels?: readonly WorkspaceEnvironment[];
 }) {
   const id = useId();
@@ -132,16 +151,17 @@ export function ChatWorkspaceProvider({
     browserId ? "browser" : null,
   );
   const [lastPanel, setLastPanel] = useState<WorkspacePanel | null>(null);
-  // Opening from closed slides the panel in; a switch between its tabs, and a
-  // panel already open when the chat loads, do not.
-  const [shownPanel, setShownPanel] = useState(activePanel);
+  // Opening from closed slides the panel in; a switch between its tabs, Sources
+  // among them, and a panel already open when the chat loads, do not.
+  const standing = activePanel ?? (sourcesOpen ? "sources" : null);
+  const [shownPanel, setShownPanel] = useState(standing);
   const [arriving, setArriving] = useState(false);
   const [thread, setThread] = useState(false);
   const [shownAgent, setShownAgent] = useState<string | null>(null);
-  if (shownPanel !== activePanel) {
-    setShownPanel(activePanel);
+  if (shownPanel !== standing) {
+    setShownPanel(standing);
     if (activePanel === null) setShownAgent(null);
-    setArriving(shownPanel === null && activePanel !== null && !thread);
+    setArriving(shownPanel === null && !thread);
   }
   const close = useCallback(() => {
     setActivePanel(null);
@@ -224,6 +244,14 @@ export function ChatWorkspaceProvider({
         close,
       }
     : null;
+  const [homeRequest, setHomeRequest] = useState(0);
+  const openHome = () => {
+    setOutput(null);
+    setHomeRequest((count) => count + 1);
+    openPanel("files");
+    // The button pressed may go with its panel.
+    requestAnimationFrame(() => document.getElementById(`${id}-panel-files`)?.focus());
+  };
   const [appId, setAppId] = useState<string | null>(null);
   const selectedApp = appId === null ? apps[0] : apps.find((app) => app.id === appId);
   // A refused or interrupted attempt must not look like an earlier success.
@@ -246,6 +274,12 @@ export function ChatWorkspaceProvider({
     },
     [closeSources, rememberOpener],
   );
+  const openVisuals = useCallback(() => {
+    setSelection(null);
+    openPanel("visuals");
+    // The button pressed may go with the drawing it lay on.
+    requestAnimationFrame(() => document.getElementById(`${id}-panel-visuals`)?.focus());
+  }, [openPanel, id]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const release = useCallback((id: string) => {
     setSelection((current) => (current?.id === id ? null : current));
@@ -270,7 +304,7 @@ export function ChatWorkspaceProvider({
   if (activePanel === "browser" && browserId === null && environment !== "browser")
     setActivePanel(null);
   if (activePanel === "apps" && !selectedApp) setActivePanel(null);
-  if (activePanel === "visuals" && selection === null) setActivePanel(null);
+  if (activePanel === "visuals" && selection === null && visuals.length === 0) setActivePanel(null);
   if (previousSources !== sourcesOpen) {
     setPreviousSources(sourcesOpen);
     if (sourcesOpen) setActivePanel(null);
@@ -313,6 +347,9 @@ export function ChatWorkspaceProvider({
         environmentPanels,
         openEnvironment,
         openPanel,
+        openHome,
+        homeRequest,
+        sources,
         shownAgent,
         showAgent,
         close,
@@ -322,7 +359,9 @@ export function ChatWorkspaceProvider({
         apps,
         selectedApp,
         showApp,
+        visuals,
         showVisual,
+        openVisuals,
         release,
         slot,
         setSlot,
@@ -385,7 +424,7 @@ export function VisualWorkspaceSlot() {
       data-visual-workspace-slot
       aria-hidden
       style={{ width: `${workspace.width}%` }}
-      className="hidden h-full min-w-0 shrink-0 @min-[880px]/visual-layout:block"
+      className="my-2 mr-2 hidden h-[calc(100%-1rem)] min-w-0 shrink-0 @min-[880px]/visual-layout:block"
     />
   );
 }

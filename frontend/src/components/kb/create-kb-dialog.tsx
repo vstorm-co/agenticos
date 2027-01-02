@@ -373,7 +373,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                   // will be refused - which is what the message says rather than
                   // leaving somebody to find out on submit.
                   modelsUnreadable ? (
-                    <p className="text-destructive text-sm">{t("modelsUnreadable")}</p>
+                    <p className="text-destructive-ink text-sm">{t("modelsUnreadable")}</p>
                   ) : (
                     <p className="text-muted-foreground text-sm">{t("loadingModels")}</p>
                   )
@@ -401,7 +401,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                       errors.embedding_endpoint_id ??
                       errors.embedding_base_url ??
                       errors.probe_token) !== undefined && (
-                      <p className="text-destructive text-xs">
+                      <p className="text-destructive-ink text-xs">
                         {errors.embedding_provider ??
                           errors.embedding_secret_id ??
                           errors.embedding_endpoint_id ??
@@ -410,7 +410,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                       </p>
                     )}
                     {custom && errors.embedding_model !== undefined && (
-                      <p className="text-destructive text-xs">{errors.embedding_model}</p>
+                      <p className="text-destructive-ink text-xs">{errors.embedding_model}</p>
                     )}
                     {!custom && (
                       <div className="space-y-2">
@@ -459,10 +459,12 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                             {t("endpointModelsUnconfirmed")}
                           </p>
                         ) : endpointModels !== undefined && offered.length === 0 ? (
-                          <p className="text-destructive text-xs">{t("endpointServesNoModel")}</p>
+                          <p className="text-destructive-ink text-xs">
+                            {t("endpointServesNoModel")}
+                          </p>
                         ) : null}
                         {errors.embedding_model !== undefined && (
-                          <p className="text-destructive text-xs">{errors.embedding_model}</p>
+                          <p className="text-destructive-ink text-xs">{errors.embedding_model}</p>
                         )}
                       </div>
                     )}

@@ -23,17 +23,20 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
 import { RunTimeline } from "@/components/runs/run-timeline";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useDelegatedRuns, usePermissions, usePrefetchRuns, useResumeRun, useRun } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import { useRunsADataset } from "@/hooks/use-eval-runs";
+import { systemRoleLabel } from "@/lib/runs/system-role";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
@@ -215,6 +218,7 @@ export function FocusedRun({
     );
   }
   const usedTokens = run.input_tokens > 0 || run.output_tokens > 0;
+  const systemRole = systemRoleLabel(run.system_role, t);
 
   return (
     // `Tabs` is the shell rather than a section of it, because the strip belongs
@@ -241,9 +245,14 @@ export function FocusedRun({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             {/* The agent's identity needs agents:view to resolve; without it the
               header simply starts at the status - never a request that 403s. */}
-            {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
+            {systemRole !== null ? (
+              <span className="text-sm font-medium italic">{systemRole}</span>
+            ) : (
+              can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />
+            )}
             <RunStatusBadge status={run.status} />
             <PartialBadge reason={run.partial_reason} status={run.status} />
+            <NothingNewBadge foundNothing={run.found_nothing} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}
@@ -319,8 +328,8 @@ export function FocusedRun({
           )}
         >
           <span className="flex items-center gap-2">
-            <SurfaceIcon surface={run.surface} />
-            {surfaceLabel(run.surface, t)}
+            <SurfaceIcon surface={run.surface_name} />
+            {surfaceLabel(run.surface_name, t)}
             <ModalityBadge modality={run.modality} />
           </span>
           <span className="flex items-center gap-2">
@@ -352,11 +361,7 @@ export function FocusedRun({
           )}
           <RunFact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
-            {run.cost_is_partial && (
-              <span className="text-muted-foreground" title={t("modelRunHadNo")}>
-                {" +"}
-              </span>
-            )}
+            {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
           </RunFact>
           <RunFact label={t("took")}>
             {formatRunDuration(run.started_at, run.ended_at, locale)}
@@ -451,7 +456,7 @@ export function FocusedRun({
         {run.error && (
           <section
             aria-label={t("recordedFailure")}
-            className="border-destructive/40 space-y-1 border-l-2 pl-3"
+            className="border-destructive-ink/40 space-y-1 border-l-2 pl-3"
           >
             <h3 className="text-sm font-medium">{t("recordedFailure")}</h3>
             <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
@@ -516,6 +521,7 @@ function AgentIdentity({ agentId }: { agentId: string }) {
           agentId={agentId}
           slug={agent.slug}
           hasAvatar={agent.has_avatar ?? false}
+          colorSlot={agent.avatar_color}
           size="sm"
         />
       </span>

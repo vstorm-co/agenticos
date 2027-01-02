@@ -281,7 +281,8 @@ function FileDiff({
   const t = useTranslations("skills.github.update");
   const tErrors = useTranslations("errors");
   const { diff, error } = useGitHubFileDiff(skillId, commitSha, name);
-  if (error) return <p className="text-destructive text-sm">{getErrorMessage(error, tErrors)}</p>;
+  if (error)
+    return <p className="text-destructive-ink text-sm">{getErrorMessage(error, tErrors)}</p>;
   if (diff === undefined) return <Skeleton className="h-16 w-full" />;
   if (!diff.comparable)
     return (

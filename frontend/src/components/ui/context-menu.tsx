@@ -75,18 +75,11 @@ ContextMenuContent.displayName = ContextMenuPrimitive.Content.displayName;
 
 const ContextMenuItem = React.forwardRef<
   React.ComponentRef<typeof ContextMenuPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Item> & {
-    variant?: "default" | "destructive";
-  }
->(({ className, variant = "default", ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Item>
+>(({ className, ...props }, ref) => (
   <ContextMenuPrimitive.Item
     ref={ref}
-    className={cn(
-      MENU_ITEM_FOCUS,
-      MENU_ROW,
-      variant === "destructive" && "text-destructive focus:text-destructive",
-      className,
-    )}
+    className={cn(MENU_ITEM_FOCUS, MENU_ROW, className)}
     {...props}
   />
 ));

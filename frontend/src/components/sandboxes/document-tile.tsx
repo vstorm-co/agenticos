@@ -88,6 +88,7 @@ export function DocumentTile({
           agentId={file.agent_id}
           slug={file.agent_slug}
           hasAvatar={file.agent_has_avatar}
+          colorSlot={file.agent_avatar_color}
           size="sm"
           className="h-7 w-7"
         />

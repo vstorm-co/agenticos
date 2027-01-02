@@ -75,7 +75,7 @@ export function DropboxAuthorize({
           </div>
           <p className="text-muted-foreground text-xs">{t("dropboxRedirectUriHelp")}</p>
           {!redirect.accepted_by_dropbox && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("dropboxRedirectUriHttp")}
             </p>
           )}
@@ -96,7 +96,7 @@ export function DropboxAuthorize({
         {t("dropboxAuthorize")}
       </Button>
       {error !== null && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

@@ -12,10 +12,13 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusMark, RunStatusWord } from "@/components/agents/status-badge";
+import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { RunSourceTag } from "@/components/runs/run-source";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
+import { systemRoleLabel } from "@/lib/runs/system-role";
 import { clock } from "@/lib/voice/clock";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { Badge, DataTable, EntityAvatar, type Column } from "@/components/ui";
@@ -299,9 +302,8 @@ export function RunTable({
   const agentName = (run: AgentRun): string | null => {
     // Work a platform role did is named for the role, not for the starter agent it is
     // recorded under: that agent's instructions never ran (#2575).
-    if (run.system_role === "channel_decision") return t("systemRoleChannelDecision");
-    if (run.system_role === "daily_briefing") return t("systemRoleBriefing");
-    if (run.system_role === "memory_maintenance") return t("systemRoleMaintenance");
+    const role = systemRoleLabel(run.system_role, t);
+    if (role !== null) return role;
     // A platform agent - the judge, the assistant - is in no agent list.
     return agentsById?.get(run.agent_id)?.name ?? run.origin?.agent_name ?? null;
   };
@@ -345,6 +347,7 @@ export function RunTable({
             marks={
               <>
                 <PartialBadge reason={run.partial_reason} status={run.status} />
+                <NothingNewBadge foundNothing={run.found_nothing} />
                 {/* The reason this list is worth reading top to bottom: an
                     answer somebody said was wrong. A marker, not a count -
                     the row links to the detail where the comment is read. */}
@@ -373,8 +376,8 @@ export function RunTable({
               <>
                 {(run.asked_in_chat || run.initiated_by_publisher_fallback) && personLabel(run)}
                 <span className="flex items-center gap-2">
-                  <SurfaceIcon surface={run.surface} />
-                  {surfaceLabel(run.surface, t)}
+                  <SurfaceIcon surface={run.surface_name} />
+                  {surfaceLabel(run.surface_name, t)}
                   <ModalityBadge modality={run.modality} />
                 </span>
                 {run.started_at !== null && (
@@ -394,7 +397,7 @@ export function RunTable({
             key: "user",
             kind: "text",
             hideBelow: "sm",
-            header: t("askedByColumn"),
+            header: t("personColumn"),
             cell: personLabel,
           },
         ] as Column<AgentRun>[])
@@ -409,8 +412,8 @@ export function RunTable({
       cell: (run) => (
         <span className="text-muted-foreground block text-sm">
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <SurfaceIcon surface={run.surface} />
-            {surfaceLabel(run.surface, t)}
+            <SurfaceIcon surface={run.surface_name} />
+            {surfaceLabel(run.surface_name, t)}
             <ModalityBadge modality={run.modality} />
           </span>
           <RunSourceTag run={run} />
@@ -464,11 +467,7 @@ export function RunTable({
       cell: (run) => (
         <span className="text-sm wrap-anywhere tabular-nums sm:whitespace-nowrap">
           {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale)}
-          {run.cost_is_partial && (
-            <span className="text-muted-foreground" title={t("modelRunHadNo")}>
-              {" +"}
-            </span>
-          )}
+          {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
         </span>
       ),
     },

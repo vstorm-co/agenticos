@@ -109,7 +109,7 @@ it("marks an active routine that will not run red, says why and lets its creator
   ).toBeVisible();
   expect(row()).toHaveAttribute("data-state", "blocked");
   expect(screen.getByText(/changed since the last review/).closest("li")).toHaveClass(
-    "text-destructive",
+    "text-destructive-ink",
   );
   expect(screen.getByRole("button", RUN_NOW)).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Review access" }));
@@ -293,4 +293,17 @@ it("shows only what the listing proves when a row is rendered without a readines
   render(<TriggerRow trigger={trigger({ setup_required: true })} />, { wrapper });
   expect(screen.getByText("Its sources have not been reviewed yet.")).toBeVisible();
   expect(apiClient.post).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ created_by_name: "Ana Reyes" }, "Owner: Ana Reyes"],
+  [{ created_by_name: null, created_by_left: true }, "Owner: A former member"],
+])("says whose routine it is: %o", (owner, words) => {
+  render(<TriggerRow trigger={trigger(owner)} showAgent />, { wrapper });
+  expect(screen.getByText(words)).toBeVisible();
+});
+
+it("names no owner to a reader who may not know", () => {
+  render(<TriggerRow trigger={trigger({ created_by_left: false })} showAgent />, { wrapper });
+  expect(screen.queryByText(/Owner:/)).toBeNull();
 });

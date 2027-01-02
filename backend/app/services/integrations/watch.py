@@ -16,6 +16,21 @@ from app.services.mcp_connection import McpConnectionService, account_source_org
 
 _CURSOR = TypeAdapter(dict[str, JsonValue])
 
+_READ_AGAIN = "read_again"
+"""Kept beside a feed's own cursor while the batch after it is read a second time."""
+
+
+def keep_for_another_read(cursor: dict[str, object] | None) -> dict[str, object] | None:
+    """The same place, marked, or None when it has had its second read or was never set."""
+    if not cursor or _READ_AGAIN in cursor:
+        return None
+    return {**cursor, _READ_AGAIN: True}
+
+
+def _feed_cursor(cursor: dict[str, object] | None) -> dict[str, JsonValue] | None:
+    own = {key: value for key, value in (cursor or {}).items() if key != _READ_AGAIN}
+    return _CURSOR.validate_python(own) if own else None
+
 
 def build_watch_toolset(
     sources: WatchSources,
@@ -62,6 +77,7 @@ def build_watch_toolset(
                 raise AuthorizationError(
                     message="This integration watch's account authorization changed"
                 )
+            place = _feed_cursor(watch.integration_cursor)
             if account.catalog_key == "odoo":
                 from app.services.integrations.odoo_feed import changes as odoo_changes
 
@@ -71,9 +87,7 @@ def build_watch_toolset(
                 read = await odoo_changes(
                     credential,
                     sources.integration_product_id,
-                    _CURSOR.validate_python(watch.integration_cursor)
-                    if watch.integration_cursor
-                    else None,
+                    place,
                 )
             elif sources.integration_product_id == "imap_mail":
                 from app.services.integrations.feeds import Change, Changes
@@ -84,9 +98,7 @@ def build_watch_toolset(
                 )
                 events, cursor = await changed_mail(
                     credential,
-                    _CURSOR.validate_python(watch.integration_cursor)
-                    if watch.integration_cursor
-                    else None,
+                    place,
                 )
                 read = Changes(
                     events=[
@@ -108,9 +120,7 @@ def build_watch_toolset(
 
                     read = await teams_changes(
                         token,
-                        _CURSOR.validate_python(watch.integration_cursor)
-                        if watch.integration_cursor
-                        else None,
+                        place,
                         application=True,
                         channels=sources.integration_channels,
                         subject=account.account_email
@@ -121,9 +131,7 @@ def build_watch_toolset(
                     read = await changes_since(
                         sources.integration_product_id,
                         token,
-                        cursor=_CURSOR.validate_python(watch.integration_cursor)
-                        if watch.integration_cursor
-                        else None,
+                        cursor=place,
                         channels=sources.integration_channels,
                         subject=account.account_email
                         if account.auth_type == "application"

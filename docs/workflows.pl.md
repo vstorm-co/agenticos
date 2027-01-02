@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -536,6 +536,13 @@ miesięczny - jest oznaczany jako niezaliczony z powodem. Uruchamiaj przypadki p
 promptu, modelu lub instrukcji. Krok mieści do 50 przypadków, a ich uruchomienie wymaga
 `workflows:edit`, jak testowanie szkicu.
 
+Te runy mierzą krok, więc nie są niczyim użyciem agenta. Dashboard dolicza ich koszt do
+ewaluacji, a Aktywność pokazuje je pod **Poprawianie i ewaluacje** (Improve and evals)
+i jako runy testowe. Nikt nie dostaje osobnego powiadomienia o każdym runie, który się
+zakończył albo nie powiódł, ale prośba o zgodę lub odpowiedź nadal przychodzi. Agent
+uruchomiony w ten sposób do nikogo nie zadzwoni. **Testuj krok** (Test step) pozostaje
+użyciem osoby, która go kliknęła.
+
 ### Agenci z katalogu { #an-agent-configured-in-the-step }
 
 **Uruchom agenta** (Run an agent) wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję albo **Zawsze wersja live**. Przypięta wersja jest niezmienna: opublikowany workflow nadal ją uruchamia. **Zawsze wersja live** uruchamia tę wersję, która jest live w chwili uruchomienia kroku, czyli tę, którą obsługuje domyślne środowisko agenta. Jeśli ta wersja nie może się uruchomić, krok kończy się błędem z powodem i nigdy nie wraca do starszej. Karta runa pokazuje „live (v4)”, czyli wersję, która odpowiedziała. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
@@ -1012,7 +1019,7 @@ zanim ponowisz run.
 W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
 
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
-[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
+[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Czeka na Ciebie**. Link otwiera
 run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
 czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
 której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
@@ -1133,7 +1140,7 @@ alertu. Workflow ma do 25 reguł, a przełącznik przy każdej ją wstrzymuje.
 
 **Kogo powiadomić** (Who is told) to **właściciel** workflow, od którego zaczyna nowa reguła,
 **administratorzy** organizacji albo **wskazane osoby**; osoba, która opuściła
-organizację, jest pomijana. Każda z nich dostaje powiadomienie w dzwonku i e-mail, zgodnie
+organizację, jest pomijana. Każda z nich dostaje powiadomienie w Inboxie i e-mail, zgodnie
 z własnymi [preferencjami powiadomień](governance.md#alerts), a ten, kto nie może już
 zobaczyć workflow, nie widzi powiadomienia. Powiadomienie podaje, ile wierszy pasowało, a
 jego link otwiera stronę Logs przefiltrowaną do kroku i wyników reguły. Reguła z wynikiem, którego krok opublikowanej

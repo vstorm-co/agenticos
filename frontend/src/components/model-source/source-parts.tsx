@@ -100,7 +100,7 @@ export function StepHeader({
 
 export function StepFailure({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="text-destructive text-sm leading-[1.125rem]">
+    <p id={id} role="alert" className="text-destructive-ink text-sm leading-[1.125rem]">
       {children}
     </p>
   );

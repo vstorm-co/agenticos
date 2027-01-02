@@ -226,7 +226,7 @@ function ExportResourceContent({
             </p>
           )}
           {zip.transfer.data?.status === "failed" && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {t("transferFailed")}
             </p>
           )}
@@ -238,7 +238,7 @@ function ExportResourceContent({
             </Button>
           )}
           {error && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {getErrorMessage(error, tErrors, t("operationError"))}
             </p>
           )}

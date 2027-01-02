@@ -46,7 +46,7 @@ export function ColumnFillStrip({
         role="alert"
         className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3 text-xs"
       >
-        <span className="text-destructive min-w-0 flex-1">
+        <span className="text-destructive-ink min-w-0 flex-1">
           {t("unreadable", { column: column.label })} {getErrorMessage(error, tErrors)}
         </span>
         <Button
@@ -95,7 +95,7 @@ export function ColumnFillStrip({
           </span>
         )}
         {fill.failed > 0 && (
-          <span className="text-destructive">
+          <span>
             {" · "}
             {t("failed", { count: fill.failed })}
           </span>
@@ -106,7 +106,7 @@ export function ColumnFillStrip({
         </span>
       </span>
       {stop.error != null && (
-        <span className="text-destructive text-xs">{getErrorMessage(stop.error, tErrors)}</span>
+        <span className="text-destructive-ink text-xs">{getErrorMessage(stop.error, tErrors)}</span>
       )}
       {fill.review + fill.failed > 0 && (
         <Button

@@ -15,7 +15,7 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { usePermissions } from "@/hooks";
 import { apiClient } from "@/lib/api-client";
-import { saveBlob } from "@/lib/file-access";
+import { downloadName, saveBlob } from "@/lib/file-access";
 import type { Permission } from "@/types/permissions";
 
 /** What one endpoint calls the two bounds of the window it exports. */
@@ -45,11 +45,6 @@ interface ExportMenuProps extends ExportFile {
   rangeParams: RangeParams;
   /** The page's window, as instants - the mandatory range the endpoint demands. */
   range: { from: string; to: string };
-}
-
-function filenameFrom(response: Response, fallback: string): string {
-  const match = response.headers.get("content-disposition")?.match(/filename="([^"]+)"/);
-  return match?.[1] ?? fallback;
 }
 
 /**
@@ -94,7 +89,7 @@ export function ExportMenu({
         ? [...file.params, ...window]
         : { ...file.params, ...Object.fromEntries(window) };
       const response = await apiClient.raw(file.endpoint, { params: query });
-      saveBlob(await response.blob(), filenameFrom(response, `${file.kind}_export.csv`));
+      saveBlob(await response.blob(), downloadName(response, `${file.kind}_export.csv`));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors, t("exportFailed")));
     } finally {

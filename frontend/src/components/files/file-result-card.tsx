@@ -119,7 +119,7 @@ function FileResultActions({ file, access, docked }: FilePreview & { docked: boo
   return (
     <>
       {error !== null && (
-        <span role="alert" className="text-destructive max-w-[40%] text-xs">
+        <span role="alert" className="text-destructive-ink max-w-[40%] text-xs">
           {error}
         </span>
       )}

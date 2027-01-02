@@ -534,9 +534,13 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
+        platformWorkKind?: string;
+        includeBackground?: boolean;
+        includeDelegated?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
+        groupId?: string;
         conversationId?: string;
         triggerId?: string;
         agentVersionId?: string;
@@ -564,7 +568,11 @@ export const qk = {
         opts.agentVersionId ?? "any-version",
         opts.isTest ?? "tests-included",
         opts.skip ?? 0,
+        ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
+        ...(opts.platformWorkKind ? ["platform-work", opts.platformWorkKind] : []),
+        ...(opts.includeBackground === false ? ["without-background"] : []),
+        ...(opts.includeDelegated === false ? ["without-delegated"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers
@@ -598,9 +606,11 @@ export const qk = {
       ["runs", "approvals", "history", from, to] as const,
     // A rolling day count and an explicit range are different answers, so the
     // window descriptor is the key, whichever shape it takes.
-    spend: (range: number | { from: string; to: string }) => ["runs", "spend", range] as const,
-    /** Failed or out-of-budget runs, for the dashboard's recent-failures card. */
-    failures: (limit: number) => ["runs", "failures", limit] as const,
+    spend: (range: number | { from: string; to: string }, groupId?: string) =>
+      ["runs", "spend", range, groupId] as const,
+    /** Failed or out-of-budget runs of a window, for the dashboard's recent-failures card. */
+    failures: (from: string, to: string, limit: number) =>
+      ["runs", "failures", from, to, limit] as const,
   },
   stats: {
     all: () => ["stats"] as const,
@@ -612,8 +622,8 @@ export const qk = {
     // and each would show the other's.
     usage: (scope: string, from: string, to: string, filter?: unknown) =>
       ["stats", "usage", scope, from, to, filter ?? null] as const,
-    usageByVersion: (agentId: string, from: string, to: string) =>
-      ["stats", "usage", "version", agentId, from, to] as const,
+    usageByVersion: (agentId: string, from: string, to: string, delegated: boolean) =>
+      ["stats", "usage", "version", agentId, from, to, delegated] as const,
     usageByUser: (scope: string, from: string, to: string, limit: number, filter?: unknown) =>
       ["stats", "usage", "user", scope, from, to, limit, filter ?? null] as const,
     usageByHour: (scope: string, from: string, to: string, filter?: unknown) =>
@@ -777,6 +787,9 @@ export const qk = {
     public: (key: string) => ["artifacts", "public", key] as const,
   },
   datasets: {
+    /** The reader's chats a case may be taken from, and what was said in one. */
+    sourceChats: () => ["datasets", "source-chats"] as const,
+    sourceTurns: (conversationId: string) => ["datasets", "source-turns", conversationId] as const,
     sourceMessage: (messageId: string) => ["datasets", "source-message", messageId] as const,
     all: () => ["datasets"] as const,
     /** Every dataset the caller sees, all pages read - the eval start dialog's picker. */
@@ -1059,6 +1072,7 @@ export const qk = {
   watches: {
     connections: () => ["watches", "connections"] as const,
     mine: () => ["watches"] as const,
+    others: () => ["watches", "others"] as const,
     presets: () => ["watches", "presets"] as const,
   },
   suggestions: {
@@ -1077,7 +1091,9 @@ export const qk = {
     preferences: () => ["notifications", "preferences"] as const,
     destinations: (organizationId: string | null) =>
       ["notifications", "destinations", organizationId] as const,
-    inbox: () => ["notifications", "inbox"] as const,
+    // Every part lies under the whole inbox, so patching that reaches them all.
+    inbox: (part?: string) =>
+      part ? (["notifications", "inbox", part] as const) : (["notifications", "inbox"] as const),
     unreadCount: () => ["notifications", "unread-count"] as const,
   },
   connectedAccounts: {

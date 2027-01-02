@@ -16,7 +16,7 @@ const TONE: Record<RingTone, string> = {
  *
  * A gallery card already names the thing, says who can reach it and what it
  * does; a status word beside all that was one more line to read for a fact the
- * colour of the ring gives at a glance - green in use, amber a draft, dashed
+ * colour of the ring gives at a glance - grey in use, amber a draft, dashed
  * put away. The word stays for a screen reader, and the page's status filter
  * shows the same colours as its legend.
  *

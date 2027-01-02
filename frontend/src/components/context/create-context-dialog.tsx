@@ -279,7 +279,7 @@ export function CreateContextDialog({
                 <p
                   className={cn(
                     "text-xs",
-                    errors.content ? "text-destructive" : "text-muted-foreground",
+                    errors.content ? "text-destructive-ink" : "text-muted-foreground",
                   )}
                 >
                   {errors.content ?? t("textOnlyBinaryElsewhere")}
@@ -309,6 +309,6 @@ export function CreateContextDialog({
 
 /** A field's helper line, or the refusal that replaced it. */
 function FieldNote({ error, children }: { error?: string; children?: React.ReactNode }) {
-  if (error) return <p className="text-destructive text-xs">{error}</p>;
+  if (error) return <p className="text-destructive-ink text-xs">{error}</p>;
   return <p className="text-muted-foreground text-xs">{children}</p>;
 }

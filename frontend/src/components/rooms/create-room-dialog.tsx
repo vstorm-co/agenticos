@@ -124,7 +124,7 @@ export function CreateRoomDialog({
                   scope={t("newRoom")}
                 />
                 {errors.member_ids && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="text-destructive-ink text-xs">
                     {errors.member_ids}
                   </p>
                 )}

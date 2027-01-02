@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui";
 import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { CARD_SURFACE } from "@/lib/dashboard/system";
+import { heldFigures } from "@/lib/query-freshness";
 import { cn } from "@/lib/utils";
 import { useCardContext } from "./card-context";
 import { WidgetOptionSuffix } from "./widget-option-suffix";
@@ -24,6 +25,8 @@ interface WidgetFrameProps {
   bare?: boolean;
   /** The body names itself - figures as tabs - so the title is for a screen reader. */
   untitled?: boolean;
+  /** The body still draws the last period's answer while the next one loads. */
+  isStale?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -37,6 +40,7 @@ export function WidgetFrame({
   seeAllLabel,
   bare = false,
   untitled = false,
+  isStale = false,
   className,
   children,
 }: WidgetFrameProps) {
@@ -84,7 +88,7 @@ export function WidgetFrame({
       {controls === undefined ? null : (
         <div className="absolute end-3 top-3 z-10 flex items-center">{controls}</div>
       )}
-      <div inert={controls !== undefined} className="flex min-h-0 flex-1 flex-col">
+      <div inert={controls !== undefined} {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
         {children}
       </div>
     </Card>

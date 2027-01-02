@@ -187,7 +187,7 @@ export function ReadableToolResult({
       )}
       {error !== null || (failed && output.kind === "empty") ? (
         <Section label={t("errorResult")} tone="error">
-          <p className="text-destructive text-sm leading-relaxed break-words">
+          <p className="text-destructive-ink text-sm leading-relaxed break-words">
             {error ?? t("toolFailed")}
           </p>
         </Section>

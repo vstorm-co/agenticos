@@ -5,7 +5,10 @@ export interface WikiPage {
   title: string;
   aliases: string[];
   tags: string[];
-  links: { target: string; relative: boolean }[];
+  /** `quote` is the line the link stands in, `""` when it says nothing more than the link. */
+  links: { target: string; relative: boolean; quote: string }[];
+  /** How the file opens, for its picture; `""` for a file that is only linked to. */
+  excerpt: string;
   invalidFrontmatter: boolean;
   linksTruncated: boolean;
   metadataTruncated: boolean;
@@ -15,9 +18,14 @@ export interface WikiGraph {
   pages: WikiPage[];
   relationshipsTruncated: boolean;
   metadataTruncated: boolean;
-  edges: { source: string; target: string }[];
+  edges: { source: string; target: string; quote: string }[];
   unresolved: { source: string; target: string; reason: "missing" | "ambiguous" }[];
 }
+
+/** Enough for a card's first lines. */
+const EXCERPT = 500;
+/** Around a link: the words that say why it is there. */
+const QUOTE = { before: 80, after: 120 } as const;
 
 export const WIKI_RELATION_LIMITS = { page: 256, graph: 2048 } as const;
 
@@ -172,6 +180,31 @@ function markdownDestination(text: string, start: number): { next: number; targe
   return text[cursor] === ")" ? { next: cursor + 1, target } : { next: cursor };
 }
 
+/** The line around a link as plain words; empty when the link is all it holds. */
+function quoteAround(prose: string, start: number, end: number): string {
+  const before =
+    prose
+      .slice(Math.max(0, start - QUOTE.before), start)
+      .split("\n")
+      .at(-1) ?? "";
+  const after = prose.slice(end, end + QUOTE.after).split("\n")[0] ?? "";
+  // A row of links explains none of them.
+  const words = (before + after).replace(/\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)/g, "");
+  if (!/\p{L}/u.test(words)) return "";
+  const cut = before.length === QUOTE.before ? "…" : "";
+  const text = before + prose.slice(start, Math.min(end, start + 200)) + after;
+  return (
+    cut +
+    text
+      .replace(/!?\[\[(?:[^\]|\n]*\|)?([^\]\n]*)\]\]/g, "$1")
+      .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+      .replace(/^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s+/, "")
+      .replace(/[*`]|\[\[|\]\]/g, "")
+      .replace(/\s*\|\s*/g, " ")
+      .trim()
+  );
+}
+
 export function parseWikiPage(
   path: string,
   content: string,
@@ -199,20 +232,24 @@ export function parseWikiPage(
   const links: WikiPage["links"] = [];
   const limit = Math.min(WIKI_RELATION_LIMITS.page, Math.max(0, linkBudget));
   let linksTruncated = false;
-  const add = (value: string | undefined, relative: boolean): boolean => {
+  const add = (value: string | undefined, relative: boolean, quote = ""): boolean => {
     const target = targetName(value ?? "");
     if (target) {
       if (links.length === limit) {
         linksTruncated = true;
         return false;
       }
-      links.push({ target, relative });
+      links.push({ target, relative, quote });
     }
     return true;
   };
   for (const match of prose.matchAll(/!?\[\[([^\]\n]*)/g)) {
     const end = match.index + match[0].length;
-    if (!isEscaped(prose, match.index) && prose.startsWith("]]", end) && !add(match[1], false))
+    if (
+      !isEscaped(prose, match.index) &&
+      prose.startsWith("]]", end) &&
+      !add(match[1], false, quoteAround(prose, match.index, end + 2))
+    )
       break;
   }
   const labels = /(!?)\[([^\]\n]*)/g;
@@ -222,7 +259,15 @@ export function parseWikiPage(
       if (match[1] || isEscaped(prose, match.index) || !prose.startsWith("](", end)) continue;
       const parsed = markdownDestination(prose, end + 1);
       labels.lastIndex = Math.max(labels.lastIndex, parsed.next);
-      if (parsed.target && !add(parsed.target.replace(/\\([!-/:-@[-`{-~])/g, "$1"), true)) break;
+      if (
+        parsed.target &&
+        !add(
+          parsed.target.replace(/\\([!-/:-@[-`{-~])/g, "$1"),
+          true,
+          quoteAround(prose, match.index, parsed.next),
+        )
+      )
+        break;
     }
   }
   if (!linksTruncated)
@@ -263,20 +308,42 @@ export function parseWikiPage(
     aliases,
     tags,
     links,
+    excerpt: body.trimStart().slice(0, EXCERPT),
     invalidFrontmatter,
     linksTruncated,
     metadataTruncated,
   };
 }
 
-/** Resolve exact paths first, then unambiguous wiki names. Duplicate names stay unresolved. */
-export function buildWikiGraph(pages: WikiPage[]): WikiGraph {
+/** A file nothing was read from: it is on the graph because a page links to it. */
+function linkedFile(path: string): WikiPage {
+  return {
+    path,
+    title: path.split("/").at(-1) ?? path,
+    aliases: [],
+    tags: [],
+    links: [],
+    excerpt: "",
+    invalidFrontmatter: false,
+    linksTruncated: false,
+    metadataTruncated: false,
+  };
+}
+
+/**
+ * Resolve exact paths first, then unambiguous wiki names. Duplicate names stay unresolved.
+ *
+ * @param files Every file in the same place; the ones a page links to join the graph.
+ */
+export function buildWikiGraph(pages: WikiPage[], files: readonly string[] = []): WikiGraph {
   const paths = new Map<string, string>();
   const names = new Map<string, Set<string>>();
   const key = (name: string) => name.normalize("NFC").toLowerCase().replace(/\.md$/i, "");
   let remainingMetadata: number = WIKI_METADATA_LIMITS.graph;
   let metadataTruncated = pages.some((page) => page.metadataTruncated);
-  for (const page of pages) {
+  const known = new Set(pages.map((page) => page.path));
+  const others = files.filter((path) => !known.has(path)).map(linkedFile);
+  for (const page of [...pages, ...others]) {
     const path = wikiPath(page.path);
     if (path === null) continue;
     paths.set(path, page.path);
@@ -315,8 +382,10 @@ export function buildWikiGraph(pages: WikiPage[]): WikiGraph {
         !link.relative && !link.target.includes("/") ? names.get(key(link.target)) : undefined;
       if (!target && candidates?.size === 1) target = candidates.values().next().value;
       if (target) {
-        if (target !== page.path)
-          edges.set(JSON.stringify([page.path, target]), { source: page.path, target });
+        const id = JSON.stringify([page.path, target]);
+        // Linked twice: the first line that explains the link is the one kept.
+        if (target !== page.path && !edges.get(id)?.quote)
+          edges.set(id, { source: page.path, target, quote: link.quote });
       } else {
         unresolved.set(JSON.stringify([page.path, link.target]), {
           source: page.path,
@@ -326,8 +395,9 @@ export function buildWikiGraph(pages: WikiPage[]): WikiGraph {
       }
     }
   }
+  const linked = new Set([...edges.values()].map((edge) => edge.target));
   return {
-    pages,
+    pages: [...pages, ...others.filter((file) => linked.has(file.path))],
     relationshipsTruncated,
     metadataTruncated,
     edges: [...edges.values()],

@@ -72,7 +72,7 @@ describe("the notifications widget", () => {
     expect(screen.getByText("jarvis's run finished.")).toBeVisible();
   });
 
-  it("stops at five rows and leaves the rest to the bell", () => {
+  it("stops at five rows and leaves the rest to the Inbox", () => {
     renderWidget({
       notifications: Array.from({ length: 8 }, (_, index) =>
         notification({ id: `n-${index}`, summary: `Notification ${index}` }),

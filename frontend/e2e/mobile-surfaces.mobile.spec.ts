@@ -15,7 +15,6 @@ import {
   SEEDED_SKILL_NAME,
   openPermissionMatrix,
   seededChatAgent,
-  openPhoneMenu,
 } from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
@@ -116,75 +115,44 @@ for (const platform of ["ios", "android"] as const) {
       await expect(sheet).toBeHidden();
     });
 
-    test("opens notifications from the drawer and keeps the inbox inside the phone", async ({
+    test("keeps the news in the Inbox inside the phone, and no bell beside it", async ({
       page,
     }) => {
-      await page.route("**/api/notifications/unread-count", async (route) =>
-        route.fulfill({ json: { count: 30, approximate: false } }),
-      );
       await page.route("**/api/notifications?*", async (route) =>
-        route.fulfill({ json: { items: [], next_cursor: null } }),
-      );
-      await page.route("**/api/notifications", async (route) =>
         route.fulfill({
           json: {
-            items: Array.from({ length: 30 }, (_, index) => ({
-              id: `phone-notification-${index}`,
-              event_type: "run_completed",
-              summary: `Notification ${index + 1}: an agent finished its work`,
-              context_url: "/agents",
-              read_at: "2026-10-24T00:00:00Z",
-              created_at: "2026-10-24T00:00:00Z",
-            })),
+            items:
+              new URL(route.request().url()).searchParams.get("part") !== "news"
+                ? []
+                : // Two kinds in turn, so each keeps a row of its own.
+                  Array.from({ length: 30 }, (_, index) => ({
+                    id: `phone-notification-${index}`,
+                    event_type: index % 2 ? "run_completed" : "resource_shared",
+                    summary: `Notification ${index + 1}: an agent finished its work`,
+                    context_url: "/agents",
+                    read_at: null,
+                    created_at: "2026-10-24T00:00:00Z",
+                  })),
             next_cursor: null,
           },
         }),
       );
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        await expect(
-          page.getByRole("banner").getByRole("button", { name: /^Notifications/ }),
-        ).toHaveCount(0);
-        await openPhoneMenu(page);
-        const drawer = page
-          .getByRole("dialog")
-          .filter({ has: page.getByRole("navigation", { name: "Primary" }) });
-        const bell = drawer.getByRole("button", { name: "Notifications, 30 unread", exact: true });
-        await expectTouchTarget(bell);
-        await bell.tap();
-        const panel = page.getByRole("dialog", { name: "Notifications", exact: true });
-        await expect(panel).toBeVisible();
-        await expect(
-          panel.getByText("Notification 1: an agent finished its work", { exact: true }),
-        ).toBeVisible();
-        // The inbox can finish loading while its sheet is still sliding up.
-        await expect(async () => {
-          const box = await panel.boundingBox();
-          if (!box) throw new Error("Notifications has no bounds");
-          expect(box.x).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width).toBeLessThanOrEqual(width);
-          expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
-          expect(box.y + box.height).toBeLessThanOrEqual(844);
-        }).toPass({ timeout: 2000 });
-        const list = panel.locator(".overflow-y-auto");
-        expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
-          true,
-        );
-        await list.evaluate((element) => {
-          element.scrollTop = element.scrollHeight;
-        });
-        await expect(
-          panel.getByText("Notification 30: an agent finished its work", { exact: true }),
-        ).toBeInViewport();
+        await page.goto("/inbox?filter=new");
+        const news = page.getByRole("region", { name: "New", exact: true });
+        const rows = news.getByRole("link", { name: /an agent finished its work/ });
+        await expect(rows).toHaveCount(30);
+        await expect(page.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
+        await expectTouchTarget(rows.first());
+        const box = await rows.first().boundingBox();
+        if (!box) throw new Error("The first notification has no bounds");
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await rows.last().scrollIntoViewIfNeeded();
+        await expect(rows.last()).toBeInViewport();
         if (width === 320)
-          await page.screenshot({ path: test.info().outputPath("notifications-drawer-320.png") });
-        const close = panel.getByRole("button", { name: "Close", exact: true });
-        await expectTouchTarget(close);
-        await close.tap();
-        await expect(panel).toHaveCount(0);
-        await expect(bell).toHaveAttribute("aria-expanded", "false");
-        await drawer.getByRole("button", { name: "Close", exact: true }).tap();
-        await expect(drawer).toHaveCount(0);
+          await page.screenshot({ path: test.info().outputPath("inbox-news-320.png") });
       }
     });
 
@@ -887,13 +855,14 @@ for (const platform of ["ios", "android"] as const) {
         agent_version_id: null,
         user_id: null,
         surface: "slack",
+        surface_name: "slack",
         status: "completed",
         model_label: null,
         provider: null,
         input_tokens: 40,
         output_tokens: 10,
         cost_usd: "0.05",
-        cost_is_partial: false,
+        cost_is_partial: true,
         logfire_trace_id: null,
         error: null,
         preview: request,
@@ -906,15 +875,18 @@ for (const platform of ["ios", "android"] as const) {
         parent_run_id: null,
         subagent_task_id: null,
       };
-      await page.route(/\/api\/runs\/feed(?:\?|$)/, (route) =>
-        route.fulfill({ json: { items: [{ kind: "run", run }], total: 1 } }),
-      );
+      const runs = {
+        items: [{ kind: "run", run }],
+        total: 1,
+        background_left_out: { run_count: 1284, cost_usd: "0.42", partial_run_count: 0 },
+      };
+      await page.route(/\/api\/runs\/feed(?:\?|$)/, (route) => route.fulfill({ json: runs }));
       const spend: CostSummary = {
         period_days: 30,
         from_date: "2026-11-01T00:00:00Z",
         to_date: null,
         month_to_date_usd: "1.25",
-        partial_run_count: 0,
+        partial_run_count: 1,
         by_agent: [
           {
             agent_id: "00000000-0000-4000-8000-000000000001",
@@ -922,8 +894,11 @@ for (const platform of ["ios", "android"] as const) {
             agent_name: "E2E layout spend",
             model_label: null,
             cost_usd: "1.25",
-            run_count: 1,
-            partial_run_count: 0,
+            run_count: 41,
+            partial_run_count: 1,
+            background_usd: "0.25",
+            background_run_count: 40,
+            background_partial_run_count: 1,
             month_to_date_usd: "1.25",
             monthly_cap_usd: null,
           },
@@ -951,6 +926,7 @@ for (const platform of ["ios", "android"] as const) {
           expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
           await expectContained(page);
           if (name.source === "^Runs") {
+            await expectTouchTarget(page.getByRole("button", { name: "Show them", exact: true }));
             const row = page.getByRole("row").filter({ hasText: request });
             await expect(
               row.getByText(request, { exact: true }).filter({ visible: true }),
@@ -958,22 +934,43 @@ for (const platform of ["ios", "android"] as const) {
             await expect(
               row.getByText("Slack", { exact: true }).filter({ visible: true }),
             ).toBeVisible();
-            const cost = await row.getByRole("cell", { name: "$0.05", exact: true }).boundingBox();
+            const cell = row.getByRole("cell", { name: /^\$0\.05 .*no price/ });
+            const cost = await cell.boundingBox();
             if (!cost) throw new Error("Expected the run cost to be visible");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
+            await expectTouchTarget(cell.getByRole("button"));
+            const scroller = page.locator(".overflow-x-auto").filter({ has: cell });
+            expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
           }
           if (name.source === "^Spend") {
             const agent = page
               .getByRole("listitem")
               .filter({ hasText: "E2E layout spend" })
-              .getByText("$1.25", { exact: true });
+              .getByText(/^\$1\.00/);
             const cost = await agent.boundingBox();
             if (!cost) throw new Error("Expected what the agent spent");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
+            const platformWork = await page
+              .getByRole("listitem")
+              .filter({ hasText: "E2E layout spend" })
+              .getByText(/^\$0\.25/)
+              .boundingBox();
+            if (!platformWork) throw new Error("Expected the platform work figure");
+            expect(platformWork.x + platformWork.width).toBeLessThanOrEqual(width);
           }
         }
         await page.screenshot({ path: test.info().outputPath(`activity-${width}.png`) });
       }
+      // The name of the platform work line is widest in Vietnamese.
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto("/vi/runs?tab=spend");
+      const translated = await page
+        .getByRole("listitem")
+        .filter({ hasText: "E2E layout spend" })
+        .getByText(/^\$?0,25/)
+        .boundingBox();
+      if (!translated) throw new Error("Expected the platform work figure in Vietnamese");
+      expect(translated.x + translated.width).toBeLessThanOrEqual(320);
     });
   });
 }

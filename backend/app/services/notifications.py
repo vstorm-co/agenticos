@@ -97,10 +97,12 @@ from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import eval_suite as eval_suite_repo
 from app.repositories import group as group_repo
 from app.repositories import member as member_repo
+from app.repositories import notification as notification_repo
 from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.agent_run import RunFilter
 from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
@@ -171,7 +173,7 @@ def agent_face(agent: Agent) -> dict[str, str | bool | int | None]:
     """Which agent a notification is about, kept so the inbox can draw its face.
 
     In `render_context` beside the name the email reads: the row is the one
-    record of the event, and an id there is what lets the bell show the agent
+    record of the event, and an id there is what lets the Inbox show the agent
     rather than a dot.
     """
     return {
@@ -229,6 +231,7 @@ RoutineDetail = Literal[
     "not_completed",
     "budget_paused",
     "delivery_unavailable",
+    "finding_not_saved",
     "watch_auto_stopped",
 ]
 """What a routine needing attention is told to do; the console words each in its language."""
@@ -266,6 +269,7 @@ _ROUTINE_DETAIL: dict[RoutineDetail, str] = {
     "not_completed": "Its check did not complete successfully; review Activity.",
     "budget_paused": "Its check reached a run limit; review Activity and its budget.",
     "delivery_unavailable": "Its source chat is unavailable. Review its delivery destination.",
+    "finding_not_saved": "It found something but could not save it. Check its source yourself.",
     "watch_auto_stopped": "Paused automatically after {failures} unsuccessful checks. Review "
     "Activity and resume when ready.",
 }
@@ -1201,7 +1205,7 @@ class NotificationService:
         owner_user_id: UUID | None,
         routine_id: UUID,
         routine_kind: Literal["trigger", "watch"],
-        reason: Literal["run", "check", "delivery"],
+        reason: Literal["run", "check", "delivery", "finding"],
         name: str | None,
         detail: RoutineDetail,
         observed_at: datetime,
@@ -1379,6 +1383,27 @@ class NotificationService:
             run=run,
             conversation_id=watch.source_conversation_id,
             auto_stopped_at=stopped,
+        )
+
+    async def watch_finding_lost(
+        self, watch: Watch, *, run: AgentRun, observed_at: datetime
+    ) -> None:
+        """A watch moved past something it reported and the platform did not store.
+
+        Its own case: a later check that reads well does not bring the finding back, so
+        only the owner, or the end of the watch, settles it.
+        """
+        await self.routine_blocked(
+            organization_id=watch.organization_id,
+            owner_user_id=watch.user_id,
+            routine_id=watch.id,
+            routine_kind="watch",
+            reason="finding",
+            name=watch.title,
+            detail="finding_not_saved",
+            observed_at=observed_at,
+            run=run,
+            conversation_id=watch.source_conversation_id,
         )
 
     async def routine_result(
@@ -1563,7 +1588,7 @@ class NotificationService:
     async def suggestions_ready(
         self, *, organization_id: UUID, user_id: UUID, count: int, now: datetime
     ) -> None:
-        """The night's look at somebody's week found things worth proposing (#2301).
+        """The nightly look at what somebody works on found things worth proposing (#2301).
 
         One row however many there are, and one a day at most: the occurrence is
         the person and the date, so a second sweep the same morning adds nothing.
@@ -2264,7 +2289,7 @@ class NotificationService:
         column_label: str,
         count: int,
     ) -> None:
-        """An agent filling a column left cells it was unsure of (#3900).
+        """An agent filling a column left cells it was unsure of or could not fill (#3900).
 
         Told to the member the fill ran as, once per column a day: the occurrence is
         the column and the day, so a column filled several times in a day is one item
@@ -2315,14 +2340,37 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def requests_settled(self, organization_id: UUID) -> None:
+        """Requests or reports were just answered or became void: what told people of
+        them no longer waits in anybody's Inbox."""
+        await notification_repo.dismiss_settled_requests(
+            self.db, organization_id=organization_id, dismissed_at=datetime.now(UTC)
+        )
+
+    async def background_task_resumed(self, kind: str, *, organization_name: str | None) -> None:
+        """A paused kind of background job runs again, so its alert no longer waits."""
+        await notification_repo.dismiss_occurrence(
+            self.db,
+            event_type=NotificationEventType.BACKGROUND_TASK_PAUSED,
+            occurrence=f"{kind}:{organization_name or ''}:%",
+            dismissed_at=datetime.now(UTC),
+        )
+
     async def mcp_server_recovered(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:
         """The server answers again, closing the outage `mcp_server_down` opened (#2100).
 
         Keyed on the same outage, so its end is announced once and the next
-        outage, with a start of its own, alerts again.
+        outage, with a start of its own, alerts again. The outage's own alert no
+        longer waits in anybody's Inbox.
         """
+        await notification_repo.dismiss_occurrence(
+            self.db,
+            event_type=NotificationEventType.MCP_SERVER_DOWN,
+            occurrence=f"{connection.id}:{since.isoformat()}",
+            dismissed_at=datetime.now(UTC),
+        )
         await self._center.write(
             recipients=list(await self._mcp_audience(connection, organization_id)),
             event_type=NotificationEventType.MCP_SERVER_RECOVERED,
@@ -2916,9 +2964,10 @@ class NotificationService:
         people filter into a folder, and then the one that mattered goes there
         too.
 
-        The breakdown answers who ran and how often; the **total comes from
-        `app.services.spend`**, which is the same number the organization's budget
-        is enforced against. Summing the breakdown instead made this email
+        How many runs, and by how many agents, is the dashboard's answer for the
+        same window, so the two never disagree about what a run is. The **total
+        comes from `app.services.spend`**, which is the same number the organization's
+        budget is enforced against. Summing a per-agent breakdown instead made this email
         disagree with that budget in both directions at once - it counted every
         delegated run twice, because a delegate's tokens are already inside its
         parent's cost, and it left out what ingestion spent embedding documents.
@@ -2942,12 +2991,20 @@ class NotificationService:
             return False
 
         # After the audience, not before: an organization whose last admin left
-        # still has runs, and pricing a report nobody will read is two queries
-        # spent on a write that does not happen. `until=window_start`, not
+        # still has runs, and pricing a report nobody will read is work spent on
+        # a write that does not happen. `until=window_start`, not
         # left open to "now": the dedup key below is keyed on `window_start`
         # alone, and a report that ran late would otherwise total a window
         # wider than the one its own occurrence id names.
         total = await organization_spend_since(self.db, organization_id, since, until=window_start)
+        runs = await agent_run_repo.count_runs(
+            self.db, organization_id=organization_id, start=since, end=window_start
+        )
+        if not runs and not total:
+            return False
+        agents = await agent_run_repo.runs_by_agent(
+            self.db, organization_id=organization_id, start=since, end=window_start
+        )
         organization = await organization_repo.get_by_id(self.db, organization_id)
         organization_name = organization.name if organization else "your organization"
         last_day = (window_start - timedelta(microseconds=1)).date()
@@ -2961,8 +3018,8 @@ class NotificationService:
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
             "total": f"{total:.2f}",
-            "runs": str(sum(row[3] for row in rows)),
-            "agents": str(len({row[0] for row in rows})),
+            "runs": str(runs),
+            "agents": str(len(agents)),
             "dashboard_url": absolute_context_url(dashboard_path),
             "app_name": settings.PROJECT_NAME,
         }
@@ -3035,19 +3092,34 @@ class NotificationService:
         if not recipients:
             return False
 
+        spent = sum_usd(row[2] for row in mine)
+        # Its delegated runs included, as in the spend beside them.
+        runs = sum(
+            count
+            for _agent_id, _name, count in await agent_run_repo.runs_by_agent(
+                self.db,
+                organization_id=agent.organization_id,
+                start=since,
+                end=window_start,
+                where=RunFilter(agent_id=agent.id),
+            )
+        )
+        if not runs and not spent:
+            return False
+
         organization = await organization_repo.get_by_id(self.db, agent.organization_id)
         organization_name = organization.name if organization else "your organization"
         dashboard_path = self._link(f"/agents/{agent.id}", agent.organization_id)
         quote = await CurrencyService(self.db).reporting_quote(agent.organization_id)
         render_context = {
             "reporting_quote": quote.model_dump(mode="json"),
-            "reported_total": CurrencyService.amount(quote, sum_usd(row[2] for row in mine)),
+            "reported_total": CurrencyService.amount(quote, spent),
             "wording": "agent_usage_report",
             "agent_name": agent.name,
             "period": "week" if period == "weekly" else "month",
             "org_name": organization_name,
-            "total": f"{sum_usd(row[2] for row in mine):.2f}",
-            "runs": str(sum(row[3] for row in mine)),
+            "total": f"{spent:.2f}",
+            "runs": str(runs),
             "agents": agent.name,
             "dashboard_url": absolute_context_url(dashboard_path),
             "app_name": settings.PROJECT_NAME,

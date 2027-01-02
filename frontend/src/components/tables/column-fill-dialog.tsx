@@ -186,7 +186,7 @@ export function ColumnFillDialog({
             ))}
           </fieldset>
           {error != null && (
-            <p className="text-destructive text-xs">{getErrorMessage(error, tErrors)}</p>
+            <p className="text-destructive-ink text-xs">{getErrorMessage(error, tErrors)}</p>
           )}
           <DialogFooter className="gap-2">
             {saved !== null && (
@@ -243,7 +243,7 @@ export function ColumnFillDialog({
               </p>
             )}
             {(estimate.error ?? start.error) != null && (
-              <p className="text-destructive text-xs">
+              <p className="text-destructive-ink text-xs">
                 {getErrorMessage(estimate.error ?? start.error, tErrors)}
               </p>
             )}

@@ -312,7 +312,7 @@ class PersonalDataExport(BaseModel):
     notifications: list[dict[str, Any]] = Field(
         description=(
             "Every notification addressed to them, the ones a channel opt-out hid "
-            "included - a row hidden from the bell is still a row held about them."
+            "included - a row put away from the Inbox is still a row held about them."
         )
     )
     notification_preferences: list[dict[str, Any]] = Field(

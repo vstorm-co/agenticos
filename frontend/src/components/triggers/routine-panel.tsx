@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Pencil } from "lucide-react";
 
@@ -12,7 +11,7 @@ import { TriggerSummary } from "@/components/triggers/trigger-summary";
 import { Button, Skeleton } from "@/components/ui";
 import { SidePanel } from "@/components/ui/side-panel";
 import { useRunTranscript } from "@/hooks/use-runs";
-import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { Trigger } from "@/types/triggers";
 
 /** Which run history to open on: a plain look, or the fire Run now just started. */
@@ -54,9 +53,13 @@ export function RoutinePanel({
       }
     >
       {trigger.last_run_id !== null && (
-        <LastAnswer runId={trigger.last_run_id} firedAt={trigger.last_fired_at} />
+        <LastAnswer
+          key={trigger.last_run_id}
+          runId={trigger.last_run_id}
+          firedAt={trigger.last_fired_at}
+        />
       )}
-      <h3 className="pb-1 text-sm font-semibold">{t("everyRun")}</h3>
+      <h3 className="text-muted-foreground pb-1 text-xs font-medium">{t("everyRun")}</h3>
       <div className="-mx-5">
         <TriggerRunsView
           trigger={trigger}
@@ -76,10 +79,14 @@ export function RoutinePanel({
   );
 }
 
+/** An answer longer than this is cut, with a button that shows the rest where it is. */
+const LONG_ANSWER = 700;
+
 /** What the agent wrote on its last run. A run this person may not read shows nothing. */
 function LastAnswer({ runId, firedAt }: { runId: string; firedAt: string | null }) {
   const t = useTranslations("triggers");
   const locale = useLocale();
+  const [whole, setWhole] = useState(false);
   const { transcript, isLoading, error } = useRunTranscript(runId);
   if (error) return null;
   // The hook holds the previous answer while the next one loads: another routine's.
@@ -88,12 +95,13 @@ function LastAnswer({ runId, firedAt }: { runId: string; firedAt: string | null 
     (turn) => turn.role === "assistant" && turn.content.trim() !== "",
   );
   if (!loading && !answer) return null;
+  const cut = !whole && (answer?.content.length ?? 0) > LONG_ANSWER;
   return (
     <section className="pb-6">
-      <h3 className="flex items-baseline justify-between gap-3 pb-2 text-sm font-semibold">
+      <h3 className="text-muted-foreground flex items-baseline justify-between gap-3 pb-2 text-xs font-medium">
         {t("lastAnswer")}
         {firedAt && (
-          <time dateTime={firedAt} className="text-muted-foreground text-xs font-normal">
+          <time dateTime={firedAt} className="font-normal">
             {new Date(firedAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}
           </time>
         )}
@@ -102,12 +110,25 @@ function LastAnswer({ runId, firedAt }: { runId: string; firedAt: string | null 
         <Skeleton className="h-40 w-full rounded-xl" />
       ) : (
         <>
-          <div className="relative max-h-80 overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)] text-sm">
+          <div
+            className={cn(
+              "text-sm leading-relaxed",
+              cut &&
+                "max-h-80 overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)]",
+            )}
+          >
             <MarkdownContent content={answer?.content ?? ""} inertImages />
           </div>
-          <Button variant="link" size="sm" className="mt-1 h-auto p-0" asChild>
-            <Link href={`${ROUTES.RUNS}?run=${runId}`}>{t("readWhole")}</Link>
-          </Button>
+          {cut && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground -ml-3"
+              onClick={() => setWhole(true)}
+            >
+              {t("readWhole")}
+            </Button>
+          )}
         </>
       )}
     </section>

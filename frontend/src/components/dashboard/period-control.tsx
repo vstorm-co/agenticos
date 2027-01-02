@@ -214,7 +214,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         <Button
           variant="outline"
           size="sm"
-          className="bg-control h-12 max-w-full gap-2 rounded-full px-4 tabular-nums shadow-md"
+          className="bg-control h-12 max-w-full shrink-0 gap-2 rounded-full px-4 tabular-nums shadow-md"
           aria-label={t("period.label")}
           aria-description={label}
           title={label}

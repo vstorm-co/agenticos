@@ -10,7 +10,7 @@ export type AuthStatusTone = "working" | "done" | "failed";
 const ICON: Record<AuthStatusTone, ReactNode> = {
   working: <Spinner className="text-muted-foreground mx-auto size-8" aria-hidden />,
   done: <CheckCircle2 className="text-success mx-auto size-8" aria-hidden />,
-  failed: <CircleAlert className="text-destructive-ink mx-auto size-8" aria-hidden />,
+  failed: <CircleAlert className="text-destructive mx-auto size-8" aria-hidden />,
 };
 
 /**

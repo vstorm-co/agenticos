@@ -65,7 +65,7 @@ export function LiveSample({
         <p className="text-muted-foreground text-xs">{t("noUse")}</p>
       )}
       {(source.error || listen.error || capture.error) && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("captureError")}
         </p>
       )}
@@ -75,7 +75,7 @@ export function LiveSample({
         </p>
       )}
       {capture.data?.state === "too_large" && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("sampleTooLarge", { limit: MAX_PINNED_BYTES })}
         </p>
       )}
@@ -131,7 +131,7 @@ export function PasteSample({ onSample }: { onSample: (sample: EventSample) => v
         className="font-mono text-xs"
       />
       {problem && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {problem}
         </p>
       )}

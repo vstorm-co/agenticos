@@ -78,7 +78,7 @@ function NativeReadinessScreen({
         )}
         <ReadinessPanel repair={repair} />
         {finish.isError && (
-          <p role="alert" className="text-destructive mt-4 text-sm">
+          <p role="alert" className="text-destructive-ink mt-4 text-sm">
             {t("finishFailed")}
           </p>
         )}

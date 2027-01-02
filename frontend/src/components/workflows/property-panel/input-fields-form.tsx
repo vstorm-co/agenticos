@@ -140,7 +140,7 @@ export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputField
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-            {problem !== null && <p className="text-destructive text-xs">{t(problem)}</p>}
+            {problem !== null && <p className="text-destructive-ink text-xs">{t(problem)}</p>}
             <Input
               aria-label={t("label", { name: caption })}
               placeholder={t("labelPlaceholder")}
@@ -169,10 +169,10 @@ export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputField
                   onChange={(event) => setField(index, { options: optionsOf(event.target.value) })}
                 />
                 {field.options.length === 0 && (
-                  <p className="text-destructive text-xs">{t("optionsNone")}</p>
+                  <p className="text-destructive-ink text-xs">{t("optionsNone")}</p>
                 )}
                 {field.options.length > MAX_OPTIONS && (
-                  <p className="text-destructive text-xs">
+                  <p className="text-destructive-ink text-xs">
                     {t("optionsTooMany", { max: MAX_OPTIONS })}
                   </p>
                 )}

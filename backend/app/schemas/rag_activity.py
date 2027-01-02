@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import Field, JsonValue
 
 from app.db.models.rag_model_call import RagOperation
-from app.schemas.agent_run import AgentRunRead
+from app.schemas.agent_run import AgentRunRead, RunsLeftOutRead
 from app.schemas.base import BaseSchema
 
 
@@ -51,6 +51,13 @@ class ActivityFeed(BaseSchema):
 
     items: list[Annotated[ActivityRun | ActivityCall, Field(discriminator="kind")]]
     total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out of the runs. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RagExchange(BaseSchema):

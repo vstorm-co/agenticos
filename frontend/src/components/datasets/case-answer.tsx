@@ -22,8 +22,8 @@ export function AnswerMark({ passed }: { passed: boolean | null }) {
         passed === null
           ? "bg-muted"
           : passed
-            ? "bg-success/15 text-success-ink"
-            : "bg-destructive/15 text-destructive-ink",
+            ? "bg-muted text-muted-foreground"
+            : "bg-foreground/15 text-foreground",
       )}
     >
       {passed === null ? null : passed ? (
@@ -39,7 +39,7 @@ export function AnswerMark({ passed }: { passed: boolean | null }) {
 export function CaseAnswer({ answer, agentName }: { answer: LatestAnswer; agentName: string }) {
   const t = useTranslations("datasets.answer");
   return (
-    <section className="mt-7 space-y-3 border-t pt-6">
+    <section className="mt-7 space-y-3">
       <div className="flex items-center gap-2">
         <AgentFace agentId={answer.agentId} className="size-7" />
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium">

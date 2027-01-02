@@ -396,7 +396,7 @@ function EnvironmentView({
         onConfirm={() => changeLifetime("end")}
       >
         {failure === "end" && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {t("failure.end")}
           </p>
         )}

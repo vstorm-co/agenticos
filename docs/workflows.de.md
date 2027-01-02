@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -581,6 +581,13 @@ Lauf nicht starten kann - zu viel Arbeit in Bearbeitung, das Monatsbudget aufgeb
 Änderung von Prompt, Modell oder Anweisungen aus. Ein Schritt hält bis zu 50 Fälle,
 und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
 
+Diese Läufe messen den Schritt, sie sind also niemandes Nutzung eines Agents. Das
+Dashboard rechnet ihre Kosten zu den Evals, und die Aktivität führt sie unter **Improve
+und Evals** (Improve and evals) und als Test-Runs. Niemand bekommt für jeden Lauf, der
+endet oder fehlschlägt, eine eigene Meldung, aber eine Bitte um Freigabe oder Antwort
+kommt weiterhin an. Ein so ausgeführter Agent kann niemanden anrufen. **Schritt testen**
+(Test step) bleibt die Nutzung der Person, die darauf geklickt hat.
+
 ### Katalogagenten { #an-agent-configured-in-the-step }
 
 **Agent ausführen** (Run an agent) wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden, oder **Immer die Live-Version**. Eine fixierte Version ist unveränderlich: Ein veröffentlichter Workflow führt sie weiter aus. **Immer die Live-Version** führt die Version aus, die beim Ausführen des Schritts live ist, also die, die die Standardumgebung des Agents bedient. Kann diese Version nicht laufen, schlägt der Schritt mit dem Grund fehl und greift nie auf eine ältere zurück. Die Run-Karte zeigt „live (v4)“, die Version, die geantwortet hat. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
@@ -1109,7 +1116,7 @@ Aufruf nicht von selbst. Prüfen Sie seine Wirkung, bevor Sie den Run wiederhole
 Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
 
 Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
-**Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
+**Alle** oder **Wartet auf dich** im [Posteingang](console.md#the-inbox) **Antworten**.
 Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
 wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
 Eintrag. Sie werden auch benachrichtigt: Die Person, der eine Frage gestellt
@@ -1245,7 +1252,7 @@ Ein Workflow hat bis zu 25 Regeln, und ein Schalter an jeder pausiert sie.
 **Wer informiert wird** (Who is told) ist der **Eigentümer** des Workflows, womit eine neue Regel beginnt, die
 **Admins** der Organisation oder **bestimmte Personen**, die Sie wählen; wer die
 Organisation verlassen hat, wird übersprungen. Jede von ihnen erhält eine Benachrichtigung
-in der Glocke und eine E-Mail, soweit ihre eigenen
+im Posteingang und eine E-Mail, soweit ihre eigenen
 [Benachrichtigungseinstellungen](governance.md#alerts) es erlauben; wer den Workflow nicht
 mehr ansehen darf, sieht sie nicht mehr. Die Benachrichtigung nennt, wie viele Zeilen
 passten, und ihr Link öffnet die Logs-Seite, gefiltert auf Schritt und Ergebnisse der

@@ -113,7 +113,7 @@ export function LocalServiceSettings() {
           </div>
         )}
         {error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {t("failed")}
           </p>
         )}

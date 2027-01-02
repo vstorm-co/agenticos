@@ -358,7 +358,7 @@ function Account({
       <span className="relative shrink-0">
         <ServerMark row={row} className="size-8 rounded-lg" />
         {/* The state as a dot on the mark, the way a person's presence is on
-            their face: green connected, red refused, grey waiting. */}
+            their face: grey connected, dark refused, hollow waiting. */}
         <span
           aria-hidden
           className={cn(
@@ -477,10 +477,7 @@ function Account({
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={onDisconnect}
-                className="text-destructive focus:text-destructive"
-              >
+              <DropdownMenuItem onSelect={onDisconnect}>
                 <Unplug className="h-4 w-4" aria-hidden />
                 {t("disconnect")}
               </DropdownMenuItem>

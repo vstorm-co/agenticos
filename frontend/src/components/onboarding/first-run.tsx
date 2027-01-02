@@ -158,7 +158,7 @@ function Leaving({
         <Spinner />
       ) : (
         <>
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {failure}
           </p>
           <Button
@@ -227,7 +227,7 @@ function CompanyStep({ onAlone }: { onAlone: () => void }) {
           }}
         />
         {problem && (
-          <p id="first-company-problem" role="alert" className="text-destructive text-sm">
+          <p id="first-company-problem" role="alert" className="text-destructive-ink text-sm">
             {problem}
           </p>
         )}
@@ -309,7 +309,7 @@ function SourceStep({
         ))}
       </div>
       {failure && (
-        <p role="alert" className="text-destructive mt-4 text-sm">
+        <p role="alert" className="text-destructive-ink mt-4 text-sm">
           {failure}
         </p>
       )}

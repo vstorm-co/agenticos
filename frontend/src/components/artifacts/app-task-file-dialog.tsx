@@ -222,7 +222,9 @@ function FileDialogContent({
             {listing.isLoading ? (
               <Spinner />
             ) : listing.isError ? (
-              <p className="text-destructive text-sm">{getErrorMessage(listing.error, tErrors)}</p>
+              <p className="text-destructive-ink text-sm">
+                {getErrorMessage(listing.error, tErrors)}
+              </p>
             ) : projectFiles.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t("noProjectFiles")}</p>
             ) : (

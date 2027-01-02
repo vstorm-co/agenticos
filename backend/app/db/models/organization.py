@@ -183,8 +183,8 @@ class Organization(Base, TimestampMixin):
         String(16), nullable=False, default="fixed", server_default=text("'fixed'")
     )
     # Whether people may point the look at their own connections (`Watch`), and
-    # how often a watch may be read at most. It runs on the same model and limit as
-    # the nightly look.
+    # how often a watch may be read at most. A watch runs on its agent's model and
+    # shares the nightly look's limit per person.
     proactive_watches_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )

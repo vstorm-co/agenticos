@@ -292,6 +292,7 @@ class ContentReportService:
         report = await content_report_repo.settle(
             self.db, report, status=ReportStatus.DISMISSED, resolved_by_user_id=user_id
         )
+        await NotificationService(self.db).requests_settled(ctx.organization_id)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -337,6 +338,7 @@ class ContentReportService:
                 status=ReportStatus.CONTENT_REMOVED,
                 resolved_by_user_id=user_id,
             )
+        await NotificationService(self.db).requests_settled(ctx.organization_id)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

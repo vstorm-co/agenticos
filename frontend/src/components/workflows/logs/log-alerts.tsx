@@ -151,7 +151,7 @@ function RuleRow({
           })}
         </p>
         {gone.length > 0 && (
-          <p className="text-destructive text-xs">
+          <p className="text-destructive-ink text-xs">
             {t("alertOutcomesGone", {
               outcomes: gone.map((port) => choices.labels.get(port) ?? port).join(", "),
             })}

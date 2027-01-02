@@ -285,7 +285,7 @@ export function SubscriptionModelForm({
         if (account) void choose(account, next);
       },
       failure: failure ? (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {failure}
         </p>
       ) : null,
@@ -345,7 +345,7 @@ export function SubscriptionModelForm({
         </p>
       )}
       {failure && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {failure}
         </p>
       )}

@@ -92,7 +92,7 @@ export function ImportWorkflowDialog({
                 onFile={(file) => void readFile(file)}
               />
               {problem !== null && (
-                <p role="alert" className="text-destructive text-xs">
+                <p role="alert" className="text-destructive-ink text-xs">
                   {problem}
                 </p>
               )}

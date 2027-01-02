@@ -206,7 +206,7 @@ export function FileCard({
               title={status.detail ?? status.label}
               className={cn(
                 "flex min-w-0 items-center gap-1 text-xs",
-                status.tone === "failed" ? "text-destructive" : "text-muted-foreground",
+                status.tone === "failed" ? "text-destructive-ink" : "text-muted-foreground",
               )}
             >
               {status.tone === "busy" && <Spinner className="h-3 w-3 shrink-0" />}

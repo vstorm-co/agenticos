@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -558,6 +558,13 @@ como no superado con el motivo. Prueba los casos tras cambiar el prompt, el mode
 las instrucciones. Un paso admite hasta 50 casos, y probarlos requiere
 `workflows:edit`, como probar el borrador.
 
+Estas ejecuciones miden el paso, así que no son el uso de un agente por parte de nadie.
+El dashboard suma su coste a los evals, y Activity las muestra en **Improve and evals** y
+como runs de prueba. Nadie recibe un aviso por cada ejecución que termina o falla, pero
+la petición de una aprobación o de una respuesta sigue llegando. Un agente probado así
+no puede llamar a nadie por teléfono. **Test step** sigue siendo el uso de la persona
+que lo pulsó.
+
 ### Agentes del catálogo { #an-agent-configured-in-the-step }
 
 **Run an agent** selecciona un agente publicado del catálogo y fija su versión publicada actual. Puede elegir una versión anterior, o **Always the live version**. Una versión fijada es inmutable: un workflow publicado sigue ejecutándola. **Always the live version** ejecuta la versión que esté live cuando se ejecuta el paso, la que sirve el entorno predeterminado del agente. Si esa versión no puede ejecutarse, el paso falla con el motivo y nunca recurre a una anterior. La tarjeta del run muestra «live (v4)», la versión que respondió. **Use published version** completa una versión ausente antes de probar. Cree y edite agentes en Agent Builder.
@@ -1048,7 +1055,7 @@ efecto antes de reintentar.
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
 Cuando un agente de workflow te haga una pregunta, elige **Answer** en
-**Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
+**All** o **Waiting for you** en la [bandeja de entrada](console.md#the-inbox). El
 enlace abre el run y pone el foco en el formulario del paso que espera. Si
 varios pasos esperan una respuesta, cada uno tiene su propia fila. También se te
 avisa: la persona a la que se dirige la pregunta recibe una notificación
@@ -1176,7 +1183,7 @@ cada una la pausa.
 
 **Who is told** es el **propietario** del workflow, con el que empieza una regla nueva,
 los **administradores** de la organización o **personas concretas** que elijas; quien ha
-dejado la organización se omite. Cada una recibe una notificación en la campana y un
+dejado la organización se omite. Cada una recibe una notificación en la bandeja y un
 correo, según sus propias [preferencias de notificación](governance.md#alerts), y quien ya
 no puede ver el workflow deja de verla. La notificación dice cuántas líneas coincidieron y
 su enlace abre la página Logs filtrada por el paso y los resultados de la regla.

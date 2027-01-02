@@ -79,7 +79,7 @@ export function FilterColumnField({
         </SelectContent>
       </Select>
       {error !== undefined && (
-        <p id={`${id}-error`} className="text-destructive text-xs">
+        <p id={`${id}-error`} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}
@@ -138,7 +138,7 @@ export function SortColumnField({
         </SelectContent>
       </Select>
       {error !== undefined && (
-        <p id="cfg-sort-by-error" className="text-destructive text-xs">
+        <p id="cfg-sort-by-error" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

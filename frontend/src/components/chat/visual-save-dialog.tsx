@@ -118,7 +118,7 @@ export function VisualSaveDialog({
               }}
               aria-invalid={Boolean(errors.title)}
             />
-            {errors.title && <p className="text-destructive text-xs">{errors.title}</p>}
+            {errors.title && <p className="text-destructive-ink text-xs">{errors.title}</p>}
           </div>
           <DialogFooter>
             <Button

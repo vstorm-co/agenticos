@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useUsageByHour, useUsageStats } from "@/hooks";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { Heatmap } from "../primitives/heatmap";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
@@ -32,9 +33,9 @@ const RUNS_FOR_A_PATTERN = 20;
  * the honest answer until a run records the zone it arrived from - the card's
  * axis says UTC rather than leaving a reader to assume it is theirs.
  */
-export function ActivityRhythmWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
+export function ActivityRhythmWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.activity-rhythm");
-  const { byHour, isLoading, error, refetch } = useUsageByHour(
+  const { byHour, isLoading, isStale, error, refetch } = useUsageByHour(
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
   );
@@ -53,8 +54,9 @@ export function ActivityRhythmWidget({ title, period, seeAll, options }: Dashboa
       suffix={
         runs > 0 && runs < RUNS_FOR_A_PATTERN ? t("few", { count: RUNS_FOR_A_PATTERN }) : null
       }
-      seeAll={seeAll}
+      seeAll={cardRunsHref({ period, card: options })}
       options={options}
+      isStale={isStale}
     >
       {isLoading ? (
         <WidgetSkeleton shape="heat" />

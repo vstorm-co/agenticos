@@ -31,7 +31,7 @@ import { qk } from "@/lib/query-keys";
 import type { AgentEnvironment } from "@/types/agents";
 import type { GuardState, PromotionGuard } from "@/types/promotion-gate";
 
-/** The badge a guard's state wears: green lets the version through, red stops it. */
+/** The badge a guard's state wears: grey lets the version through, dark stops it. */
 const STATE_TONE: Record<GuardState, "success" | "destructive" | "warning" | "secondary"> = {
   passed: "success",
   failed: "destructive",
@@ -148,7 +148,7 @@ export function PromotionDialog({
         </DialogHeader>
         {error && !gate ? (
           <div role="alert" className="space-y-2 text-sm">
-            <p className="text-destructive">{t("readFailed")}</p>
+            <p>{t("readFailed")}</p>
             <p className="text-muted-foreground text-xs">{getErrorMessage(error, tErrors)}</p>
             <Button size="sm" variant="outline" onClick={() => void refetch()}>
               {t("retry")}

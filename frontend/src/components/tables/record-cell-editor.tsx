@@ -519,7 +519,7 @@ export function RecordCellEditor({
       )}
 
       {error !== undefined && (
-        <p id={errorId} className="text-destructive text-xs">
+        <p id={errorId} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

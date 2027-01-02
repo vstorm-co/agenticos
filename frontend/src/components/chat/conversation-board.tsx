@@ -109,7 +109,7 @@ export function ConversationBoard() {
     <MotionConfig reducedMotion="user">
       {failed && (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {getErrorMessage(failed.error, tErrors)}
           </p>
           <Button

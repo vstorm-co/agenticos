@@ -1295,30 +1295,6 @@
   .chat-layout [data-main-composer] .composer-editor-shell {
     overflow: clip;
   }
-  .chat-layout [data-send-failed] {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .chat-layout [data-send-failed] [data-queued-body] {
-    flex: 1 1 70%;
-    text-align: end;
-  }
-  .chat-layout [data-send-failed] [data-queued-body] > :first-child {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    border-radius: 16px 16px 5px 16px;
-    background: var(--color-muted);
-    padding: 0.5rem 0.75rem;
-    margin-bottom: 0.25rem;
-  }
-  .chat-layout [data-send-failed] > span:last-child {
-    flex-basis: 100%;
-    justify-content: flex-end;
-  }
-  .chat-layout [data-queued-retry] {
-    min-block-size: 40px;
-  }
 }
 
 .composer-editor::highlight(composer-transcript) {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { ChartSpec } from "@/types";
-import { ChartMessage } from "./chart-message.impl";
+import { ChartMessage, numbered } from "./chart-message.impl";
 import { ChartFigure, keyPoint } from "./chart-readings";
 
 const spec: ChartSpec = {
@@ -39,4 +39,21 @@ it("names the tallest bar, and a dash where there is no number", () => {
   expect(screen.getByText("June")).toBeVisible();
   rerender(<ChartFigure spec={{ ...spec, data: [] }} />);
   expect(screen.getByText("–")).toBeVisible();
+});
+
+it("spaces a line's years as numbers, and leaves words and unsorted rows alone", () => {
+  const line = (years: unknown[]) =>
+    numbered({
+      kind: "chart",
+      chart_type: "line",
+      title: "Passengers",
+      x_key: "year",
+      data: years.map((year) => ({ year, y: 1 })),
+      series: [{ key: "y" }],
+      style: {},
+    } as ChartSpec);
+  expect(line(["1970", 2000, "2019"])?.map((row) => row.year)).toEqual([1970, 2000, 2019]);
+  expect(line(["2000", "1970"])).toBeNull();
+  expect(line(["May", "June"])).toBeNull();
+  expect(line([2000])).toBeNull();
 });

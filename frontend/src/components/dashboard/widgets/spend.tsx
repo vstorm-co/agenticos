@@ -8,7 +8,9 @@ import { AnimatedAmount } from "@/components/ui";
 import { Meter } from "@/components/ui/meter";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { useOrganizationList, useProviderCatalog, useSpend } from "@/hooks";
-import { runsHref } from "@/lib/runs/filter-params";
+import { resolvePreset } from "@/lib/dashboard/period";
+import { agentSpend } from "@/lib/runs/agent-spend";
+import { cardRunsHref, runsHref } from "@/lib/runs/filter-params";
 import { useOrgStore } from "@/stores";
 import type { CostSummary } from "@/types/runs";
 import type { UsageStats } from "@/types/stats";
@@ -18,7 +20,12 @@ import { CardFigure } from "../primitives/card-figure";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
-import { UsageBody } from "./usage-body";
+import { ranNothing, UsageBody } from "./usage-body";
+
+/** Evals, indexing and platform work cost money without being counted as runs. */
+function costNothing(usage: UsageStats): boolean {
+  return ranNothing(usage) && !(Number(usage.cost?.period_usd) > 0);
+}
 
 const SHOWN = 3;
 
@@ -31,13 +38,17 @@ const SHOWN = 3;
  * the card answers for that instead, by provider, from the usage figures.
  */
 export function SpendWidget(props: DashboardWidgetProps) {
-  const { title, seeAll, options, period } = props;
+  const { title, options, period } = props;
   const narrowed =
     options?.groupId || options?.agentId || options?.userId || options?.period || false;
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      seeAll={cardRunsHref({ period, card: options, tab: "spend" })}
+      options={options}
+    >
       {narrowed ? (
-        <UsageBody widget="spend" period={period} options={options}>
+        <UsageBody widget="spend" isEmpty={costNothing} period={period} options={options}>
           {(usage) => <WindowCosts usage={usage} />}
         </UsageBody>
       ) : (
@@ -79,7 +90,7 @@ function MonthCosts() {
               value: cost,
               display: formatMoney(cost, locale),
               icon: <AgentFace agentId={id} className="size-7" />,
-              href: runsHref({ agentId: id }),
+              href: runsHref({ agentId: id, period: resolvePreset("30d"), delegated: "hide" }),
             }))}
           />
         </>
@@ -88,17 +99,15 @@ function MonthCosts() {
   );
 }
 
-/** One row an agent: the API splits an agent's cost by model as well. */
+/** What each agent's own runs cost, dearest first; platform work under its name is not its bill. */
 function priciest(spend: CostSummary): { id: string; name: string; cost: number }[] {
-  const agents = new Map<string, { id: string; name: string; cost: number }>();
-  for (const row of spend.by_agent) {
-    const seen = agents.get(row.agent_id);
-    const cost = Number(row.cost_usd) + (seen?.cost ?? 0);
-    agents.set(row.agent_id, { id: row.agent_id, name: row.agent_name ?? row.agent_slug, cost });
-  }
-  return [...agents.values()]
+  return agentSpend(spend.by_agent)
+    .map((agent) => ({
+      id: agent.agent_id,
+      name: agent.agent_name ?? agent.agent_slug,
+      cost: Number(agent.ownCost),
+    }))
     .filter((agent) => agent.cost > 0)
-    .sort((a, b) => b.cost - a.cost)
     .slice(0, SHOWN);
 }
 

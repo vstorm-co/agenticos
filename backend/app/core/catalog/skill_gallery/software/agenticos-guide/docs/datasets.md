@@ -17,9 +17,11 @@ a person actually asked and an answer that actually disappointed them.
 
 A dataset opens on its cases, under one header that says how many questions the agent last answered well. When something needs you, it comes first: answers waiting for a review stand over the list of datasets with a **Start** button.
 
-**Test runs**, **Review answers**, **Key coverage**, **Settings** and earlier versions are in the dataset's **⋯** menu, together with **Import** and **Add from Activity**; **Back to cases** returns. While a run answers, the page shows a square per question that turns green or red as it is graded, and below the cases each tested version is a step.
+**Test runs**, **Review answers**, **Key coverage**, **Settings** and earlier versions are in the dataset's **⋯** menu, together with **Import** and **Add from Activity**; **Back to cases** returns. While a run answers, the page shows a square per question that fills in as it is graded, dark when it failed.
 
-A case opens in a side panel; Edit opens its form. The table shows where a case came from and its tags only when the dataset's cases differ in them. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+On a wide screen the questions are a list and the chosen one is open beside it: what somebody writes, the answer to expect, and what the agent last said, with **Edit** and **Ask it again**. Asking again runs that one question and leaves the dataset's standing as it was. A mark before a question shows how the last finished run answered it.
+
+Once two versions of an agent have been measured, **By version** shows every question against every version, with the share of right answers under each column. Click a column's heading to open that eval run.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -36,9 +38,7 @@ Use Cases to prepare data, Test runs and Review answers to inspect results, and 
 3. **Test an agent.** Open **Test runs**, choose an agent and check the estimated cost before starting. Once grading is configured, a button at the bottom of grading in Settings takes you here.
 4. **Review results.** Inspect the answers and the criteria they passed or failed. Completed evals offer a shortcut to Review.
 
-The cases table uses coloured labels for sources, expectations and tags. Click a
-row to open it; its action menu holds Edit and Delete.
-Before each question stands how the last finished run answered it, right or wrong.
+Click a question to open it; its action menu holds Edit and Delete.
 
 ## What a case holds
 
@@ -122,13 +122,15 @@ sign out. A very large change is not kept.
 ### In the console
 
 Open **Datasets**, create a dataset - it opens as soon as it exists - and choose
-**Add case**. Write the input and at least one of the four expectations above.
-The conversation is written turn by turn, each expected tool call as a tool name
+**Add case**. Write what somebody asks and what the agent should answer; **Uses a tool**, **Must not say**, **Earlier messages**, **Other checks** and **Tags and note** open only when you need them.
+Earlier messages are written turn by turn, each expected tool call as a tool name
 and its arguments as name and value rows, and each check as a type picked from
 the list beside what it checks. **Edit as JSON** shows the whole case in the shape
 an import holds.
 
-Cases open in a side panel with the chat's message layout. The question and labelled reference answer come first; earlier conversation turns expand above them. Agent and reference text use the chat's Markdown renderer, with remote images shown as links. Tool names expand to their arguments; counter-examples, checks, notes and tags stay separate. **Edit** in the fixed header opens the form, which names the version a save creates and the dataset's scorers. A link to `?tab=cases&case={case_id}` opens a case directly.
+**From real conversations** lists your newest chats beside the form. Pick one, choose the message worth testing, then keep the agent's answer or correct it.
+
+A question opens beside its list, in the chat's message layout; on a phone it opens over the page. Earlier turns expand above it. Agent and reference text use the chat's Markdown renderer, with remote images shown as links. Tool names expand to their arguments; counter-examples, checks, notes and tags stay separate. **Edit** turns the same place into a form, which names the version a save creates. A link to `?tab=cases&case={case_id}` opens a case directly, and `?tab=versions` the results by version.
 
 Saving a new case whose question a case already asks - compared without regard
 to case or spacing - stops to say so, with **Open it** to read that case instead

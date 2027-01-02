@@ -165,7 +165,7 @@ function Checklist({
                 className={cn(
                   "text-muted-foreground flex max-w-[46%] items-center gap-1 text-xs",
                   item.state === "ready" && "text-success",
-                  item.state === "error" && "text-destructive",
+                  item.state === "error" && "text-destructive-ink",
                 )}
               >
                 <Status

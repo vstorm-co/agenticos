@@ -25,7 +25,8 @@ import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { CreateApp } from "./create-app";
 import { AppHistory, changedText } from "./app-history";
-import { AppReview, parseSuggestions } from "./app-review";
+import { AppReview } from "./app-review";
+import { parseSuggestions } from "./comment-thread";
 import { compileValues, readLinks } from "./app-values";
 import { AppWorkspace } from "./app-workspace";
 import { createDeck, parseDeck } from "./slide-format";
@@ -44,6 +45,7 @@ vi.mock("@/hooks/use-agents", () => ({
         id: "editor",
         name: "Proofreader",
         slug: "proofreader",
+        avatar_color: 4,
         status: "published",
         can_run: true,
       },
@@ -347,7 +349,7 @@ describe("Review", () => {
       vi.spyOn(apiClient, "get").mockResolvedValue({ access: "view", comments: notes });
       const { container } = render(<AppReview {...props} threadId="c" />, { wrapper: wrapper() });
       expect(await screen.findByText("Reply here")).toBeInTheDocument();
-      expect(container.querySelector("[data-linked]")).toHaveTextContent("Second");
+      expect(container.querySelector("[data-linked=true]")).toHaveTextContent("Second");
       expect(notes[0]?.id).toBe("a");
     } finally {
       vi.mocked(usePhoneLayout).mockReturnValue(false);
@@ -368,15 +370,27 @@ describe("Review", () => {
     expect(await screen.findByRole("textbox", { name: "Add a comment" })).toHaveFocus();
     const times = Array.from(container.querySelectorAll("time"));
     expect(times.map((time) => time.dateTime)).toEqual([note.created_at, reply.created_at]);
-    expect(times[0]?.textContent).toMatch(/2026.*:08/);
-    expect(times[1]?.textContent).toMatch(/2026.*:13/);
+    expect(times[0]?.title).toMatch(/2026.*:08/);
+    expect(times[1]?.title).toMatch(/2026.*:13/);
+  });
+  it("draws an agent's comment in the colour chosen for the agent", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      access: "view",
+      comments: [{ ...note, agent_id: "editor" }],
+    });
+    const { container } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    await screen.findByText("Suggest green");
+
+    expect(container.querySelector('[data-agent-avatar="editor"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
   it("keeps read-only discussions read-only", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "view", comments: [note] });
     render(<AppReview {...props} />, { wrapper: wrapper() });
     expect(await screen.findByText("Suggest green")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use it" })).not.toBeInTheDocument();
   });
   it("reopens the original thread without repeating a past decision or exposing former members", async () => {
     const user = userEvent.setup();
@@ -391,8 +405,8 @@ describe("Review", () => {
     render(<AppReview {...props} draft={draft} refresh={vi.fn()} />, { wrapper: wrapper() });
     expect(await screen.findByText("Accepted")).toBeVisible();
     expect(screen.getAllByText("Former member")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use it" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Reopen" }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(
@@ -409,7 +423,7 @@ describe("Review", () => {
     render(<AppReview {...props} edit={edit} />, { wrapper: wrapper() });
     fireEvent.click(await screen.findByRole("button", { name: "Edit draft" }));
     expect(edit).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use it" })).toBeNull();
   });
 
   it("keeps typed comments across an outage and removes them on access loss", async () => {
@@ -487,6 +501,59 @@ describe("Review", () => {
     }
   });
 
+  it("shares and accepts an agent's proposal in one press, for an editor with a draft", async () => {
+    const original = useAuthStore.getState().user;
+    useAuthStore.setState({ user: writer });
+    vi.spyOn(apiClient, "get").mockImplementation(async (path) =>
+      path.includes("/comments")
+        ? { ...requestDiscussion, access: "edit" }
+        : {
+            status: "completed",
+            result: {
+              status: "completed",
+              output: JSON.stringify([{ before: "blue", after: "navy" }]),
+            },
+          },
+    );
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "shared" });
+    const refresh = vi.fn();
+    const { unmount } = render(
+      <AppReview {...props} version={null} draft={draft} refresh={refresh} />,
+      { wrapper: wrapper() },
+    );
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: "Use it" }));
+      await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+      expect(post.mock.calls.map(([path, body]) => [path, body])).toEqual([
+        [
+          "/apps/" + id + "/comments",
+          expect.objectContaining({ quote: "blue", replacement: "navy", version_id: null }),
+        ],
+        [
+          "/apps/" + id + "/comments/shared/decision",
+          { accept: true, revision: 1, base_version_id: null },
+        ],
+      ]);
+    } finally {
+      unmount();
+      useAuthStore.setState({ user: original });
+    }
+  });
+
+  it("rejects a suggestion without touching the draft", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "edit", comments: [note] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue(draft);
+    render(<AppReview {...props} draft={draft} refresh={vi.fn()} />, { wrapper: wrapper() });
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments/a/decision",
+        { accept: false, revision: 1, base_version_id: null },
+        expect.anything(),
+      ),
+    );
+  });
+
   it("holds an anchored comment until its revision saves", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "edit", comments: [] });
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
@@ -509,7 +576,7 @@ describe("Review", () => {
       ),
     );
   });
-  it("reopens a folded thread on navigation and refuses a decision when the draft changed", async () => {
+  it("refuses a decision when the draft changed", async () => {
     const failed = vi.spyOn(toast, "error");
     vi.spyOn(apiClient, "get").mockResolvedValue({
       access: "edit",
@@ -517,27 +584,20 @@ describe("Review", () => {
     });
     const post = vi.spyOn(apiClient, "post");
     const savedRevision = vi.fn().mockResolvedValue(null);
-    const show = (threadId: string | null) => (
+    render(
       <AppReview
         {...props}
         version={null}
         draft={draft}
         refresh={vi.fn()}
         savedRevision={savedRevision}
-        threadId={threadId}
-      />
+      />,
+      { wrapper: wrapper() },
     );
-    const { rerender } = render(show(null), { wrapper: wrapper() });
-    const toggle = await screen.findByRole("button", { name: "Comments" });
-    fireEvent.click(toggle);
-    expect(screen.queryByText(note.body)).toBeNull();
-    rerender(show(note.id));
-    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use it" }));
     await waitFor(() => expect(failed).toHaveBeenCalled());
     expect(savedRevision).toHaveBeenCalledOnce();
     expect(post).not.toHaveBeenCalled();
-    rerender(show(null));
-    expect(screen.getByText(note.body)).toBeVisible();
   });
 
   it("recovers after a failed resolution and keeps replies on the correct discussion", async () => {
@@ -554,11 +614,7 @@ describe("Review", () => {
     render(<AppReview {...props} clearQuote={clearQuote} draft={draft} toggle={toggle} />, {
       wrapper: wrapper(),
     });
-    const hide = await screen.findByRole("button", { name: "Comments" });
-    await user.click(hide);
-    expect(screen.queryByText(note.body)).toBeNull();
-    await user.click(hide);
-    expect(screen.getByText(note.body)).toBeVisible();
+    expect(await screen.findByText(note.body)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Published version" }));
     expect(toggle).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Editors only" }));
@@ -572,13 +628,9 @@ describe("Review", () => {
       { resolved: true },
       expect.anything(),
     );
-    await user.click(screen.getByRole("button", { name: "Reply" }));
-    await user.click(screen.getByRole("button", { name: "Clear" }));
-    await user.click(screen.getByRole("button", { name: "Reply" }));
     const input = screen.getByRole("textbox", { name: "Reply" });
-    await user.click(screen.getByRole("button", { name: "Mention someone" }));
-    expect(screen.queryByRole("option", { name: "Proofreader" })).toBeNull();
-    await user.click(await screen.findByRole("option", { name: "Mary" }));
+    await user.type(input, "  {Enter}");
+    expect(post).not.toHaveBeenCalled();
     await user.clear(input);
     await user.type(input, "Done{Enter}");
     await waitFor(() =>
@@ -742,6 +794,11 @@ describe("Review", () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
     render(<AppReview {...props} quote="" />, { wrapper: wrapper() });
     const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "Hello ");
+    await user.click(screen.getByRole("button", { name: "Mention someone" }));
+    expect(messageOf(input)).toBe("Hello @");
+    await user.keyboard("{Escape}");
+    await user.clear(input);
     await user.type(input, "Contact user@example.org");
     expect(screen.queryByRole("listbox")).toBeNull();
     await user.keyboard(" @");
@@ -807,7 +864,7 @@ describe("Review", () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ ...draft, revision: 2 });
     const refresh = vi.fn();
     render(<AppReview {...props} draft={draft} refresh={refresh} />, { wrapper: wrapper() });
-    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use it" }));
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
     expect(post.mock.calls[0]?.slice(0, 2)).toEqual([
       "/apps/" + id + "/comments/a/decision",

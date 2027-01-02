@@ -6,6 +6,7 @@ import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
 import { AgentsAdoptionWidget } from "./agents-adoption";
 import type { Period } from "@/lib/dashboard/period";
+import type { UsageStats } from "@/types/stats";
 
 /**
  * Which agents carry the traffic, and whether you can tell them apart.
@@ -22,7 +23,7 @@ const useAgentsMock = vi.fn();
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => true }),
 }));
-vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => useAgentsMock() }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useAgents: (...args: unknown[]) => useAgentsMock(...args),
@@ -30,7 +31,11 @@ vi.mock("@/hooks", () => ({
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-19", to: "2026-08-18" };
 
-function renderWidget(dense = false) {
+function renderWidget(
+  dense = false,
+  counted: Partial<UsageStats> = {},
+  options?: { groupId: string },
+) {
   useUsageStatsMock.mockReturnValue({
     usage: {
       total_runs: 141,
@@ -52,6 +57,7 @@ function renderWidget(dense = false) {
         name: "E2E Journey msq2wtqe",
         status: "published",
         has_avatar: false,
+        avatar_color: 4,
       },
     ],
   });
@@ -72,6 +78,7 @@ function renderWidget(dense = false) {
           name,
           runs: 104 - index * 15,
         })),
+        ...counted,
       },
       isLoading: false,
       error: null,
@@ -89,7 +96,11 @@ function renderWidget(dense = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <AgentsAdoptionWidget title="Agents: adopted and forgotten" period={PERIOD} />
+        <AgentsAdoptionWidget
+          title="Agents: adopted and forgotten"
+          period={PERIOD}
+          options={options}
+        />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -109,6 +120,12 @@ describe("the agent adoption widget", () => {
     expect(screen.getByText("5 published agents did not run")).toBeInTheDocument();
   });
 
+  it("calls no agent idle that is on duty for somebody's watch", () => {
+    renderWidget(true, { agents_on_duty: ["a-5", "a-0"] });
+
+    expect(screen.getByText("4 published agents did not run")).toBeInTheDocument();
+  });
+
   it("draws each agent's face at the size every ranking draws one", () => {
     // jsdom loads no image, so Radix stays in its fallback state - the generated
     // face, which is what an organization that uploaded nothing actually sees.
@@ -117,6 +134,14 @@ describe("the agent adoption widget", () => {
     const face = container.querySelector("svg.h-full")!;
 
     expect(face.parentElement?.parentElement).toHaveClass("size-7");
+  });
+
+  it("draws an agent in the colour chosen for it", () => {
+    const { container } = renderWidget();
+
+    expect(container.querySelector('[data-agent-avatar="a-2"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
 
   it("gives two agents two faces, where their labels both truncate", () => {

@@ -99,7 +99,8 @@ function Beside({ of }: { of: Room }) {
 const tab = async (name: string) => {
   const back = screen.queryByRole("button", { name: "Back" });
   if (back) await userEvent.click(back);
-  await userEvent.click(screen.getByTitle(name));
+  // Once in the list of what it keeps, once among the panel's icons.
+  await userEvent.click(screen.getAllByTitle(name)[0]!);
   return screen.getByRole("complementary", { name });
 };
 const beside = async (of = room()) => {

@@ -210,7 +210,7 @@ export function FileUnavailable({
       </Button>
       {/* A container-backed host refuses a binary either way, so the offer above can
           fail too - and silently, before this. */}
-      {error !== null && <p className="text-destructive text-xs">{error}</p>}
+      {error !== null && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

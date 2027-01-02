@@ -205,7 +205,7 @@ export function FileViewer({ file, access, navigation, extraTabs = [], onClose }
           </Tabs>
         )}
 
-        {error !== null && <p className="text-destructive text-xs">{error}</p>}
+        {error !== null && <p className="text-destructive-ink text-xs">{error}</p>}
 
         {/* `min-h-0` is what makes the scroll happen here rather than the dialog
             growing past the viewport: a flex child's default minimum is its content. */}

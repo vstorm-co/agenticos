@@ -279,7 +279,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
 
   if (isLoading) return <Spinner />;
   if (error || task === null) {
-    return <p className="text-destructive text-sm">{getErrorMessage(error, tErrors)}</p>;
+    return <p className="text-destructive-ink text-sm">{getErrorMessage(error, tErrors)}</p>;
   }
   const inputs = task.inputs.filter((file) => file.superseded_in === null);
   const answers = Object.keys(task.state).length;
@@ -329,7 +329,9 @@ function TaskDetail({ taskId }: { taskId: string }) {
                   )}
                 </div>
                 {run.error_message && (
-                  <p className="text-destructive mt-1 text-xs break-words">{run.error_message}</p>
+                  <p className="text-destructive-ink mt-1 text-xs break-words">
+                    {run.error_message}
+                  </p>
                 )}
               </li>
             ))}

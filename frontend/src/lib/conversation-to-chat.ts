@@ -340,6 +340,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
       "budget_exceeded",
       "loop_stopped",
     ].includes(msg.run_status ?? ""),
+    runLive: (msg.role === "user" && msg.run_status === "running") || undefined,
     runStartedAt: msg.run_started_at ? new Date(msg.run_started_at) : undefined,
     runWaitingFor:
       msg.run_status === "awaiting_approval"

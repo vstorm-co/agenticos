@@ -205,7 +205,7 @@ function KanbanLane({
         ))}
       </div>
       {error && (
-        <p role="alert" className="text-destructive px-1 text-xs">
+        <p role="alert" className="text-destructive-ink px-1 text-xs">
           {getErrorMessage(error, tErrors)}
         </p>
       )}

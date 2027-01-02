@@ -353,7 +353,6 @@ function SourceActionItems({
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        className="text-destructive focus:text-destructive"
         disabled={!usage.data || hasSubscribers || writes.remove.isPending}
         onSelect={onDelete}
       >

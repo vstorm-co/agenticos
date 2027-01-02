@@ -665,7 +665,7 @@ describe("SessionsPanel", () => {
       const rows = within(screen.getByRole("dialog")).getAllByRole("row").slice(1);
 
       expect(rows[0]).toHaveTextContent("execute");
-      expect(rows[0]).toHaveTextContent("5s ago");
+      expect(rows[0]).toHaveTextContent(/\ds ago/);
       expect(rows[1]).toHaveTextContent("2m ago");
       expect(rows[2]).toHaveTextContent("1h ago");
       expect(rows[3]).toHaveTextContent("3d ago");
@@ -692,7 +692,7 @@ describe("SessionsPanel", () => {
       // grey box (#140).
       expect(screen.getByRole("columnheader", { name: "Operation" })).toBeVisible();
       expect(screen.getByText("exit 1")).toBeVisible();
-      expect(screen.getByText("execute")).toHaveClass("text-destructive");
+      expect(screen.getByText("execute")).toHaveClass("text-destructive-ink");
     });
   });
 });

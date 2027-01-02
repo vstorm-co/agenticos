@@ -210,7 +210,7 @@ export function OpenConversationActions({
           onClick={act(() => void archiveConversation(conversation.id))}
         />
       )}
-      <Tile icon={Trash2} label={t("delete")} destructive onClick={act(removeConversation)} />
+      <Tile icon={Trash2} label={t("delete")} onClick={act(removeConversation)} />
     </>
   );
 
@@ -250,21 +250,19 @@ function Tile({
   label,
   onClick,
   pressed,
-  destructive = false,
 }: {
   icon: LucideIcon;
   iconClassName?: string;
   label: string;
   onClick: () => void;
   pressed?: boolean;
-  destructive?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={cn("chat-conversation-action", destructive && "text-destructive-ink")}
+      className="chat-conversation-action"
     >
       <Icon aria-hidden className={cn("chat-conversation-action-icon", iconClassName)} />
       <span>{label}</span>

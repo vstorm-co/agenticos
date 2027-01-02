@@ -336,7 +336,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             )}
           </div>
           {props.catalogError && (
-            <p role="alert" className="text-destructive shrink-0 px-3 py-2 text-xs">
+            <p role="alert" className="text-destructive-ink shrink-0 px-3 py-2 text-xs">
               {t("catalogFailed")}
             </p>
           )}

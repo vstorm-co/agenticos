@@ -24,7 +24,7 @@ export function SkillHandoffs({ session }: { session: Improvement }) {
     <section className="space-y-3" data-tour="improvement-skill-handoffs">
       <h3 className="font-medium">{t("title")}</h3>
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(error, tErrors)}
         </p>
       ) : (

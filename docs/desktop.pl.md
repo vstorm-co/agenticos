@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a8fc6fac89"
+source_sha: "6ea39e85f2a5"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -323,7 +323,8 @@ zaczyna czat z tym plikiem w załączniku.
 Stworek w stylu awatarów agentów, który siedzi na pulpicie, gdy konsola jest
 otwarta, zminimalizowana albo zamknięta: jeden z obsady sześciu, twarz jednego z
 twoich agentów albo twarz własna. Mówi, kiedy czeka akceptacja, w skrzynce jest
-coś nowego albo twoje runy są w toku, i otwiera to po kliknięciu. Przeciągnij go
+coś nowego albo twoje runy są w toku, i otwiera to po kliknięciu. Nie liczy
+[pracy platformy](governance.md#what-the-dashboards-aggregates-show). Przeciągnij go
 gdziekolwiek; uszczypnij, przewiń nad nim z wciśniętym `⌘` albo użyj suwaka w
 Ustawieniach, żeby zmienić rozmiar. Jego własna zakładka w Ustawieniach wybiera
 postać, jak bardzo jest gadatliwy i czy w ogóle pokazuje aktywność.
@@ -763,7 +764,7 @@ nie potwierdzi ich niepodpisany lokalny build.
 
 Quick Ask obsługuje do ośmiu niezależnych zakładek w oknie. Każda zachowuje własny szkic, załączniki, wybranego agenta i trwającą odpowiedź. Ostatnie rozmowy otwiera przeszukiwaną listę i przełącza na istniejącą zakładkę, jeśli rozmowa jest już otwarta; zapisane rozmowy wczytują wiadomości i wcześniejszą historię. Nieaktywne zakładki nie przechwytują plików, skrótów dyktowania ani fokusu. Ostatnie rozmowy pokazują avatary agentów w rozwijanej sekcji. Zajmuje ona tylko potrzebne miejsce, bez rezerwowania pustej wysokości okna. Nowy czat jest jedyną akcją otwierającą nową zakładkę.
 
-W przeglądarce ikona desktopu obok dzwonka w sidebarze proponuje pobranie; **Przypomnij za 14 dni** (Remind me in 14 days) wycisza propozycję na 14 dni dla tego konta w tej przeglądarce.
+W przeglądarce ikona desktopu na dole sidebara proponuje pobranie; **Przypomnij za 14 dni** (Remind me in 14 days) wycisza propozycję na 14 dni dla tego konta w tej przeglądarce.
 
 Quick Ask ma przycisk mikrofonu do włączania dyktowania kliknięciem, obok istniejącego skrótu przytrzymywanego. Połączenia głosowe korzystają z tych samych kontrolek co chat: konfiguracji wybranego agenta, napisów, zatwierdzeń i pytań. Wypowiedziane tury zapisują się w rozmowie. Wysyłanie tekstu i dyktowanie czekają podczas połączenia. Przejście do innej zakładki lub zmiana agenta kończy połączenie i zwalnia mikrofon.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -21,6 +21,7 @@ export function ListFilters({
   children,
   open,
   onOpenChange,
+  ref,
 }: {
   /** How many filters are set, shown on the icon. */
   active: number;
@@ -28,6 +29,8 @@ export function ListFilters({
   /** A parent may open the panel, to reveal a field holding a refused filter. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The button, for a control beside it that takes a filter off and goes away. */
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const t = useTranslations("common");
   const phone = usePhoneLayout();
@@ -39,6 +42,7 @@ export function ListFilters({
       className="max-h-[min(32rem,var(--radix-popover-content-available-height))] w-72 scrollbar-thin overflow-y-auto overscroll-contain rounded-2xl p-2"
       trigger={
         <button
+          ref={ref}
           type="button"
           data-filters-active={active > 0 || undefined}
           title={phone ? undefined : t("filters")}

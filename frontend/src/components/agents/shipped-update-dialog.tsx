@@ -74,7 +74,7 @@ export function ShippedUpdateDialog({
           <p className="text-muted-foreground text-sm">{t("current")}</p>
         )}
         {apply.error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {getErrorMessage(apply.error, errors)}
           </p>
         )}

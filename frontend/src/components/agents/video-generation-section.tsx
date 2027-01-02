@@ -246,7 +246,7 @@ export function VideoGenerationSection({
 
       <DrawnFieldErrors errors={configErrors} fields={drawn} />
 
-      {isError && <p className="text-destructive text-xs">{t("videoProvidersUnavailable")}</p>}
+      {isError && <p className="text-destructive-ink text-xs">{t("videoProvidersUnavailable")}</p>}
       {isLoading && <p className="text-muted-foreground text-xs">{t("videoProvidersLoading")}</p>}
 
       {definition.config_schema && (

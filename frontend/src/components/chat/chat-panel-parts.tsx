@@ -15,6 +15,7 @@ export function ChatPanelHeader({
   subtitle,
   actions,
   onBack,
+  inner = false,
   closeLabel,
   onClose,
 }: {
@@ -22,6 +23,8 @@ export function ChatPanelHeader({
   subtitle?: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
+  /** One thing opened from a list: its way back stays where the icons along the foot are. */
+  inner?: boolean;
   closeLabel: string;
   onClose: () => void;
 }) {
@@ -30,12 +33,16 @@ export function ChatPanelHeader({
     <header
       className={cn(
         "flex min-h-14 shrink-0 items-center gap-1 px-3 py-2",
-        !onBack && "ps-4",
-        title && "border-foreground/10 border-b",
+        onBack ? !inner && "@min-[880px]/sources-layout:ps-4" : "ps-4",
       )}
     >
       {onBack && (
-        <IconButton className={BUTTON} aria-label={t("back")} title={t("back")} onClick={onBack}>
+        <IconButton
+          className={cn(BUTTON, !inner && "@min-[880px]/sources-layout:hidden")}
+          aria-label={t("back")}
+          title={t("back")}
+          onClick={onBack}
+        >
           <ArrowLeft />
         </IconButton>
       )}

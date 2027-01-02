@@ -16,13 +16,13 @@ import type { DashboardWidgetProps } from "./types";
 export function OrgRatingsWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.org-ratings");
   const ran = useEverRan(period);
-  const { ratings, isLoading, error, refetch } = useRatingsSummary({
+  const { ratings, isLoading, isStale, error, refetch } = useRatingsSummary({
     from: period.from,
     to: period.to,
   });
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton shape="bars" />
       ) : error ? (
@@ -55,9 +55,9 @@ function SurfaceSplit({ surfaces }: { surfaces: SurfaceRatings[] }) {
   return (
     <ul className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
       {surfaces.map((entry) => (
-        <li key={entry.surface}>
+        <li key={entry.surface_name}>
           {t("bySurface", {
-            surface: surfaceLabel(entry.surface, tSurfaces),
+            surface: surfaceLabel(entry.surface_name, tSurfaces),
             percent: Math.round((entry.likes / (entry.likes + entry.dislikes)) * 100),
           })}
         </li>

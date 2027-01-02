@@ -1,5 +1,5 @@
 ---
-source_sha: "eb2b267a2b92"
+source_sha: "91384f3e1f32"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -21,9 +21,11 @@ zawiodła.
 
 Dataset otwiera się na przypadkach, pod jednym nagłówkiem, który mówi, na ile pytań agent ostatnio dobrze odpowiedział. To, co wymaga Twojej uwagi, jest pierwsze: odpowiedzi czekające na ocenę stoją nad listą datasetów z przyciskiem **Zacznij**.
 
-**Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy**, **Ustawienia** i wcześniejsze wersje są w menu **⋯** datasetu, razem z importem i dodaniem z Aktywności; **Wróć do przypadków** cofa. Gdy run odpowiada, strona pokazuje kwadrat na każde pytanie, który po ocenie robi się zielony lub czerwony, a pod przypadkami każda testowana wersja to schodek.
+**Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy**, **Ustawienia** i wcześniejsze wersje są w menu **⋯** datasetu, razem z importem i dodaniem z Aktywności; **Wróć do przypadków** cofa. Gdy run odpowiada, strona pokazuje kwadrat na każde pytanie, który wypełnia się po ocenie; ciemny oznacza porażkę.
 
-Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Tabela pokazuje pochodzenie i tagi przypadków tylko wtedy, gdy przypadki się nimi różnią. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
+Na szerokim ekranie pytania są listą, a wybrane jest otwarte obok niej: co ktoś pisze, jakiej odpowiedzi oczekiwać i co agent ostatnio powiedział, z przyciskami **Edytuj** i **Zapytaj ponownie**. Ponowne pytanie uruchamia tylko to jedno pytanie i nie zmienia wyniku datasetu. Znacznik przed pytaniem mówi, jak odpowiedział na nie ostatni ukończony run.
+
+Gdy zmierzono co najmniej dwie wersje agenta, **Według wersji** pokazuje każde pytanie dla każdej wersji, a pod każdą kolumną udział dobrych odpowiedzi. Nagłówek kolumny otwiera tę ewaluację.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
@@ -38,9 +40,7 @@ Przypadki służą do przygotowania danych, Testy agentów i Przegląd odpowiedz
 3. **Przetestuj agenta.** Otwórz **Testy agentów**, wybierz agenta i sprawdź szacowany koszt przed uruchomieniem. Po skonfigurowaniu oceniania przejdziesz tutaj przyciskiem na dole oceniania w Ustawieniach.
 4. **Przejrzyj wyniki.** Sprawdź odpowiedzi i spełnione lub niespełnione kryteria. Zakończone ewaluacje oferują skrót do Przeglądu.
 
-Tabela przypadków oznacza źródła, oczekiwania i tagi kolorowymi etykietami. Kliknij
-wiersz, aby go otworzyć; menu wiersza zawiera Edytuj i Usuń.
-Przed każdym pytaniem widać, czy ostatni ukończony test odpowiedział na nie dobrze, czy źle.
+Kliknij pytanie, aby je otworzyć; jego menu zawiera Edytuj i Usuń.
 
 ## Co zawiera przypadek { #what-a-case-holds }
 
@@ -127,14 +127,16 @@ przechowywana.
 ### W konsoli { #in-the-console }
 
 Otwórz **Datasety**, utwórz dataset - otwiera się, gdy tylko powstanie - i
-wybierz **Dodaj przypadek**. Wpisz wejście i co najmniej jedno z czterech
-oczekiwań opisanych wyżej. Rozmowę wpisuje się tura po turze, każde oczekiwane
+wybierz **Dodaj przypadek**. Wpisz, o co ktoś pyta i co agent ma odpowiedzieć; **Używa narzędzia**, **Nie może powiedzieć**, **Wcześniejsze wiadomości**, **Inne sprawdzenia** oraz **Tagi i notatka** otwierają się dopiero, gdy są potrzebne.
+Wcześniejsze wiadomości wpisuje się tura po turze, każde oczekiwane
 wywołanie narzędzia jako nazwę narzędzia i jego argumenty jako wiersze nazwy i
 wartości, a każde sprawdzenie jako typ wybrany z listy obok tego, co sprawdza.
 **Edytuj jako JSON** pokazuje cały przypadek w postaci, w jakiej trzyma go
 import.
 
-Przypadki otwierają się w panelu bocznym z układem wiadomości takim jak na czacie. Najpierw widać pytanie i podpisaną odpowiedź wzorcową; wcześniejsze tury rozmowy można rozwinąć powyżej. Tekst agenta i odpowiedzi wzorcowej korzysta z renderowania Markdown z czatu, a zdalne obrazy są linkami. Nazwy narzędzi rozwijają ich argumenty; kontrprzykłady, sprawdzenia, notatki i etykiety mają osobne sekcje. **Edytuj** w stałym nagłówku otwiera formularz pokazujący wersję tworzoną przez zapis i oceniacze datasetu. Link do `?tab=cases&case={case_id}` otwiera przypadek bezpośrednio.
+**Z prawdziwych rozmów** pokazuje Twoje najnowsze czaty obok formularza. Wybierz czat, potem wiadomość wartą sprawdzenia, a na końcu zostaw odpowiedź agenta albo ją popraw.
+
+Pytanie otwiera się obok swojej listy, w układzie wiadomości z czatu; na telefonie otwiera się nad stroną. Wcześniejsze tury rozwijają się powyżej. Tekst agenta i odpowiedzi wzorcowej korzysta z renderowania Markdown z czatu, a zdalne obrazy są linkami. Nazwy narzędzi rozwijają ich argumenty; kontrprzykłady, sprawdzenia, notatki i etykiety są osobno. **Edytuj** zamienia to samo miejsce w formularz, który podaje wersję tworzoną przez zapis. Link do `?tab=cases&case={case_id}` otwiera przypadek bezpośrednio, a `?tab=versions` wyniki według wersji.
 
 Zapisanie nowego przypadku, którego pytanie zadaje już inny przypadek - bez
 względu na wielkość liter i odstępy - zatrzymuje się, żeby o tym powiedzieć, z

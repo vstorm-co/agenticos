@@ -136,7 +136,7 @@ export function Figure({
         <p
           className={cn(
             "mt-1 text-xs",
-            captionTone === "destructive" ? "text-destructive" : "text-muted-foreground",
+            captionTone === "destructive" ? "text-destructive-ink" : "text-muted-foreground",
           )}
         >
           {caption}

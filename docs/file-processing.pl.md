@@ -1,5 +1,5 @@
 ---
-source_sha: "ce0258ff47f5"
+source_sha: "9f18b0274c66"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -104,7 +104,7 @@ plik, który może otworzyć, a agent bez niego dostaje tekst w swoim prompcie.
 | **Obrazy** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Zapisywane bez zmian. Wysyłane do LLM jako `BinaryContent` do analizy wizyjnej. |
 | **TIFF** | image/tiff | .tiff, .tif | Zapisywany bez zmian; w chwili pokazania modelowi konwertowany na stronę(-y) PNG, z limitem `CHAT_TIFF_MAX_INLINE_PAGES`. W przeglądarce nie jest pokazywany inline — serwowany jako pobranie. |
 | **PDF** | application/pdf | .pdf | Tekst wyciągany skonfigurowanym parserem PDF. Doklejany do promptu jako kontekst. |
-| **DOCX** | …wordprocessingml.document | .docx | Akapity i tabele, w kolejności dokumentu, przez `python-docx`; każda tabela staje się tabelą markdown. Doklejane do promptu jako kontekst. |
+| **DOCX** | …wordprocessingml.document | .docx | Nagłówki stron, potem akapity i tabele w kolejności dokumentu, potem stopki, przez `python-docx`; każda tabela staje się tabelą markdown, pole tekstowe następuje po swoim akapicie, prześledzone zmiany są czytane jako zaakceptowane, a numery list, przypisy, zaznaczenia w formularzach, równania, wartości wykresu i miejsce obrazu są zapisywane tam, gdzie stoją. Komentarze są czytane tylko tutaj, nigdy dla bazy wiedzy ani workflow. Doklejane do promptu jako kontekst. |
 | **DOC** | application/msword | .doc | Konwertowany na tekst przez zarządzany podproces LibreOffice (`soffice`). Wymaga LibreOffice w obrazie; gdy go brak, tekst jest zgłaszany jako niedostępny. |
 | **Arkusz** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Każdy arkusz czytany, nazwany, wiersze rozdzielone tabulatorami — `openpyxl` dla OOXML, `xlrd` dla starego `.xls`, `odfpy` dla `.ods`. Doklejane do promptu jako kontekst. |
 | **Prezentacja** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Tekst kształtów, komórki tabel i notatki slajdów przez `python-pptx` (`.pptx`) lub `odfpy` (`.odp`). Doklejane do promptu jako kontekst. |
@@ -695,8 +695,9 @@ chunki zapisane przy indeksowaniu mogą być pocięte w innych miejscach.
 ma kolekcja. Każdy inny format trafia do parsera kolekcji, a zestaw idzie za nim.
 `.docx` trafia do parsera, gdy ten czyta Worda, a w przeciwnym razie do
 wbudowanego czytnika Worda, który zachowuje nagłówki, tabele (jako tabele
-markdown) i hiperłącza do adresów internetowych (jako linki markdown) w kolejności
-dokumentu:
+markdown), numery list, przypisy, wartości wykresów, opisane obrazy i hiperłącza do
+adresów internetowych (jako linki markdown) w kolejności dokumentu, a pomija
+nagłówki i stopki stron oraz komentarze:
 
 | Parser | Czyta dodatkowo | Wymaga |
 |--------|-----------|-------|

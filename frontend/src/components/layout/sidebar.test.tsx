@@ -20,7 +20,6 @@ vi.mock("@/components/layout/app-sidebar", () => ({
 vi.mock("@/components/layout/sidebar-shell", () => ({
   SidebarShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-vi.mock("./notification-bell", () => ({ NotificationBell: () => null }));
 vi.mock("./phone-route-prefetch", () => ({ PhoneRoutePrefetch: () => null }));
 vi.mock("./responsive-chat-shell", () => ({ useResponsiveChatShell: () => null }));
 vi.mock("@/stores", () => ({

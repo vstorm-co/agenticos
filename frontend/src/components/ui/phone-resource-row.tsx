@@ -10,6 +10,8 @@ type RowProps = {
   name: string;
   /** A distinguishing detail, such as a user's email when names can repeat. */
   subtitle?: string;
+  /** A second detail, on a line of its own so that a long one never hides the first. */
+  detail?: string;
   avatar: ReactNode;
   access?: PageAccess;
   label?: string;
@@ -38,6 +40,7 @@ export function PhoneResourceIcon({ children }: { children: ReactNode }) {
 export function PhoneResourceRow({
   name,
   subtitle,
+  detail,
   avatar,
   access,
   label,
@@ -52,10 +55,11 @@ export function PhoneResourceRow({
   const avatarId = useId();
   const accessId = useId();
   const subtitleId = useId();
+  const detailId = useId();
   const target = {
     ...data,
     "aria-label": label ?? name,
-    "aria-describedby": [avatarId, access && accessId, subtitle && subtitleId]
+    "aria-describedby": [avatarId, access && accessId, subtitle && subtitleId, detail && detailId]
       .filter(Boolean)
       .join(" "),
     "aria-busy": busy,
@@ -89,6 +93,11 @@ export function PhoneResourceRow({
             className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-4"
           >
             {subtitle}
+          </span>
+        )}
+        {detail && (
+          <span id={detailId} className="text-muted-foreground block text-xs leading-4">
+            {detail}
           </span>
         )}
       </span>

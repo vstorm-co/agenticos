@@ -28,7 +28,7 @@ import type { BrowseOutcome } from "@/types";
  * crash would teach people to retry the thing that cannot work.
  */
 export const OUTCOME_TONE: Record<BrowseOutcome, string> = {
-  done: "text-emerald-600 dark:text-emerald-400",
+  done: "text-success",
   blocked: "text-warning-ink",
   exhausted: "text-foreground/60",
   failed: "text-destructive",

@@ -256,7 +256,7 @@ describe("WorkflowStats", () => {
 
     expect(screen.getByText("$2.00+")).toBeVisible();
     expect(screen.getByText("$0.50 of $0.50 this month, test runs included")).toHaveClass(
-      "text-destructive",
+      "text-destructive-ink",
     );
   });
 

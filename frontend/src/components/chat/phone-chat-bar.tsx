@@ -12,7 +12,6 @@ import { InboxCount } from "@/components/inbox/inbox-count";
 import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { LoadingState } from "@/components/states";
-import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { useConversationStore, useSidebarStore } from "@/stores";
@@ -58,7 +57,6 @@ export function PhoneChatBar({
   const hasThread = useConversationStore(
     (state) => openingThread || (!room && state.currentConversationId !== null),
   );
-  const unread = useUnreadNotificationCount();
   const slot = useContext(PhoneChatBarSlot);
   const [open, setOpen] = useState(false);
 
@@ -88,12 +86,6 @@ export function PhoneChatBar({
             className={control}
           >
             <Menu aria-hidden />
-            {unread.count > 0 && (
-              <span
-                aria-hidden
-                className="bg-destructive ring-background absolute top-2 right-2 size-2 rounded-full ring-2"
-              />
-            )}
           </button>
         )}
         <div

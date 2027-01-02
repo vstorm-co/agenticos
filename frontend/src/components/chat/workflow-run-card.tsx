@@ -54,7 +54,7 @@ function WorkflowRunCardView({ run, children }: { run: WorkflowRunPart; children
           <WorkflowRunStatusBadge status={run.status as WorkflowRunStatus} />
         </div>
         {children}
-        {run.error && <p className="text-destructive text-xs">{run.error}</p>}
+        {run.error && <p className="text-destructive-ink text-xs">{run.error}</p>}
         {run.runId && (
           <Link
             href={ROUTES.WORKFLOW_RUN_DETAIL(run.workflowId, run.runId)}

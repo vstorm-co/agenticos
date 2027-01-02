@@ -18,6 +18,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.services.group_quality import GroupQualityService
+from app.services.group_spend import GroupSpendService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -90,20 +91,30 @@ class _Org:
         await self.db.flush()
         return group
 
-    async def answer(
-        self, who: AuthContext, agent: Agent, rating: int, comment: str | None = None
+    async def run(
+        self, who: AuthContext, agent: Agent, *, surface: str = "web", **marks: object
     ) -> AgentRun:
-        """A run `who` started, its answer, and `who`'s thumb on it."""
+        """A finished run in `who`'s name."""
         run = AgentRun(
             organization_id=self.organization.id,
             agent_id=agent.id,
             user_id=who.user_id,
             status="completed",
-            surface="web",
+            surface=surface,
             started_at=datetime.now(UTC),
+            **marks,
         )
+        self.db.add(run)
+        await self.db.flush()
+        return run
+
+    async def answer(
+        self, who: AuthContext, agent: Agent, rating: int, comment: str | None = None
+    ) -> AgentRun:
+        """A run `who` started, its answer, and `who`'s thumb on it."""
+        run = await self.run(who, agent)
         conversation = Conversation(organization_id=self.organization.id, user_id=who.user_id)
-        self.db.add_all([run, conversation])
+        self.db.add(conversation)
         await self.db.flush()
         message = Message(
             conversation_id=conversation.id, role="assistant", content="answered", run_id=run.id
@@ -134,18 +145,7 @@ async def test_a_lead_sees_the_split_the_busiest_agents_and_the_worst_answers(
     # A widget visitor the lead stands in for as publisher: not the department's
     # own activity, so not in its ranking (Codex on #2062).
     for _ in range(3):
-        db.add(
-            AgentRun(
-                organization_id=org.organization.id,
-                agent_id=ledger.id,
-                user_id=lead.user_id,
-                status="completed",
-                surface="embed",
-                started_at=datetime.now(UTC),
-                initiated_by_publisher_fallback=True,
-            )
-        )
-    await db.flush()
+        await org.run(lead, ledger, surface="embed", initiated_by_publisher_fallback=True)
 
     quality = await GroupQualityService(db).detail(lead, finance.id, from_date=None, to_date=None)
 
@@ -160,6 +160,43 @@ async def test_a_lead_sees_the_split_the_busiest_agents_and_the_worst_answers(
         wrong.id,
         "Ledger",
     )
+
+
+async def test_the_agents_people_use_most_are_ones_they_started_themselves(
+    db: AsyncSession,
+) -> None:
+    """The department's month holds more: a table, a workflow and an eval in a member's name."""
+    org = await _Org(db).build()
+    anna = await org.member()
+    finance = await org.department("Finance", anna)
+    asked, unasked = await org.agent("Asked"), await org.agent("Unasked")
+    question = await org.run(anna, asked)
+    await org.run(anna, asked, surface="workflow", workflow_started_by_person=True)
+    await org.run(anna, unasked, parent_run_id=question.id)
+    for surface in ("follow_ups", "table", "workflow", "eval"):
+        await org.run(anna, unasked, surface=surface)
+
+    quality = await GroupQualityService(db).detail(
+        org.owner_ctx, finance.id, from_date=None, to_date=None
+    )
+    month = await GroupSpendService(db).month(org.owner_ctx)
+
+    assert [(use.name, use.run_count) for use in quality.top_agents] == [("Asked", 2)]
+    assert [(group.name, group.run_count) for group in month.items] == [("Finance", 5)]
+
+
+async def test_what_a_member_ran_in_another_organization_stays_there(db: AsyncSession) -> None:
+    org, elsewhere = await _Org(db).build(), await _Org(db).build()
+    anna = await org.member()
+    finance = await org.department("Finance", anna)
+    await org.run(anna, await org.agent("Here"))
+    await elsewhere.run(anna, await elsewhere.agent("Elsewhere"))
+
+    quality = await GroupQualityService(db).detail(
+        org.owner_ctx, finance.id, from_date=None, to_date=None
+    )
+
+    assert [(use.name, use.run_count) for use in quality.top_agents] == [("Here", 1)]
 
 
 async def test_the_overview_ranks_departments_least_helpful_first(db: AsyncSession) -> None:

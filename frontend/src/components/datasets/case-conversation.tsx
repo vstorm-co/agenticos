@@ -2,7 +2,6 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { BookCheck, Bot, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { cn } from "@/lib/utils";
@@ -18,28 +17,30 @@ function CaseTurn({
   label: string;
   text: string;
 }) {
-  const user = kind === "user";
-  const Icon = user ? UserRound : kind === "reference" ? BookCheck : Bot;
-  return (
-    <li className={cn("flex min-w-0 flex-col gap-2", user && "items-end")}>
-      <div className={cn("flex items-center gap-2", user && "flex-row-reverse")}>
-        <span
-          className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full"
-          aria-hidden
-        >
-          <Icon className="size-4" />
-        </span>
-        <h3 className="text-sm font-medium">{label}</h3>
-      </div>
-      {user ? (
-        <div className="bg-foreground/[0.07] max-w-[92%] rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-wrap">
+  if (kind === "user")
+    return (
+      <li className="flex min-w-0 flex-col items-end">
+        <h3 className="sr-only">{label}</h3>
+        <div className="bg-foreground/[0.07] max-w-[92%] rounded-2xl rounded-ee-md px-4 py-3 text-sm break-words whitespace-pre-wrap">
           {text}
         </div>
-      ) : (
-        <div className="prose-sm w-full min-w-0 text-base leading-relaxed wrap-anywhere">
-          <MarkdownContent content={text} inertImages />
-        </div>
-      )}
+      </li>
+    );
+  return (
+    <li
+      className={cn("min-w-0 space-y-1.5", kind === "reference" && "bg-card rounded-2xl px-4 py-3")}
+    >
+      <h3
+        className={cn(
+          "text-muted-foreground text-sm font-medium",
+          kind === "assistant" && "sr-only",
+        )}
+      >
+        {label}
+      </h3>
+      <div className="prose-sm w-full min-w-0 text-sm leading-relaxed wrap-anywhere">
+        <MarkdownContent content={text} inertImages />
+      </div>
     </li>
   );
 }

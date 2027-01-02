@@ -79,7 +79,7 @@ Use the fewest mechanisms that meet the goal, and reuse an existing resource bef
 
 ### Diagnose a failed run
 
-1. `agenticos:list_runs`, newest first. For "my last run", look at the newest run before filtering: it may not be the failed one, and `awaiting_answer` is a run paused on a question, not a failure. Then filter with `status: "failed"`, `agent_id`, `surface` or `started_from`. Each item already carries its `error`.
+1. `agenticos:list_runs`, newest first. Where the tool takes it, pass `include_background: false`: otherwise the newest run is often platform work, such as a follow-up suggestion or a watch's check that found nothing. For "my last run", look at the newest run before filtering: it may not be the failed one, and `awaiting_answer` is a run paused on a question, not a failure. Then filter with `status: "failed"`, `agent_id`, `surface` or `started_from`. Each item already carries its `error`.
 2. `agenticos:read_run_transcript` for the turns, then `agenticos:read_run_tool_call` for one call's arguments or result. A transcript holding only the user's message means the run recorded no assistant turn: say that the detail is in the server log, and reason from the error and the token counts.
 3. `agenticos:get_run` gives `prev_run_id`. Compare the failed run with the last one that completed: its `agent_version_id`, and the agent's `current_version_id` and `updated_at` from `agenticos:get_agent`. `updated_at` also moves on draft edits, so it is a weak signal of when a publish happened. A failure that starts right after a publish points at that version; a failure on an older version does not prove the published one fails.
 
@@ -97,7 +97,7 @@ Full detail, bindings and Improve: [reference/agents.md](reference/agents.md).
 
 ### Report spend
 
-`agenticos:get_spend` returns month to date and per-agent cost. When `partial_run_count` is above zero or a run has `cost_is_partial: true`, some runs used a model with no price: report the figure as a lower bound and give token counts.
+`agenticos:get_spend` returns month to date and per-agent cost. In `by_agent`, where the answer has it, `background_usd` is the part of `cost_usd` that was platform work: what the platform did on its own, and a watch's checks that found nothing. Subtract it before you compare agents, and name it separately in the report. When `partial_run_count` is above zero or a run has `cost_is_partial: true`, some runs used a model with no price: report the figure as a lower bound and give token counts. `background_partial_run_count` says how many of those runs were platform work: above zero, the platform work figure is a lower bound, and the agent's own cost is one only when `partial_run_count` is higher.
 
 ## Reference files
 

@@ -354,7 +354,7 @@ function ConnectionField({
         </SelectContent>
       </Select>
       {usable.length === 0 ? (
-        <p className="text-destructive text-xs">{error ?? t("organizationHasRegisteredNo")}</p>
+        <p className="text-destructive-ink text-xs">{error ?? t("organizationHasRegisteredNo")}</p>
       ) : (
         <p className="text-muted-foreground text-xs">{t("hostOperatorRegisteredCredential")}</p>
       )}
@@ -453,11 +453,11 @@ function RuntimeField({ connection, runtime, disabled, onChange }: RuntimeFieldP
       </Select>
 
       {error !== null && (
-        <p className="text-destructive text-xs">{t("runtimesUnreadable", { error })}</p>
+        <p className="text-destructive-ink text-xs">{t("runtimesUnreadable", { error })}</p>
       )}
 
       {error === null && runtime !== null && !known && !isLoading && runtimes.length > 0 && (
-        <p className="text-destructive text-xs">
+        <p className="text-destructive-ink text-xs">
           {t.rich("connectionNoLongerAllows", {
             runtime,
             code: (chunks) => <span className="font-mono">{chunks}</span>,

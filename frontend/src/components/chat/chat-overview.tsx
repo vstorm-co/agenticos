@@ -1,46 +1,33 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { Globe, Monitor, Shapes } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { ModelIcon } from "@/components/icons/model-icon";
-import { extractSources, sourceDocuments, sourceKey, type SourceItem } from "@/lib/chat-sources";
+import { sourceDocuments, sourceKey } from "@/lib/chat-sources";
 import { hostOf } from "@/lib/link-brands";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import type { Agent } from "@/types/agents";
-import type { ChatMessage } from "@/types";
 import { PanelRow, PanelRows, PanelSection } from "./chat-panel-parts";
 import { useRequiredChatWorkspace } from "./chat-workspace-context";
+import { usePanelScreens } from "./chat-panel-rail";
+import { VisualCards } from "./chat-visuals-panel";
 import { SourceMark } from "./source-mark";
 
-/** The most sources listed here; their own panel holds the rest. */
+/** The most drawings, and the most sources, listed here; their own panels hold the rest. */
 const ROWS = 4;
-
-/** Finished answers never change, and reading their tool results again on every token is not free. */
-const read = new WeakMap<ChatMessage, SourceItem[]>();
-
-function sourcesOf(message: ChatMessage, t: ReturnType<typeof useTranslations<"chat">>) {
-  const known = read.get(message);
-  if (known) return known;
-  const found = extractSources(message, t);
-  read.set(message, found);
-  return found;
-}
 
 /**
  * The top of the panel beside a chat: who answers and what it has cost, the browser
- * and computer it works in, and what it read. The files follow it.
+ * and computer it works in, and the latest it drew and read. The files follow it.
  */
 export function ChatOverview({
-  messages,
   agents = [],
   agentId,
   cost,
   children,
 }: {
-  messages: readonly ChatMessage[];
   agents?: readonly Agent[];
   /** Who answers here, unless somebody asked about another agent of this chat. */
   agentId?: string | null;
@@ -54,25 +41,9 @@ export function ChatOverview({
   const shown = workspace.shownAgent ?? agentId;
   const agent = agents.find((candidate) => candidate.id === shown);
   const openSources = useSourcesPanelStore((state) => state.open);
-  const sources = useMemo(
-    () =>
-      messages.flatMap((message) =>
-        message.role === "assistant" && !message.isStreaming ? sourcesOf(message, t) : [],
-      ),
-    [messages, t],
-  );
-  const documents = sourceDocuments(sources);
-  const screens = [
-    workspace.selection !== null && { panel: "visuals" as const, Icon: Shapes },
-    (workspace.browserId !== null || workspace.environmentPanels.includes("browser")) && {
-      panel: "browser" as const,
-      Icon: Globe,
-    },
-    workspace.environmentPanels.includes("desktop") && {
-      panel: "desktop" as const,
-      Icon: Monitor,
-    },
-  ].filter((screen) => screen !== false);
+  const { sources, visuals, openVisuals } = workspace;
+  const documents = sourceDocuments(sources).reverse();
+  const screens = usePanelScreens();
   return (
     <>
       {agent && (
@@ -102,15 +73,33 @@ export function ChatOverview({
       {children}
       {screens.length > 0 && (
         <PanelRows>
-          {screens.map(({ panel, Icon }) => (
+          {screens.map(({ panel, Icon, open }) => (
             <PanelRow
               key={panel}
               mark={<Icon aria-hidden />}
               name={t(`workspace.${panel}`)}
-              onOpen={() => workspace.openPanel(panel)}
+              onOpen={open}
             />
           ))}
         </PanelRows>
+      )}
+      {visuals.length > 0 && (
+        <PanelSection
+          title={t("workspace.visuals")}
+          actions={
+            visuals.length > ROWS && (
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-lg px-2 text-xs font-medium outline-none focus-visible:ring-2 max-md:min-h-11"
+                onClick={openVisuals}
+              >
+                {t("workspace.allVisuals", { count: visuals.length })}
+              </button>
+            )
+          }
+        >
+          <VisualCards visuals={visuals.slice(0, ROWS)} />
+        </PanelSection>
       )}
       {documents.length > 0 && (
         <PanelSection title={t("sourcesHeading")}>
@@ -131,7 +120,7 @@ export function ChatOverview({
                 <button
                   type="button"
                   className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-ring min-h-10 w-full rounded-xl px-3 text-start text-xs font-medium outline-none focus-visible:ring-2"
-                  onClick={() => openSources(sources)}
+                  onClick={() => openSources([...sources])}
                 >
                   {t("notes.all", { count: documents.length })}
                 </button>

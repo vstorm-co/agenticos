@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { InboxPage } from "./inbox-page";
+import type { Notification } from "@/lib/notifications-api";
 import type { ToolApproval } from "@/types/runs";
 import type { Suggestion } from "@/lib/suggestions-api";
 import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
@@ -31,6 +32,38 @@ const decideTool = vi.hoisted(() => vi.fn());
 const decideStep = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
+const inbox = vi.hoisted(() => {
+  const part = () => ({
+    notifications: [] as Notification[],
+    isLoading: false,
+    error: null as string | null,
+    hasMore: false,
+    isLoadingMore: false,
+    loadMore: vi.fn(),
+    refetch: vi.fn(),
+    markRead: vi.fn().mockResolvedValue(undefined),
+    markAllRead: vi.fn().mockResolvedValue(undefined),
+  });
+  return { part, parts: { waiting: part(), news: part(), done: part() }, unread: 0 };
+});
+const markElsewhere = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-notifications", () => ({
+  useNotificationInbox: (_enabled: boolean, name: "waiting" | "news" | "done") => inbox.parts[name],
+  useUnreadNotificationCount: () => ({ count: inbox.unread }),
+}));
+vi.mock("@/lib/notifications-api", () => ({ markAllNotificationsRead: markElsewhere }));
+const client = vi.hoisted(() => ({ invalidateQueries: vi.fn() }));
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...(await original<object>()),
+  useQueryClient: () => client,
+}));
+vi.mock("./notification-rows", () => ({
+  WaitingNotifications: ({ items }: { items: Notification[] }) =>
+    items.map((each) => <p key={each.id}>waits: {each.summary}</p>),
+  NewsRows: ({ items }: { items: Notification[] }) =>
+    items.map((each) => <p key={each.id}>news: {each.summary}</p>),
+  NewsRow: ({ item: each }: { item: Notification }) => <p>read: {each.summary}</p>,
+}));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
     suggestions: state.open,
@@ -168,7 +201,22 @@ function item(id: string, overrides: Partial<Suggestion> = {}): Suggestion {
   };
 }
 
+function news(id: string, overrides: Partial<Notification> = {}): Notification {
+  return {
+    id,
+    event_type: "run_completed",
+    summary: id,
+    context_url: null,
+    read_at: null,
+    created_at: "2026-10-23T06:00:00Z",
+    ...overrides,
+  };
+}
+
 beforeEach(() => {
+  inbox.parts = { waiting: inbox.part(), news: inbox.part(), done: inbox.part() };
+  inbox.unread = 0;
+  markElsewhere.mockReset().mockResolvedValue({ marked: 0 });
   pending.tools = [];
   pending.steps = [];
   pending.count = 0;
@@ -240,7 +288,7 @@ describe("parked chat questions", () => {
         screen.getByRole("link", { name: "Open chat: Delivery, question from Support" }),
       ).toHaveAttribute("href", "/chat?id=chat-1&question=chat-1%3Arun-1");
       expect(screen.getByRole("link", { name: /Open chat: Untitled chat/ })).toBeVisible();
-      expect(screen.getAllByLabelText("3 waiting")).toHaveLength(2);
+      expect(screen.getAllByLabelText("3 waiting")).toHaveLength(1);
       expect(screen.queryByRole("button", { name: /answer/i })).not.toBeInTheDocument();
     },
   );
@@ -255,8 +303,8 @@ describe("parked chat questions", () => {
     expect(state.push).not.toHaveBeenCalled();
   });
 
-  it("does not show parked questions under the routine-results filter", () => {
-    state.filter = "watches";
+  it("does not show parked questions among the news", () => {
+    state.filter = "new";
     render(<InboxPage />);
     expect(screen.queryByRole("heading", { name: "Questions waiting for you" })).toBeNull();
   });
@@ -325,10 +373,10 @@ describe("waiting workflow questions", () => {
       "/workflows/order-workflow/runs/order-run#workflow-question-format-step",
     );
     expect(within(section).getByRole("link", { name: /Order review.*Agent step/ })).toBeVisible();
-    expect(screen.getAllByLabelText("6 waiting")).toHaveLength(2);
+    expect(screen.getAllByLabelText("6 waiting")).toHaveLength(1);
   });
 
-  it.each(["watches", "done"])("hides workflow questions in %s", (filter) => {
+  it.each(["new", "done"])("hides workflow questions in %s", (filter) => {
     state.filter = filter;
     render(<InboxPage />);
     expect(screen.queryByRole("region", { name: "Workflow questions waiting for you" })).toBeNull();
@@ -383,38 +431,108 @@ describe("InboxPage", () => {
     const filter = screen.getByRole("combobox", { name: "Show" });
     expect(screen.queryByText("2 waiting")).not.toBeInTheDocument();
     await userEvent.click(filter);
-    await userEvent.click(screen.getByRole("option", { name: "Results" }));
-    expect(filter).toHaveTextContent("Results");
-    expect(state.shown).toEqual([urgent]);
+    await userEvent.click(screen.getByRole("option", { name: "New" }));
+    expect(filter).toHaveTextContent("New");
+    expect(screen.queryByTestId("rows")).not.toBeInTheDocument();
 
     await userEvent.click(filter);
-    await userEvent.click(screen.getByRole("option", { name: "Approvals" }));
-    expect(screen.queryByTestId("rows")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "Waiting for you" }));
+    expect(state.shown).toEqual([urgent, normal]);
   });
 
-  it("narrows what waits to what the routines found", async () => {
-    const finding = item("f", { kind: "finding" });
-    const urgent = item("u", { kind: "finding", urgent: true });
-    const routine = item("r");
-    state.open = [finding, urgent, routine];
+  it("keeps what waits and what is new in two parts, and each in its own tab", async () => {
+    state.open = [item("f")];
+    inbox.parts.waiting.notifications = [news("a run failed")];
+    inbox.parts.news.notifications = [news("a run finished")];
     render(<InboxPage />);
 
-    expect(screen.getByRole("heading", { name: "Inbox" })).toBeInTheDocument();
-    expect(screen.getByLabelText("3 waiting")).toBeInTheDocument();
-    expect(state.shown).toEqual([finding, urgent, routine]);
-    await chooseFilter("Results");
-    expect(state.shown).toEqual([finding, urgent]);
-    await chooseFilter("All");
-    expect(state.shown).toEqual([finding, urgent, routine]);
+    expect(screen.getAllByLabelText("2 waiting")).toHaveLength(1);
+    const waits = screen.getByRole("region", { name: "Waiting for you" });
+    expect(waits).toHaveTextContent("waits: a run failed");
+    expect(waits).not.toHaveTextContent("a run finished");
+    const fresh = screen.getByRole("region", { name: "New" });
+    expect(fresh).toHaveTextContent("news: a run finished");
+    await userEvent.click(within(fresh).getByRole("button", { name: "Mark all read" }));
+    expect(inbox.parts.news.markAllRead).toHaveBeenCalledOnce();
+
+    await chooseFilter("Waiting for you");
+    expect(screen.queryByText("news: a run finished")).toBeNull();
+    await chooseFilter("New");
+    expect(screen.queryByText("waits: a run failed")).toBeNull();
+    expect(screen.getByText("news: a run finished")).toBeInTheDocument();
   });
 
-  it("keeps personal context proposals out of routine results", async () => {
-    const personal = item("personal", { kind: "personal", payload: { personal_context: true } });
-    const routine = item("routine", { kind: "finding" });
-    state.open = [personal, routine];
+  it("leaves a part out when it has nothing, and says so in its own tab", async () => {
+    inbox.parts.news.notifications = [news("only news")];
+    const { rerender } = render(<InboxPage />);
+    expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+    expect(screen.queryByText("Nothing waits here")).toBeNull();
+
+    inbox.parts.news = inbox.part();
+    state.open = [item("f")];
+    rerender(<InboxPage />);
+    expect(screen.queryByRole("region", { name: "New" })).toBeNull();
+    await chooseFilter("New");
+    expect(screen.getByText("Nothing new")).toBeInTheDocument();
+  });
+
+  it("offers more of each part, and a retry of the one that failed", async () => {
+    inbox.parts.waiting.notifications = [news("w")];
+    inbox.parts.waiting.hasMore = true;
+    inbox.parts.news.error = "News is offline";
+    const { rerender } = render(<InboxPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(inbox.parts.waiting.loadMore).toHaveBeenCalledOnce();
+    expect(screen.getByText("News is offline")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(inbox.parts.news.refetch).toHaveBeenCalledOnce();
+
+    inbox.parts.waiting.error = "Offline";
+    inbox.parts.news = { ...inbox.part(), isLoading: true };
+    rerender(<InboxPage />);
+    expect(screen.getByText("Offline")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(inbox.parts.waiting.refetch).toHaveBeenCalledOnce();
+  });
+
+  it("reads the notifications of what the inbox lists as itself, once it is open", async () => {
+    inbox.unread = 3;
+    markElsewhere.mockResolvedValueOnce({ marked: 2 });
+    const { unmount } = render(<InboxPage />);
+    await waitFor(() => expect(markElsewhere).toHaveBeenCalledWith(undefined, "elsewhere"));
+    unmount();
+    markElsewhere.mockRejectedValueOnce(new Error("offline"));
     render(<InboxPage />);
-    await chooseFilter("Results");
-    expect(state.shown).toEqual([routine]);
+    await waitFor(() => expect(markElsewhere).toHaveBeenCalledTimes(2));
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("lists what was read among what was answered, by time, a page at a time", async () => {
+    state.filter = "done";
+    state.history = [
+      item("took", { status: "accepted", created_at: "2026-10-23T07:00:00Z" }),
+      item("older", { status: "accepted", created_at: "2026-10-01T07:00:00Z" }),
+    ];
+    inbox.parts.done.notifications = [
+      news("later", { created_at: "2026-10-23T08:00:00Z", read_at: "2026-10-23T09:00:00Z" }),
+      news("earlier", { created_at: "2026-10-22T08:00:00Z" }),
+    ];
+    inbox.parts.done.hasMore = true;
+    render(<InboxPage />);
+    const text = screen.getByRole("tabpanel").textContent ?? "";
+    expect(text.indexOf("read: later")).toBeLessThan(text.indexOf("Title took"));
+    expect(text.indexOf("Title took")).toBeLessThan(text.indexOf("read: earlier"));
+    expect(text).not.toContain("Title older");
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(inbox.parts.done.loadMore).toHaveBeenCalledOnce();
+  });
+
+  it("retries the read notifications when they could not be listed", async () => {
+    state.filter = "done";
+    inbox.parts.done.error = "Offline";
+    render(<InboxPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(inbox.parts.done.refetch).toHaveBeenCalledOnce();
   });
 
   it("says nothing waits, and sends the person to set up a watch", async () => {
@@ -423,18 +541,17 @@ describe("InboxPage", () => {
     expect(screen.queryByText("Nothing waiting")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Set up a routine" }));
     expect(state.push).toHaveBeenCalledWith("/routines");
-
-    // No approval waiting is not a reason to set up a watch.
-    await chooseFilter("Approvals");
-    expect(screen.queryByRole("button", { name: "Set up a routine" })).toBeNull();
   });
 
   it("opens already narrowed to what a link asked for, and ignores what it does not know", () => {
     state.open = [item("f", { kind: "finding" }), item("r")];
     state.filter = "watches";
     const { unmount } = render(<InboxPage />);
-    expect(screen.getByRole("tab", { name: /^Results/ })).toHaveAttribute("aria-selected", "true");
-    expect(state.shown.map((each) => each.id)).toEqual(["f"]);
+    expect(screen.getByRole("tab", { name: /^Waiting for you/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(state.shown.map((each) => each.id)).toEqual(["f", "r"]);
     unmount();
 
     state.filter = "spam";
@@ -491,12 +608,13 @@ it("shows a retry for a failed read instead of claiming nothing waits", async ()
 });
 
 it("applies a watch-filter link while the inbox is already open", () => {
-  const finding = item("finding", { kind: "finding" });
-  state.open = [finding, item("routine")];
+  inbox.parts.news.notifications = [news("fresh")];
+  state.open = [item("finding", { kind: "finding" })];
   const { rerender } = render(<InboxPage />);
   state.filter = "watches";
   rerender(<InboxPage />);
-  expect(state.shown).toEqual([finding]);
+  expect(state.shown).toEqual(state.open);
+  expect(screen.queryByText("news: fresh")).toBeNull();
 });
 
 it("lets the person retry a failed Done history read", async () => {
@@ -528,11 +646,14 @@ it("draws the filters as the page's tabs, not as controls inside the card", asyn
   expect(screen.getByRole("tablist", { name: "Show" })).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-  await chooseFilter("Approvals");
-  expect(screen.getByRole("tab", { name: "Approvals" })).toHaveAttribute("aria-selected", "true");
+  await chooseFilter("Waiting for you");
+  expect(screen.getByRole("tab", { name: "Waiting for you" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   expect(screen.getByRole("tabpanel")).toHaveAttribute(
     "id",
-    screen.getByRole("tab", { name: "Approvals" }).getAttribute("aria-controls"),
+    screen.getByRole("tab", { name: "Waiting for you" }).getAttribute("aria-controls"),
   );
 });
 
@@ -566,7 +687,7 @@ describe("approvals waiting on the reader", () => {
     expect(section.closest("[data-list-layout]")).toHaveClass("md:flex-1");
     // A call whose agent the queue could not name still says where it came from.
     expect(section).toHaveTextContent("An agent");
-    expect(screen.getAllByLabelText("2 waiting")).toHaveLength(2);
+    expect(screen.getAllByLabelText("2 waiting")).toHaveLength(1);
     // Something waits, so the inbox does not say nothing does.
     expect(screen.queryByText("Nothing waits here")).toBeNull();
   });
@@ -708,19 +829,19 @@ describe("approvals waiting on the reader", () => {
       "href",
       "/runs?tab=approvals",
     );
-    expect(screen.getAllByLabelText("7 waiting")).toHaveLength(2);
+    expect(screen.getAllByLabelText("7 waiting")).toHaveLength(1);
   });
 
-  it("stays among the approvals and out of routine results", () => {
+  it("stays among what waits and out of the news", () => {
     state.filter = "approvals";
     const { unmount } = render(<InboxPage />);
     expect(screen.getByRole("region", { name: "Approval requests" })).toBeInTheDocument();
     unmount();
 
-    state.filter = "watches";
+    state.filter = "new";
     render(<InboxPage />);
     expect(screen.queryByRole("region", { name: "Approval requests" })).toBeNull();
-    expect(screen.getByText("Nothing waits here")).toBeInTheDocument();
+    expect(screen.getByText("Nothing new")).toBeInTheDocument();
   });
 
   it("claims no count and no empty inbox while the approvals are still read", () => {

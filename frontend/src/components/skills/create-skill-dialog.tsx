@@ -352,7 +352,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   onChange={(next) => edit("content", next)}
                   footer={
                     errors.content ? (
-                      <p className="text-destructive text-xs">{errors.content}</p>
+                      <p className="text-destructive-ink text-xs">{errors.content}</p>
                     ) : undefined
                   }
                 />
@@ -412,7 +412,7 @@ function FieldNote({
 }) {
   if (error)
     return (
-      <p id={id} className="text-destructive text-xs">
+      <p id={id} className="text-destructive-ink text-xs">
         {error}
       </p>
     );

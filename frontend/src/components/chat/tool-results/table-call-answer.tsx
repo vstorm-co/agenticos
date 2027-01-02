@@ -128,7 +128,7 @@ export function TableCallAnswerView({
       <div className="space-y-1 text-xs">
         <p>{t("imported", { created: answer.created, updated: answer.updated })}</p>
         {answer.failed.length > 0 && (
-          <ul className="text-destructive space-y-0.5">
+          <ul className="text-destructive-ink space-y-0.5">
             {answer.failed.map((row) => (
               <li key={row.index} className="line-clamp-2 break-words">
                 {t("importFailed", { row: row.index + 1, reason: row.message })}

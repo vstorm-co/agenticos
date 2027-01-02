@@ -128,7 +128,7 @@ export function ToolBudgetsEditor({
         </ul>
       )}
       {invalidIds.length > 0 && (
-        <p id={errorId} role="alert" className="text-destructive text-xs">
+        <p id={errorId} role="alert" className="text-destructive-ink text-xs">
           {t("invalid")}
         </p>
       )}

@@ -32,7 +32,7 @@ export function SubscriptionAccountUsage({
           <p className="text-muted-foreground text-xs">{t("usageAndLimits")}</p>
         )}
         {query.error ? (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {t("usageFailed")}
           </p>
         ) : !query.isLoading && !reported ? (

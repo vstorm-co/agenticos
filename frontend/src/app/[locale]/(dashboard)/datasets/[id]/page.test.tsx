@@ -7,6 +7,8 @@ import { ApiError } from "@/lib/api-error";
 import { datasetFixture } from "@/test-utils/datasets";
 import { arm, evalRun } from "@/test-utils/eval-runs";
 import { DEFAULT_SCORING } from "@/lib/scoring";
+import { draftOf } from "@/components/datasets/case-form";
+import * as copies from "@/lib/unsaved-copies";
 import DatasetPage from "./page";
 
 const state = vi.hoisted(() => ({
@@ -31,6 +33,7 @@ const state = vi.hoisted(() => ({
   findTwin: vi.fn(),
   runs: [] as unknown[],
   versions: [] as unknown[],
+  answers: new Map<string, unknown>(),
 }));
 vi.mock("@/hooks/use-agents", async (original) => ({
   ...(await original<typeof import("@/hooks/use-agents")>()),
@@ -54,7 +57,51 @@ vi.mock("@/hooks/use-eval-runs", async (original) => ({
   useEvalCases: () => ({ cases: [] }),
 }));
 vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
-vi.mock("@/hooks/use-latest-answers", () => ({ useLatestAnswers: () => new Map() }));
+vi.mock("@/hooks/use-latest-answers", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-latest-answers")>()),
+  useLatestAnswers: () => state.answers,
+  useAnswersBy: () => [],
+}));
+vi.mock("@/components/datasets/from-conversations", () => ({
+  ConversationPicker: ({
+    onPick,
+    onScratch,
+  }: {
+    onPick: (chat: unknown) => void;
+    onScratch?: () => void;
+  }) => (
+    <section aria-label="From real conversations">
+      <button onClick={() => onPick({ id: "chat-1" })}>a chat</button>
+      {onScratch && <button onClick={onScratch}>from scratch</button>}
+    </section>
+  ),
+  ConversationQuestion: ({
+    onClose,
+    onKept,
+    onCorrect,
+  }: {
+    onClose: () => void;
+    onKept: () => void;
+    onCorrect: (taken: unknown) => void;
+  }) => (
+    <aside aria-label="The chat">
+      <button onClick={onClose}>close chat</button>
+      <button onClick={onKept}>keep</button>
+      <button onClick={() => onCorrect({ input: "Taken", counter_example: "Wrong" })}>
+        correct
+      </button>
+    </aside>
+  ),
+}));
+vi.mock("@/components/evals/start-eval-dialog", () => ({
+  StartEvalDialog: ({
+    caseIds,
+    onOpenChange,
+  }: {
+    caseIds: string[];
+    onOpenChange: (open: boolean) => void;
+  }) => <button onClick={() => onOpenChange(false)}>asking {caseIds.join()}</button>,
+}));
 vi.mock("@/hooks/use-datasets", () => ({
   useDataset: () => ({
     dataset: state.metadataLoading
@@ -205,16 +252,17 @@ describe("the dataset page", () => {
     expect(screen.getByRole("heading", { name: "refunds" })).toBeVisible();
   });
 
-  it("uses the case table while case rows load instead of a card grid", async () => {
+  it("keeps the list and the open question in place while they load", async () => {
     state.casesLoading = true;
     const refresh = await mount();
-    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("columnheader", { name: "Question" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Cases" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("complementary", { name: "Case" })).toBeVisible();
     state.casesLoading = false;
     state.cases = [CASE];
     state.total = 1;
     await refresh();
-    expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("list", { name: "Cases" })).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("complementary", { name: "Case" })).toHaveTextContent("30 days");
   });
 
   it("keeps both creation buttons mounted and disabled while reading a pinned version", async () => {
@@ -349,7 +397,9 @@ describe("the dataset page", () => {
     refresh();
     state.linked = null;
     refresh();
-    expect(screen.queryByRole("heading", { name: "Case" })).toBeNull();
+    // The question read last stays beside the list, with nothing to close.
+    const panel = screen.getByRole("complementary", { name: "Case" });
+    expect(within(panel).queryByRole("button", { name: "Close" })).toBeNull();
   });
 
   it("opens the case a link names, once, and edits it from there", async () => {
@@ -361,6 +411,7 @@ describe("the dataset page", () => {
     expect(dialog).toHaveTextContent("How long is the return window?");
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save case" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Other checks" }));
     expect(screen.getByText("keys of c1")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -551,7 +602,8 @@ describe("what testing found", () => {
     ];
     await mount();
     expect(screen.getByText("An agent you cannot see answers 3 of 4 questions well")).toBeVisible();
-    expect(screen.getByRole("region", { name: "Version by version" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "By version" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("versions");
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
@@ -581,5 +633,131 @@ describe("what testing found", () => {
     expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
     await choose("Version");
     expect(screen.getByRole("combobox", { name: "Version" })).toBeInTheDocument();
+  });
+});
+
+describe("the questions beside the one that is open", () => {
+  const SECOND = {
+    ...CASE,
+    id: "r2",
+    case_id: "c2",
+    input: "Who pays?",
+    reference_answer: "We do",
+  };
+  const panel = () => screen.getByRole("complementary", { name: "Case" });
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/datasets/d1");
+    state.datasetError = null;
+    state.canEdit = true;
+    state.agentsRun = true;
+    state.linked = null;
+    state.linkedCase = undefined;
+    state.linkedError = null;
+    state.version = null;
+    state.tab = null;
+    state.cases = [CASE, SECOND];
+    state.total = 2;
+    state.runs = [];
+    state.answers = new Map();
+  });
+
+  it("opens the first question, steps to the next, and edits it in place", async () => {
+    state.answers = new Map([["c2", { agentId: "a1", passed: true, answer: "Us", error: null }]]);
+    await mount();
+    expect(panel()).toHaveTextContent("30 days");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Next question" }));
+    expect(panel()).toHaveTextContent("We do");
+    expect(panel()).toHaveTextContent("What the agent said");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Edit" }));
+    expect(within(panel()).getByLabelText("Reference answer")).toHaveValue("We do");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Cancel" }));
+    expect(within(panel()).queryByRole("button", { name: "Save case" })).toBeNull();
+    expect(panel()).toHaveTextContent("We do");
+  });
+
+  it("edits the question that stands open before anything is picked", async () => {
+    await mount();
+    await userEvent.click(within(panel()).getByRole("button", { name: "Edit" }));
+    await userEvent.type(within(panel()).getByLabelText("Reference answer"), " at most");
+    expect(within(panel()).getByLabelText("Reference answer")).toHaveValue("30 days at most");
+  });
+
+  it("restores an unsaved edit of the question that already stands open", async () => {
+    state.linkedCase = CASE;
+    vi.spyOn(copies, "readCopies").mockReturnValueOnce([
+      {
+        key: "kept",
+        place: "case:c1",
+        base: 3,
+        savedAt: "2026-12-30T10:00:00Z",
+        value: { draft: { ...draftOf(CASE as never), input: "How long for shoes?" }, json: null },
+      },
+    ]);
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(within(panel()).getByLabelText(/^User message/)).toHaveValue("How long for shoes?"),
+    );
+  });
+
+  it("asks one question again", async () => {
+    await mount();
+    await userEvent.click(within(panel()).getByRole("button", { name: "Ask it again" }));
+    await userEvent.click(screen.getByRole("button", { name: "asking c1" }));
+    expect(screen.queryByRole("button", { name: "asking c1" })).toBeNull();
+  });
+
+  it("writes a new question beside the conversations it may come from", async () => {
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Add another question" }));
+    const form = () => screen.getByRole("complementary", { name: "Add case" });
+    expect(form()).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "from scratch" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "close chat" }));
+    expect(form()).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "correct" }));
+    expect(within(form()).getByLabelText(/^User message/)).toHaveValue("Taken");
+    expect(within(form()).getByLabelText("Counter-example")).toHaveValue("Wrong");
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "from scratch" }));
+    expect(within(form()).getByLabelText(/^User message/)).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "keep" }));
+    expect(panel()).toHaveTextContent("30 days");
+  });
+
+  it("goes from the window of a first question to the conversations and back", async () => {
+    state.cases = [];
+    state.total = 0;
+    await mount();
+    await userEvent.click(screen.getAllByRole("button", { name: "Add case" }).at(-1)!);
+    const dialog = screen.getByRole("dialog", { name: "Add case" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "From real conversations" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "from scratch" }));
+    expect(screen.getByRole("dialog", { name: "Add case" })).toBeInTheDocument();
+  });
+
+  it("gives the versions the page until a question is opened", async () => {
+    state.tab = "versions";
+    state.runs = [
+      evalRun(),
+      evalRun({
+        id: "run-0",
+        created_at: "2026-10-12T10:00:00Z",
+        arms: [arm({ version_number: 6 })],
+      }),
+    ];
+    await mount();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await userEvent.click(screen.getByText("Who pays?"));
+    expect(panel()).toHaveTextContent("We do");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Questions" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBeNull();
   });
 });

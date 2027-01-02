@@ -1,5 +1,5 @@
 ---
-source_sha: "ce0258ff47f5"
+source_sha: "9f18b0274c66"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -107,7 +107,7 @@ archivo que puede abrir, y uno sin workspace recibe el texto en su prompt.
 | **Imágenes** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Se guardan tal cual. Se envían al LLM como `BinaryContent` para análisis de visión. |
 | **TIFF** | image/tiff | .tiff, .tif | Se guarda tal cual; se convierte a página(s) PNG en el momento de mostrarlo al modelo, con el tope `CHAT_TIFF_MAX_INLINE_PAGES`. No se muestra en línea en el navegador — se sirve como descarga. |
 | **PDF** | application/pdf | .pdf | Texto extraído con el parser de PDF configurado. Se añade al prompt como contexto. |
-| **DOCX** | …wordprocessingml.document | .docx | Párrafos y tablas, en el orden del documento, con `python-docx`; cada tabla se convierte en una tabla markdown. Se añaden al prompt como contexto. |
+| **DOCX** | …wordprocessingml.document | .docx | Encabezados de página, luego párrafos y tablas en el orden del documento y luego pies de página, con `python-docx`; cada tabla se convierte en una tabla markdown, un cuadro de texto sigue a su párrafo los cambios registrados se leen como aceptados, y los números de lista, las notas al pie, las casillas de los formularios, las ecuaciones, los valores de un gráfico y el lugar de una imagen se escriben donde están. Los comentarios se leen solo aquí, nunca para una base de conocimiento ni un workflow. Se añaden al prompt como contexto. |
 | **DOC** | application/msword | .doc | Convertido a texto mediante un subproceso gestionado de LibreOffice (`soffice`). Necesita LibreOffice en la imagen; si falta, el texto se informa como no disponible. |
 | **Hoja de cálculo** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Cada hoja se lee, se nombra y sus filas se separan por tabuladores — `openpyxl` para OOXML, `xlrd` para el `.xls` heredado, `odfpy` para `.ods`. Se añade al prompt como contexto. |
 | **Presentación** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Texto de las formas, celdas de tabla y notas de diapositiva con `python-pptx` (`.pptx`) u `odfpy` (`.odp`). Se añade al prompt como contexto. |
@@ -715,8 +715,10 @@ cortarse en otros puntos.
 `.txt` y `.md` los lee el lector de texto integrado sea cual sea el parser de la
 colección. Cualquier otro formato va al parser de la colección, y el conjunto lo
 sigue. Un `.docx` va al parser cuando lee Word y, si no, al lector de Word
-integrado, que conserva títulos, tablas (como tablas markdown) e hipervínculos a
-direcciones web (como enlaces markdown) en el orden del documento:
+integrado, que conserva títulos, tablas (como tablas markdown), números de lista,
+notas al pie, valores de gráficos, imágenes descritas e hipervínculos a direcciones
+web (como enlaces markdown) en el orden del documento, y omite encabezados de página,
+pies de página y comentarios:
 
 | Parser | Lee además | Necesita |
 |--------|-----------|-------|

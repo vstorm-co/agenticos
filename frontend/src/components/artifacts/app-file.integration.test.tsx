@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useOrgStore } from "@/stores";
+import { connectHtmlFrame } from "@/test-utils/html-frame";
 import * as office from "@/lib/artifact-slides-api";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
@@ -258,6 +259,9 @@ it.each(["html", "document", "deck"])("inserts a card onto the active %s surface
     expect(JSON.stringify(convert.mock.calls[0])).not.toContain("app-file:");
   } else if (mode === "html") {
     expect(latest).toBe(initial.replace("</main>", htmlFile(card) + "</main>"));
+    const frame = connectHtmlFrame();
+    frame.connect();
+    frame.pick(1);
     await user.selectOptions(screen.getByLabelText("Display as"), "link");
     expect(latest).toContain('data-display="link"');
     await user.click(button("Remove object"));
@@ -348,7 +352,7 @@ it.each([
   ["video/webm", "video/webm", "video"],
   ["audio/mpeg", "audio/mpeg", "audio"],
 ])(
-  "only sends %s to the isolated preview's own channel and selects by source offset",
+  "only sends %s to the isolated preview's own channel and selects by block",
   async (mime, responseType, kind) => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -357,40 +361,25 @@ it.each([
     );
     const value = "<h2>One</h2><p>Two</p>" + htmlFile(appFile.parse({ ...meta, mime }));
     const view = mount(<HtmlEditor value={value} onChange={vi.fn()} onSelectText={vi.fn()} />);
-    const frame = screen.getByTitle<HTMLIFrameElement>("Preview");
-    const channel = frame.srcdoc.match(/data-channel="([^"]+)"/)?.[1];
-    expect(channel).toBeTruthy();
-    const endpoints = new MessageChannel();
-    const send = vi.spyOn(endpoints.port1, "postMessage");
-    function connect(data: string | undefined, origin = "null") {
-      fireEvent(
-        window,
-        new MessageEvent("message", {
-          source: frame.contentWindow,
-          origin,
-          data,
-          ports: [endpoints.port1],
-        }),
-      );
-    }
+    const { connect, say, pick, sent, close } = connectHtmlFrame();
     try {
       connect("wrong");
-      connect(channel, "https://outside.test");
-      expect(send).not.toHaveBeenCalled();
-      connect(channel);
+      connect(undefined, "https://outside.test");
+      expect(sent).not.toHaveBeenCalled();
+      connect();
       await waitFor(() =>
-        expect(send).toHaveBeenCalledWith(
+        expect(sent).toHaveBeenCalledWith(
           expect.objectContaining({ kind, blob: expect.anything() }),
         ),
       );
-      await act(async () => endpoints.port2.postMessage("invalid offset"));
-      expect(screen.getByRole("textbox")).toHaveValue("One");
-      await act(async () => endpoints.port2.postMessage(value.indexOf("<p>")));
-      await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Two"));
+      say("invalid block");
+      expect(screen.queryByRole("toolbar")).toBeNull();
+      pick(1);
+      fireEvent.click(screen.getByRole("button", { name: "Edit text" }));
+      expect(screen.getByRole("textbox", { name: "Text" })).toHaveValue("Two");
     } finally {
       view.unmount();
-      endpoints.port1.close();
-      endpoints.port2.close();
+      close();
     }
   },
 );

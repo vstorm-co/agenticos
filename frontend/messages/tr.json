@@ -14,7 +14,7 @@
     "publishShort": "Yayınla",
     "publish": "Değişiklikleri yayımla",
     "saving": "Kaydediliyor…",
-    "saved": "Kaydedildi",
+    "saved": "Tüm değişiklikler kaydedildi",
     "offline": "Bağlantı kesildi",
     "copy": "Kopyasını kaydet",
     "preview": "Önizleme",
@@ -58,7 +58,6 @@
     "agentWorking": "Öneriler hazırlanıyor…",
     "shareSuggestion": "Öneriyi paylaş",
     "changes": "Değişiklikler",
-    "workingCopy": "Çalışma kopyası",
     "confirm": "Onayla",
     "cancel": "İptal",
     "anonymous": "Eski üye",
@@ -67,7 +66,34 @@
     "selectHint": "Değişiklik önermek için metin seçin.",
     "dataHint": "Başvuruyu bir metin kutusuna veya bir grafik değerinin yerine yapıştırın.",
     "copied": "Başvuru kopyalandı",
-    "currentValues": "Geçerli değerler"
+    "currentValues": "Geçerli değerler",
+    "useIt": "Kullan",
+    "resolved": "Çözüldü",
+    "replyTo": "Yanıtla…",
+    "otherColour": "Başka renk",
+    "pixels": "{size} px",
+    "elementTools": "Bu öğeyi değiştir",
+    "editText": "Metni düzenle",
+    "askAgent": "{name} ajanına sor",
+    "element": "Öğe",
+    "sayWhat": "Ya da neyin değişeceğini yazın…",
+    "fields": {
+      "heading": "Başlık",
+      "price": "Fiyat",
+      "link": "Bağlantı",
+      "button": "Düğme",
+      "cell": "Hücre",
+      "item": "Liste öğesi",
+      "text": "Metin"
+    },
+    "sizes": {
+      "small": "Küçük",
+      "medium": "Orta",
+      "large": "Büyük",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "Klavyeyi gizle",
@@ -775,16 +801,8 @@
     "markAllRead": "Tümünü okundu işaretle",
     "loadMore": "Daha fazla yükle",
     "failedLoad": "Bildirimler yüklenemedi",
-    "unreadCount": "{count, plural, =1 {1 okunmamış bildirim} other {# okunmamış bildirim}}",
     "rowUnread": "Okunmadı",
     "rowRead": "Okundu",
-    "empty": {
-      "title": "Henüz bildirim yok",
-      "description": "Budget uyarıları, onaylar, run hataları ve daha fazlası burada görünecek."
-    },
-    "clearAll": "Tümünü temizle",
-    "dismissRow": "Kapat",
-    "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
       "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
@@ -822,7 +840,8 @@
         "not_completed": "Kontrolü başarıyla tamamlanmadı; Etkinlik'i inceleyin.",
         "budget_paused": "Kontrolü bir run sınırına ulaştı; Etkinlik'i ve budget'ını inceleyin.",
         "delivery_unavailable": "Kaynak sohbeti kullanılamıyor. Teslim hedefini inceleyin.",
-        "watch_auto_stopped": "{failures, plural, one {# başarısız kontrolden} other {# başarısız kontrolden}} sonra otomatik olarak duraklatıldı. Etkinlik'i inceleyin ve hazır olduğunda sürdürün."
+        "watch_auto_stopped": "{failures, plural, one {# başarısız kontrolden} other {# başarısız kontrolden}} sonra otomatik olarak duraklatıldı. Etkinlik'i inceleyin ve hazır olduğunda sürdürün.",
+        "finding_not_saved": "Bir şey buldu ama kaydedilemedi. Kaynağını kendiniz kontrol edin."
       },
       "capabilityRequested": "{requester}, {agent} için {capability} istedi: {reason}",
       "suggestionsReady": "AgenticOS'ta sizin için {count, plural, one {yeni bir öneri} other {# yeni öneri}} var.",
@@ -898,8 +917,7 @@
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
       "memoryDeadlineChange": "{name} · {change, select, changed {Tarih değişti} cancelled {Tarih iptal edildi} other {Tarih incelenmeli}} · {before} → {after} · {source, select, gmail {Gmail} webhook {İmzalı webhook} other {İncelenen bellek}}",
       "briefingNeedsModel": "Öneriler açık ama henüz model seçilmedi. Yapay zekâ ve hizmetler bölümünden bir model seçin."
-    },
-    "repeated": "{count} kez tekrarlandı"
+    }
   },
   "billing": {
     "description": "{org} için aboneliğinizi yönetin.",
@@ -4790,7 +4808,6 @@
       "draftDiscarded": "Taslak yayımlanan son sürüme sıfırlandı.",
       "discardVersionChanged": "Daha yeni bir sürüm yayımlandı. Taslağı atmadan önce yeni sürümü incele.",
       "duplicate": "Çoğalt",
-      "eachPublishFreezesSpec": "Her yayımlama bir spec sürümünü sabitler. Run kayıtları kullanılan sürümü tutar; böylece agentın geçen salı ne yaptığı, sonradan yapılan birçok düzenlemeden sonra da açıklanabilir. Geri yükleme, eski sürümün kopyası olarak yeni bir sürüm yayımlar. Zaman çizelgesi geri alma işlemini gösterir; hatalı sürüm hiç yaşanmamış gibi davranmaz.",
       "environments": "Ortamlar",
       "filterByStatus": "Durum",
       "filterByCategory": "Kategori",
@@ -5352,7 +5369,7 @@
         "noTimeZone": "Ayarlanmadı"
       },
       "prefSuggestion": "Size yönelik öneriler",
-      "prefSuggestionTrigger": "AgenticOS tekrar ettiğiniz bir isteği, rol paketini veya profilinizi yapılandırmanın faydalı olabileceğini fark etti. Günde en fazla bir kez, yalnızca size gönderilir.",
+      "prefSuggestionTrigger": "AgenticOS ayarlamaya değer bir şey fark etti, örneğin tekrar ettiğiniz bir istek için bir rutin. Günde en fazla bir kez, yalnızca size gönderilir.",
       "prefCapabilityRequested": "Capability talebi",
       "prefCapabilityRequestedTrigger": "Birisi agentlarınızdan birinde eksik olan bir capability istedi. Agentın sahibine kişi ve capability başına bir kez bildirilir.",
       "prefFinding": "İzleme rutinlerinizin bulguları",
@@ -5412,7 +5429,7 @@
       "prefContentReported": "Bildirilen mesajlar",
       "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
       "prefTableCellsReview": "İncelenecek hücreler",
-      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
+      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi veya onları dolduramadı. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
       "prefMemoryDeadlineChange": "Bellekteki tarih değişiklikleri",
       "prefMemoryDeadlineChangeTrigger": "Erişebildiğiniz ortak bir taahhüdün tarihi değişti, iptal edildi veya incelenmeli."
     },
@@ -6432,15 +6449,13 @@
       "openTheChatBehind": "Bu runın gerçekleştiği sohbeti aç",
       "openTheRunItCame": "Kaynak runı aç",
       "openTheTraceInLogfire": "Logfire içindeki trace kaydını aç",
-      "othersRanAgents": "{count, plural, =1 {En az bir agent çalıştıran 1 kişi daha} other {En az bir agent çalıştıran # kişi daha}}",
-      "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}.",
+      "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}, platform işleri hariç.",
       "perPersonDisclosure": "Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür.",
       "perRun": "Run başına maliyet",
       "perVersionCompleted": "tamamlandı",
       "perVersionCostPerRun": "run başına",
       "perVersionLatency": "p95",
       "personColumn": "Kişi",
-      "askedByColumn": "İsteyen",
       "personFilter": "Kişi",
       "previousRun": "Önceki run",
       "problemsOnly": "Sorunlar",
@@ -6494,7 +6509,7 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
-      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "organizationSpendIncludes": "Platform işleri, dizin oluşturma ve iş akışı ücretleri dahildir.",
       "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
@@ -6541,7 +6556,7 @@
       "version": "sürüm",
       "versionFilter": "Sürüm",
       "versionStripCouldNot": "Sürüme göre özet okunamadı",
-      "versionsCaption": "Son 30 gün gösterilir; bu nedenle sürümün run sayısı aşağıdaki tüm geçmiş tablosundakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.",
+      "versionsCaption": "Seçilen dönem; eval'ler, platform işleri ve kanallardaki otomatik yanıtlar hariç. Bu nedenle sürümün run sayısı aşağıdaki tablodakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. {delegated, select, no {Runlara, bu sürümün temsilci olarak yaptığı işler dahil değildir.} other {Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.}} Tablonun diğer filtreleri burada geçerli değildir.",
       "versionsTitle": "Sürüme göre",
       "whatWentIn": "Neler girdi",
       "whatYourAgentsDid2": "Agentlarınızın yaptıkları, maliyetleri ve kullanıcı bekleyen işler.",
@@ -6565,8 +6580,8 @@
       "anAgent": "Bir agent",
       "decidedSection": "Karar verildi",
       "waitingSection": "Sizden yanıt bekliyor",
-      "share": "Paylaş",
-      "monthAgainstCap": "Bu ay ${cap} sınırının ${spent} kadarı harcandı",
+      "share": "Pay",
+      "monthAgainstCap": "Bu ay {cap} sınırının {spent} kadarı harcandı",
       "spendOverTime": "Zamana göre harcama",
       "actionInService": "{service} içinde {action}",
       "approvalDetails": "Ayrıntılar",
@@ -6604,7 +6619,6 @@
       "stepApprovalLength": "{count, number} / {max, number} karakter",
       "stepApprovalNotYours": "Yalnızca bu adımda adı belirtilen kişiler karar verebilir.",
       "stepApprovalEdited": "Düzenlendi",
-      "surfaceProactive": "Proaktif",
       "surfaceTable": "Tablo",
       "standaloneRequest": "Model isteği",
       "standaloneResponse": "Model yanıtı",
@@ -6679,7 +6693,41 @@
       },
       "undoAnswer": "Geri al",
       "sourceFilter": "Kaynak",
-      "runNeedsPermission": "Bir run’ı görüntülemek için bu hesapta bulunmayan runs:view izni gerekir. Kuruluş yöneticisinden yardım isteyin."
+      "runNeedsPermission": "Bir run’ı görüntülemek için bu hesapta bulunmayan runs:view izni gerekir. Kuruluş yöneticisinden yardım isteyin.",
+      "narrowedToDirectRuns": "Bir agenta indirildi; başka biri adına temsilci olarak yaptığı işler hariç.",
+      "approvalsOfEveryGroup": "Bu kuyruk tüm kuruluşa aittir. Seçtiğiniz grup onu daraltmaz.",
+      "peopleNotListed": "{count, plural, =1 {Listede olmayan 1 kişi daha var} other {Listede olmayan # kişi daha var}}",
+      "nothingNew": "Yeni bir şey yok",
+      "platformWork": "Platform işleri",
+      "sourcePerson": "Bir kişinin başlattıkları",
+      "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin gece önerilerini hazırlar, belleklerini düzenler ve sonraki soruları önerir. Yeni bir şey bulmayan izleme kontrolleri de bunlara dahildir.",
+      "platformWorkInMonth": "Agent adının altındaki aylık tutar platform işlerini de içerir, çünkü aylık bütçesi bunları da sayar.",
+      "platformWorkLimits": "Günlük özet, bellek bakımı ve tüm izlemeler <services>{tab}</services> bölümünde, tek bir izleme <routines>{page}</routines> sayfasında, sonraki sorular ve kanala katılım kararları ise her <agents>agent</agents> için kendi ayarlarında sınırlanır veya kapatılır.",
+      "platformWorkByKind": "<link>Platform işlerini türüne göre gör</link>.",
+      "platformWorkKind": "İş türü",
+      "platformWorkWatchChecks": "Yeni bir şey bulmayan izleme kontrolleri",
+      "platformWorkOther": "Diğer platform işleri",
+      "noPlatformWorkInWindow": "Bu zaman aralığında platform işi yok",
+      "platformWorkLeftOutCount": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>.",
+      "platformWorkLeftOut": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli. <toggle>Göster</toggle>.",
+      "platformWorkIncluded": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri dahil. <toggle>Gizle</toggle>.",
+      "onlyPlatformWork": "Burada yalnızca platform işleri var",
+      "onlyPlatformWorkHint": "Bu liste, yeni bir şey bulmayan izleme kontrollerini ve platformun kişiler için kendiliğinden yaptığı işleri göstermez. Eşleşen başka run yok.",
+      "showPlatformWork": "Platform işlerini göster",
+      "problemsAndPartial": "Sorunlar ve kısmi yanıtlar",
+      "showDelegatedRuns": "Bunları da göster",
+      "spentOnNobodyListed": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler, iyileştirmeler, dizinleme ve hesabı olmayan kişilerle özel WhatsApp sohbetleri.",
+      "spentOnNobodyListedInGroup": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler ve iyileştirmeler.",
+      "spentInNoRow": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablonun hiçbir satırında yoktur: örneğin dizin oluşturma, iş akışı ücretleri ve silinen run’lar.",
+      "automaticRuns": "Otomatik",
+      "runsOfPersonHint": "Runlar, kişinin kendi başlattıklarını sayar. Otomatik, kişi başlatmadan onun adına çalışanları sayar: örneğin rutinler, izlemeler, iş akışları ve kanallardaki yanıtlar. Hesabı olmayan kişilerin, bu kişinin yayımladığı bir sayfa veya widget ya da bir kanala eklediği agent ile başlattığı run’lar da buna dahildir. Maliyet ikisini de içerir.",
+      "runsOfRowHint": "Runlar tüm run’ları sayar; platform işleri ve bir agent’ın diğerine verdiği görevler de dahildir.",
+      "nobodyInGroupUsedAnAgent": "Bu gruptan kimse bu zaman aralığında agent kullanmadı",
+      "surfaceWatchCheck": "İzleme kontrolü",
+      "surfaceChannelReply": "Kanal yanıtı",
+      "systemRoleBriefing": "Günlük özet (sistem)",
+      "systemRoleMaintenance": "Bellek bakımı (sistem)",
+      "surfaceImessage": "iMessage"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -9195,7 +9243,6 @@
     "noKey2": "key yok",
     "noMembersChooseFrom": "Seçilecek üye yok; bu kuruluşta yalnızca siz varsınız.",
     "noModelAskAdmin": "Modeller, bağlantıları yöneten bir üye tarafından Builder'da eklenir. Model eklendikten sonra burada seçilebilir.",
-    "noNote": "Not yok",
     "noProviderKeyAddOneHere": "Vault'ta henüz {provider} key'i yok. Buraya ekleyin; kuruluşun tüm Agent'ları için saklanır.",
     "noProviderKeyAskSomebody": "Vault'ta henüz {provider} key'i yok ve saklamak için sizde olmayan bir izin gerekiyor. Bu model çalışmadan önce kuruluşun Vault'unu yönetebilen birinin key eklemesi gerekir.",
     "noSandboxConnectionRegistered": "Sandbox bağlantısı kaydedilmemiş",
@@ -9269,7 +9316,6 @@
     "promote": "Yükselt",
     "promoteSpecialist": "Taslak Agent'a yükselt",
     "promoteSpecialistDetail": "Bu uzmandan taslak Agent oluşturur. Yayınlanmaz, delegate olarak sabitlenmez ve uzman bulunduğu yerde kalır.",
-    "promoteVersionTo": "v{version} sürümünü şuraya yükselt…",
     "promoted": "Yükseltildi",
     "provider": "Provider",
     "providerPublishesNoList": "Bu provider burada liste sunmuyor. Model id'sini provider'ın adlandırdığı şekilde yazın.",
@@ -9916,7 +9962,7 @@
     "observationMentioned": "Ajandan daha önce bahsedilmiş ileti dizileri",
     "observationTimingHint": "@Bahsetme, bu aralıklardan bağımsız olarak hemen yanıt başlatır. Zamanlanmış kontroller yalnızca yeni iletileri analiz eder; boş aralıklarda model çağrısı yapılmaz.",
     "observationAllChannels": "Botun erişebildiği tüm kanallar",
-    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür.",
+    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür; karar modelininki platform işleri arasındadır.",
     "observationRequired": "Katılım kararını verecek modeli seçin.",
     "observationSaveFailed": "Kaydedilemedi. Değişiklikler formda duruyor; yeniden deneyin.",
     "observationSave": "Katılım ayarlarını kaydet",
@@ -9957,7 +10003,16 @@
       "chat": "Sohbette aç",
       "close": "Kapat"
     },
-    "versionLive": "Sürüm {version} yayında"
+    "versionLive": "Sürüm {version} yayında",
+    "firstVersion": "İlk sürüm",
+    "firstVersionHint": "Karşılaştırılacak önceki bir sürüm yok.",
+    "andMore": "{count, plural, one {ve # değişiklik daha} other {ve # değişiklik daha}}",
+    "agentVersion": "Sürüm {version}",
+    "unpublishedChanges": "{count, plural, one {# değişiklik henüz yayımlanmadı} other {# değişiklik henüz yayımlanmadı}}",
+    "seeChanges": "Değişiklikleri gör",
+    "compareVersions": "Sürümleri karşılaştır",
+    "promoteEnvironment": "{name} ortamını v{from} sürümünden v{to} sürümüne taşı",
+    "changesUnread": "Burada neyin değiştiği okunamadı."
   },
   "dashboard": {
     "activeSessions": "Etkin oturumlar",
@@ -10343,7 +10398,6 @@
           "telegram": "Telegram",
           "web": "Web sohbeti",
           "workflow": "Workflow",
-          "proactive": "Proaktif",
           "table": "Tablo",
           "zalo": "Zalo"
         },
@@ -10371,7 +10425,9 @@
         "title": "Kişiler",
         "active": "{total} kişiden {active} aktif",
         "all": "Tüm kişiler",
-        "runs": "{count, plural, =0 {Henüz run yok} =1 {1 run} other {# run}}"
+        "runs": "{count, plural, =0 {Henüz run yok} =1 {1 run} other {# run}}",
+        "platformWork": "+{amount} platform işleri",
+        "withoutUse": "{count, plural, =1 {1 kişi agent kullanmadı, ancak onun için yapılan işler {amount} tuttu} other {# kişi agent kullanmadı, ancak onlar için yapılan işler {amount} tuttu}}"
       },
       "version-compare": {
         "empty": {
@@ -10803,7 +10859,8 @@
       "evening": "İyi akşamlar",
       "morningNamed": "Günaydın, {name}",
       "afternoonNamed": "İyi günler, {name}",
-      "eveningNamed": "İyi akşamlar, {name}"
+      "eveningNamed": "İyi akşamlar, {name}",
+      "automatic": "{count, plural, =1 {1 run sizin adınıza otomatik olarak başladı.} other {# run sizin adınıza otomatik olarak başladı.}}"
     },
     "discover": {
       "next": "Sonraki ipucu",
@@ -11061,11 +11118,11 @@
       },
       "activity-overview": {
         "title": "Etkinliği izleyin",
-        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Bu rakamlar tüm etkinliği özetler."
+        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Her sekmedeki rakam o sekmenin içeriğini özetler."
       },
       "activity-runs": {
-        "title": "Tüm run’lar",
-        "body": "Eksiksiz geçmiş: hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
+        "title": "Run geçmişi",
+        "body": "Hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Platformun kişiler için kendiliğinden yaptığı işler ve yeni bir şey bulmayan izleme kontrolleri, siz gösterene kadar gizli kalır. Listeyi filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
       },
       "activity-spend": {
         "title": "Harcamalar nereye gitti?",
@@ -11451,10 +11508,6 @@
         "title": "Sunucu bulun",
         "body": "Katalogda arayın veya kategoriye ve daha önce bağlanıp bağlanmadığına göre daraltın."
       },
-      "notification-bell": {
-        "title": "Gelişmelerden haberdar olun",
-        "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya dağıtım yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
-      },
       "my-status": {
         "title": "Durumunuz",
         "body": "Odak veya Uzakta durumunu bir saate kadar, isterseniz kısa bir notla ayarlamak için bu menüyü açın. İş arkadaşlarınız bunu avatarınızda görür, Odak bahsedilme bildirimlerini sessize alır ve “Takvimimdeki toplantıları göster” sizi toplantıda görüp görmeyeceklerini belirler."
@@ -11605,7 +11658,7 @@
       },
       "assistant-widget": {
         "title": "Architect’ınız",
-        "body": "Platform hakkında istediğinizi sorun: sizinle birlikte agent oluşturur, hataları açıklar ve ayarları bulur. Konuşma balonları her sayfada ne yapabileceğinizi önerir; Ayarlar → Assistant’tan kapatabilirsiniz."
+        "body": "Platform hakkında istediğinizi sorun: sizinle birlikte agent oluşturur, hataları açıklar ve ayarları bulur. Konuşma balonları her sayfada ne yapabileceğinizi önerir; Ayarlar → Hesap ve güvenlik’ten kapatabilirsiniz."
       },
       "groups-new": {
         "title": "Grup ekleyin",
@@ -11857,10 +11910,10 @@
       },
       "org-proactivity-model": {
         "title": "Proactivity modelini seçin",
-        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, Activity’de görünen AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
+        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine uygular. Öneriler bu modeli AgenticOS başlangıç agent’ından bağımsız olarak kullanır. İzleme seçilen ajanın modelini kullanır."
       },
       "org-proactivity": {
-        "title": "Proactivity",
+        "title": "Asistan önerileri ve izleme",
         "body": "Gece önerilerini, bağlantı watch’larını ve proaktif sohbet selamlamalarını yapılandırın. Modeli, zamanlamayı ve kişi başına budget’ı burada seçin."
       },
       "project-file-location": {
@@ -11897,7 +11950,7 @@
       },
       "org-system-agents": {
         "title": "Arka plan hizmetleri",
-        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet ayarları Proaktiflik sekmesindedir."
+        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet Günlük özet ve öneriler kartında ayarlanır."
       },
       "personal-coding-accounts": {
         "title": "Kodlama hesapları",
@@ -12614,7 +12667,7 @@
       "statusCancelled": "İptal edildi",
       "statusBlocked": "Engellendi"
     },
-    "queuedSendsAfterCurrent": "Yanıt bekleniyor",
+    "queuedSendsAfterCurrent": "Bu yanıttan sonra gönderilir",
     "rating": {
       "unknownError": "Bilinmeyen hata"
     },
@@ -12750,19 +12803,12 @@
       "madeVideo": "Video oluşturuldu",
       "madeSpeech": "Kayıt oluşturuldu",
       "starting": "Neye ihtiyacın olduğunu anlıyorum",
-      "workingOutAnswer": "Yanıtı hazırlıyorum",
+      "thinking": "Düşünüyor",
       "goal": "{goal, select, look {Bilgi araştırıldı} make {Sonuç hazırlandı} compute {Hesaplandı} ask {Başka bir agente soruldu} other {İşlemler yapıldı}}"
     },
     "stopNotSent": "Durdurma isteği gönderilemedi. Bağlantı kapalı.",
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
     "stopFollowingNotSent": "Takibi bırakma isteği gönderilemedi. Bağlantı kapalı.",
-    "turnInterrupted": "Yanıt sırasında bağlantı kesildi. Run durumunu ve varsa kaydedilen yanıtı bu sohbetten kontrol edin.",
-    "turnRecentSteps": "Son adımlar · sonuçlar mevcut değil",
-    "turnChecked": "Kayıtlı konuşma kontrol edildi.",
-    "turnCheckFailed": "Konuşma kontrol edilemedi. Tekrar deneyin.",
-    "turnInterruptedRecheck": "Yanıtı kontrol et",
-    "turnStillArriving": "Önceki bir yanıt az önce sorduğunuz sorunun altında görünebilir.",
-    "turnLeftRunning": "Siz ayrıldığınızda Agent yanıt vermeyi sürdürüyordu. Turu tamamlayıp yanıtı buraya kaydeder.",
     "thankYouFeedback": "Geri bildiriminiz için teşekkürler!",
     "thinking": "Düşünüyor...",
     "thoughtAboutIt": "Üzerinde düşündü",
@@ -13222,9 +13268,6 @@
       "seek": "Oynatma konumu"
     },
     "imageNotLoaded": "Görsel (yüklenmedi)",
-    "whileWorking": {
-      "steersWaiting": "Göreve gönderildi - sonraki adımda okunacak"
-    },
     "restricted": "Kısıtlı",
     "anyoneWithLink": "Bağlantıya sahip herkes görüntüleyebilir",
     "days": {
@@ -13311,7 +13354,8 @@
       "allFiles": "Tüm dosyalara dön",
       "close": "Workspace’i kapat",
       "desktop": "Masaüstü",
-      "open": "Workspace aç"
+      "open": "Workspace aç",
+      "allVisuals": "Tümü ({count})"
     },
     "visuals": {
       "drawing": "Çiziliyor…",
@@ -15199,8 +15243,6 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",
       "failed": "başarısız",
@@ -15380,7 +15422,12 @@
       "hint": "Odadaki herkes yanıtı okur. Siz odada olduğunuz sürece paylaşılır.",
       "none": "Oda yok"
     },
-    "recentRuns": "{count, plural, other {Son # çalıştırma}}, {failed} başarısız"
+    "recentRuns": "{count, plural, other {Son # çalıştırma}}, {failed} başarısız",
+    "whose": {
+      "label": "Kimin routine’leri",
+      "everyone": "Herkes",
+      "mine": "Benim"
+    }
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -15535,14 +15582,15 @@
       "roles": {
         "daily_briefing": {
           "name": "Günlük özet",
-          "what": "Her kişinin haftasını gece inceleyerek özet hazırlar."
+          "what": "Her kişinin sohbetlerini ve belleğini gece inceleyerek önerilerini hazırlar."
         },
         "memory_maintenance": {
           "name": "Bellek bakımı",
           "what": "Tamamlanan bir sohbeti okuyarak kalıcı bilgileri, tercihleri ve kararları sohbetin kapsamına kaydeder. Kapalıyken veya modeli yokken çalışmaz."
         }
       },
-      "starterAgentMissing": "Bu rol şu anda çalışmıyor: kayıt için kullandığı AgenticOS başlangıç temsilcisi eksik, yayınlanmamış veya yeniden adlandırılmış. agenticos adıyla yeniden yayınlayın."
+      "starterAgentMissing": "Bu rol şu anda çalışmıyor: kayıt için kullandığı AgenticOS başlangıç temsilcisi eksik, yayınlanmamış veya yeniden adlandırılmış. agenticos adıyla yeniden yayınlayın.",
+      "waitingForModel": "Bellek bakımı açık ama bir model bekliyor. Model seçilmeden önce biten sohbetler okunmaz, daha sonra da okunmaz."
     },
     "proactive": {
       "budgetHint": "Her üye için aylık arka plan çalışma bütçesi.",
@@ -15552,7 +15600,7 @@
       "title": "Asistan önerileri ve izleme",
       "description": "Sohbet tabanlı öneriler ve salt okunur izleme bağımsızdır. Zamanlanmış ve olay rutinleri önerilerin etkin olmasını gerektirmez.",
       "nightly": "Günlük özet ve öneriler",
-      "nightlyHint": "Son sohbetlerden ve bellekten rutin, ajan ve profil güncellemeleri önerir. Posta kutularını taramaz. Önerilen rutini oluşturmak kullanıcı onayı gerektirir.",
+      "nightlyHint": "Sohbetlerden ve bellekten rutin, ajan ve görev önerir. Posta kutularını taramaz. Önerilen rutini oluşturmak kullanıcı onayı gerektirir.",
       "model": "Model",
       "modelHint": "Yalnızca sohbetlerden iyileştirme önermek içindir. İzleme seçilen ajanın modelini kullanır.",
       "label": "Kişi başına sınır (aylık {currency})",
@@ -15760,7 +15808,9 @@
       "label": "Grup",
       "every": "Tüm gruplar",
       "nothingShared": "{name} ile henüz hiçbir şey paylaşılmadı",
-      "nothingSharedHint": "Grubun Paylaşım panelinden bir öğe paylaşın veya grup sayfasından aynı anda birkaç öğe ekleyin."
+      "nothingSharedHint": "Grubun Paylaşım panelinden bir öğe paylaşın veya grup sayfasından aynı anda birkaç öğe ekleyin.",
+      "remove": "{name} filtresini kaldır",
+      "unknown": "Bilinmeyen grup"
     },
     "addToGroupAll": "Tümünü seç",
     "addToGroupNone": "Seçimi temizle",
@@ -15771,7 +15821,10 @@
     "formDescription": "Bir ad ve simge seçin. Bölümün amacını anlatan kısa bir açıklama ekleyin.",
     "budgetOptions": "Bütçe sınırı",
     "agentsFor": "Bu grubun ajanları",
-    "addTile": "Ajan, uygulama, beceri veya bilgi tabanı"
+    "addTile": "Ajan, uygulama, beceri veya bilgi tabanı",
+    "spendLeavesOut": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez, çünkü aylık bütçe bunları sınırlamaz.",
+    "spendLeavesOutNoCap": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez.",
+    "fullSpend": "Tüm harcamayı grubun panosunda gör"
   },
   "legal": {
     "acceptAll": "Tümünü kabul et",
@@ -17473,7 +17526,7 @@
   "watches": {
     "title": "Salt okunur izleme",
     "description": "Asistan, kendi bağlı hesaplarınızı zamanlanmış aralıklarla kontrol edip yenilikleri bildirir. Yalnızca okur ve bulduklarını yalnızca siz görürsünüz.",
-    "orgOff": "Kuruluşunuz watch’ları açmadı. Bir yönetici bunu kuruluş sayfasındaki Proactivity bölümünden açabilir.",
+    "orgOff": "Kuruluşunuz izlemeleri açmadı. Bir yönetici bunu kuruluşun sayfasında, Yapay zekâ ve hizmetler bölümünde, “Salt okunur izleme rutinlerine izin ver” anahtarıyla yapabilir.",
     "noConnections": "Önce MCP servers sayfasından kendi hesaplarınızdan birini bağlayın - GitHub, Linear veya posta kutunuz.",
     "add": "İzle ve bildir",
     "resumed": "İzleme yeniden başladı",
@@ -17614,7 +17667,14 @@
     "waiting": "{count, plural, =1 {Gelen kutunuzda 1 öğe} other {Gelen kutunuzda # öğe}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Routines altında bulunur; buldukları gelen kutunuza düşer.",
-    "seeIt": "Görüntüle"
+    "seeIt": "Görüntüle",
+    "rowNeverLooked": "{cadence} · henüz tamamlanan kontrol yok",
+    "ownedBy": "Sahip: {name}",
+    "onlyOwnerChanges": "Yalnızca sahibi değiştirebilir veya durdurabilir.",
+    "active": "Etkin",
+    "watchCard": "İzleme",
+    "executedBy": "Agent: {name}",
+    "unavailableAgent": "Agent kullanılamıyor"
   },
   "inbox": {
     "title": "Gelen kutusu",
@@ -17623,9 +17683,10 @@
     "filter": {
       "all": "Tümü",
       "urgent": "Önemli",
-      "watches": "Rutin sonuçları",
       "suggestions": "Öneriler",
-      "done": "Tamamlandı"
+      "done": "Tamamlandı",
+      "waiting": "Sizi bekliyor",
+      "new": "Yeni"
     },
     "empty": {
       "title": "Burada bekleyen yok",
@@ -17699,6 +17760,36 @@
         "connect": "Bağla",
         "team": "Davet et"
       }
+    },
+    "newEmpty": "Yeni bir şey yok",
+    "andMore": "ve {count} tane daha",
+    "matter": {
+      "run_failed": "Çalıştırma başarısız",
+      "budget_exceeded": "Bütçe doldu",
+      "capability_requested": "Yetenek isteği",
+      "artifact_share_requested": "Uygulama isteği",
+      "channel_binding_requested": "Kanal isteği",
+      "content_reported": "Bildirilen mesaj",
+      "table_cells_review": "Gözden geçirilecek hücreler",
+      "memory_deadline_change": "Son tarih değişti",
+      "ingestion_failed": "Dosya eklenmedi",
+      "mcp_server_down": "Sunucu yanıt vermiyor",
+      "eval_suite_failed": "Değerlendirme başarısız",
+      "workflow_log_alert": "İş akışı günlük uyarısı",
+      "background_task_paused": "Arka plan işleri duraklatıldı"
+    },
+    "step": {
+      "open": "Aç",
+      "raise": "Artır",
+      "review": "İncele",
+      "reconnect": "Yeniden bağlan",
+      "logs": "Günlükleri aç",
+      "resume": "Sürdür",
+      "done": "Tamam",
+      "dismiss": "Yok say",
+      "decline": "Geri çevir",
+      "approve": "Onayla",
+      "reject": "Reddet"
     }
   },
   "agentLimit": {
@@ -17942,50 +18033,32 @@
   },
   "wikiGraph": {
     "title": "Grafik görünümü",
-    "files": "Dosya görünümü",
-    "search": "Not, takma ad veya etiket bul",
-    "refresh": "Yenile",
     "loading": "Markdown notları okunuyor…",
-    "automatic": "Görünür olduğu sürece 30 saniyede bir yenilenir",
     "failed": "Bu workspace okunamadı. Yeniden deneyin veya erişiminizi kontrol edin.",
-    "counts": "{pages, plural, =1 {1 not} other {# not}} · {links, plural, =1 {1 bağlantı} other {# bağlantı}}",
     "partial": "Bu grafik eksik",
     "limits": "Tarama en fazla 200 notu, dosya başına 256 KiB ve toplam 8 MiB veriyi; not başına en fazla 256, grafik genelinde 2048 ilişkiyi okur. Düzenleme yaptıktan sonra yenileyin veya dosya kümesini daraltın. Takma adlar ve etiketler not başına 128, grafik genelinde 4096 kayıt sınırını paylaşır.",
     "skipped": "Atlandı: {path}",
     "unreadable": "Okunamadı: {path}",
     "invalidFrontmatter": "Geçersiz YAML frontmatter. Bu notların üst verileri yok sayıldı: {paths}",
-    "empty": "Grafik oluşturmak için wiki bağlantıları, Markdown bağlantıları veya frontmatter ilişkileri içeren Markdown notları ekleyin.",
-    "open": "Notu aç",
-    "notes": "Notlar",
-    "noMatches": "Eşleşen not yok",
-    "outgoing": "Bağlantılar",
-    "backlinks": "Geri bağlantılar",
-    "none": "Yok",
     "unresolved": "Çözümlenmemiş bağlantılar",
     "missing": "{target} — bu taramada bulunamadı",
     "ambiguous": "{target} — birden fazla eşleşen not var",
-    "zoomIn": "Yakınlaştır",
-    "zoomOut": "Uzaklaştır",
-    "reset": "Görünümü sıfırla",
-    "overview": "Grafik özeti",
-    "details": "Not ayrıntıları",
-    "closeDetails": "Not ayrıntılarını kapat",
-    "showLabels": "Tüm etiketleri göster",
-    "showArrows": "Yön oklarını göster",
-    "fileBrowser": "Dosyalar",
     "allFiles": "Tüm dosyalar",
-    "clearFolder": "Klasör filtresini temizle",
-    "filterFolder": "Grafiği {path} konumuna göre filtrele",
-    "fileBrowserHint": "Grafikte yalnızca dizine eklenmiş Markdown notları görünür. Diğer dosyalar dosya görüntüleyicide açılır.",
-    "groups": "Gruplar",
-    "resetFilters": "Filtreleri sıfırla",
-    "groupBy": "Gruplandırma ölçütü",
-    "folders": "Klasörler",
-    "tags": "Etiketler",
-    "toggleGroup": "{group} grubunu aç/kapat",
     "rootFolder": "Kök klasör",
-    "untagged": "Etiketsiz",
-    "visibleNotes": "Görünür not sayısı: {visible}/{total}"
+    "search": "Dosya bul",
+    "open": "Dosyayı aç",
+    "empty": "Markdown dosyalarını birbirine veya başka dosyalara bağlayın; bağlantılar burada görünür.",
+    "emptyTitle": "Henüz bağlantılı dosya yok",
+    "connectedTo": "<name>{file}</name> ve bağlı olduğu dosyalar",
+    "mentionedIn": "Bahsedildiği yerler",
+    "uses": "Kullandıkları",
+    "mentionsIt": "Bundan bahsediyor",
+    "usedHere": "Burada kullanılıyor",
+    "noLinks": "Henüz başka dosyalara bağlı değil",
+    "views": "Dosyaları göster",
+    "listView": "Liste",
+    "graphView": "Grafik",
+    "noMatches": "Eşleşen dosya yok"
   },
   "durableTasks": {
     "tasks": "Görevler",
@@ -18039,8 +18112,8 @@
     "title": "Yapılandırma mevcut",
     "voiceModel": "Ses için varsayılan sağlayıcı veya model yok. Sağlayıcı üzerinden transkripsiyon için Yapay zekâ ve hizmetler → Ses bölümünde seçin.",
     "voiceKey": "Ses sağlayıcısı ve modeli var ancak anahtar yok. Yapay zekâ ve hizmetler → Ses bölümünde kuruluş anahtarı seçin.",
-    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Öneriler ve izleme bölümünde açın.",
-    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Proaktiflik bölümünde bir model seçin.",
+    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Günlük özet ve öneriler bölümünde açın.",
+    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Günlük özet ve öneriler kartında bir model seçin.",
     "memoryModel": "Bellek bakımı için model seçilmedi. Otomatik bellek bakımı için Yapay zekâ ve hizmetler → Arka plan hizmetleri bölümünde model seçin.",
     "architectModel": "Architect bir model gerektiriyor. Yapay zekâ ve hizmetler üzerinden Agent Builder’da açın ve bir model seçin.",
     "mobilePush": "iPhone anlık bildirimleri için Apple anahtarı yapılandırılmadı. Kendi iOS uygulama derlemenizi kullanıyorsanız buraya APNs anahtarınızı ekleyin."
@@ -30054,6 +30127,30 @@
       "summary": "{total} yanıttan {good} tanesi iyiydi",
       "fix": "{count, plural, other {# soruyu düzelt}}",
       "close": "Kapat"
+    },
+    "addAnother": "Başka bir soru ekle",
+    "fromConversations": "Gerçek sohbetlerden",
+    "noConversations": "Henüz sohbetiniz yok.",
+    "untitledConversation": "Adsız",
+    "writeFromScratch": "Sıfırdan yaz",
+    "chooseQuestion": "Yeniden sormaya değer bir soru seçin",
+    "correctIt": "Düzelt",
+    "keepAnswer": "İyi yanıt, sakla",
+    "someoneWrites": "Biri yazıyor",
+    "whatShouldItSay": "Ajan ne yanıt vermeli?",
+    "askAgain": "Yeniden sor",
+    "versions": {
+      "questions": "Sorular",
+      "byVersion": "Sürüme göre",
+      "notAsked": "Sorulmadı",
+      "right": "Doğru yanıtlar"
+    },
+    "caseSection": {
+      "tools": "Araç kullanır",
+      "counter": "Söylememeli",
+      "history": "Önceki mesajlar",
+      "checks": "Diğer kontroller",
+      "labels": "Etiketler ve not"
     }
   },
   "stepFailure": {
@@ -30227,7 +30324,6 @@
     "recentTitle": "Son arka plan çalıştırmaları",
     "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı.",
     "routineRun": "Rutin çalıştırması",
-    "watchRun": "İzleme kontrolü",
     "issue": {
       "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
       "routineSetup": "{name} çalışmadan önce kurulmalı",
@@ -30235,7 +30331,7 @@
       "routineFailing": "{name} son çalıştırmasında başarısız oldu",
       "watchStopped": "{name} izlemesi durdu",
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
-      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+      "runsFailed": "Son 7 günde {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
   },
   "moderation": {
@@ -30771,5 +30867,29 @@
   },
   "settingsSaveBar": {
     "saved": "Kaydedildi"
+  },
+  "specChanges": {
+    "nothing": "Hiçbir şey değişmedi.",
+    "instructions": "Talimatlar değişti",
+    "model": "Model değişti",
+    "modelTo": "{name} modeline geçildi",
+    "limitTo": "Aylık sınır {amount} olarak ayarlandı",
+    "limitRemoved": "Aylık sınır kaldırıldı",
+    "capability": {
+      "added": "Artık {name} kullanabilir",
+      "removed": "Artık {name} kullanmıyor",
+      "asks": "{name} kullanmadan önce soruyor",
+      "acts": "{name} kullanmadan önce artık sormuyor",
+      "settings": "{name} kullanımı değişti"
+    },
+    "linked": {
+      "collection_ids": "Bilgi tabanları değişti",
+      "skill_ids": "Beceriler değişti",
+      "context_ids": "Bağlam dosyaları değişti",
+      "table_bindings": "Tablolar değişti",
+      "mcp_servers": "MCP sunucuları değişti",
+      "subagents": "Sorabileceği ajanlar değişti"
+    },
+    "other": "{count, plural, one {# ayar daha değişti} other {# ayar daha değişti}}"
   }
 }

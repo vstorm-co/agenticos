@@ -113,25 +113,25 @@ class OrganizationUpdate(MonetaryInputSchema):
         decimal_places=6,
         description=(
             "Dollars the platform may spend per person per month on work it does on its "
-            "own initiative - noticing repeated requests, writing first messages. Zero "
-            "switches that work off. Omit to leave it alone; changing it needs "
+            "own initiative: nightly suggestions, first messages and the person's watches. "
+            "Zero switches that work off. Omit to leave it alone; changing it needs "
             "'budgets:manage'."
         ),
     )
     proactive_enabled: bool | None = Field(
         default=None,
         description=(
-            "Whether the platform looks at each person's week on its own initiative and "
-            "proposes what would save them time. Suggestions wait for a "
-            "`proactive_model_profile_id`; until one is chosen the morning briefing says "
-            "so to whoever may choose it. Needs 'budgets:manage'."
+            "Whether people get a daily briefing, and whether the platform reads their "
+            "conversations and memory at night to propose what would save them time. "
+            "Suggestions wait for a `proactive_model_profile_id`; until one is chosen the "
+            "morning briefing says so to whoever may choose it. Needs 'budgets:manage'."
         ),
     )
     proactive_model_profile_id: UUID | None = Field(
         default=None,
         description=(
-            "The model profile that work runs on, one of this organization's. Send null "
-            "to clear it, which only an organization with the work off may do."
+            "The model profile nightly suggestions run on, one of this organization's. "
+            "Send null to clear it; suggestions then wait until one is chosen."
         ),
     )
     proactive_days: list[int] | None = Field(

@@ -247,11 +247,13 @@ function DelegateRow({
       </div>
 
       {agent === undefined && (
-        <p className="text-destructive text-xs">{t("delegateUnreachableDetail")}</p>
+        <p className="text-destructive-ink text-xs">{t("delegateUnreachableDetail")}</p>
       )}
-      {duplicate && <p className="text-destructive text-xs">{t("delegatePinnedTwice")}</p>}
+      {duplicate && <p className="text-destructive-ink text-xs">{t("delegatePinnedTwice")}</p>}
       {agent !== undefined && clashes.has(agent.slug) && (
-        <p className="text-destructive text-xs">{t("delegateNameClash", { name: agent.slug })}</p>
+        <p className="text-destructive-ink text-xs">
+          {t("delegateNameClash", { name: agent.slug })}
+        </p>
       )}
 
       {stale && latest !== null && (

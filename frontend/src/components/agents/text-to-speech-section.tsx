@@ -271,7 +271,7 @@ export function TextToSpeechSection({
         fields={HAND_ROLLED.filter((field) => field !== "voices")}
       />
 
-      {isError && <p className="text-destructive text-xs">{t("speechProvidersUnavailable")}</p>}
+      {isError && <p className="text-destructive-ink text-xs">{t("speechProvidersUnavailable")}</p>}
       {isLoading && <p className="text-muted-foreground text-xs">{t("speechProvidersLoading")}</p>}
 
       {definition.config_schema && (

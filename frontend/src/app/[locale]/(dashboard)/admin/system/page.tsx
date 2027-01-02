@@ -208,7 +208,7 @@ export default function SystemHealthPage() {
                   key={check.key}
                   className={cn(
                     "bg-card flex min-w-0 flex-col gap-2 rounded-2xl border p-5",
-                    check.status === "unhealthy" && "border-destructive/40",
+                    check.status === "unhealthy" && "border-destructive-ink/40",
                   )}
                 >
                   <div className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a8fc6fac89"
+source_sha: "6ea39e85f2a5"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -338,7 +338,8 @@ Ein Wesen im Stil der Agent-Avatare, das auf dem Desktop sitzt, während die
 Konsole offen, minimiert oder geschlossen ist: einer aus einer Besetzung von sechs,
 das Gesicht eines Ihrer Agents oder ein eigenes Gesicht. Es sagt, wenn eine
 Freigabe wartet, etwas Neues im Posteingang ist oder Ihre Runs laufen, und öffnet
-es per Klick. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
+es per Klick. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show)
+zählt es nicht mit. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
 Sie mit gedrücktem `⌘` darüber oder nutzen Sie den Regler in den Einstellungen, um
 die Größe zu ändern. Sein eigener Tab in den Einstellungen wählt die Figur, wie
 gesprächig sie ist und ob sie überhaupt Aktivität zeigt.
@@ -804,7 +805,7 @@ ein unsignierter lokaler Build kann sie nicht bestätigen.
 
 Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab.
 
-Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **In 14 Tagen erinnern** (Remind me in 14 days) pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
+Im Browser bietet ein Desktop-Symbol unten in der Seitenleiste den Download an; **In 14 Tagen erinnern** (Remind me in 14 days) pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
 
 Quick Ask bietet eine Mikrofontaste für Diktat per Klick zusätzlich zum Gedrückthalten des Kurzbefehls. Sprachgespräche verwenden dieselben Steuerelemente wie der Chat, mit dem konfigurierten Transport des ausgewählten Agenten, Untertiteln, Freigaben und Fragen. Gesprochene Beiträge werden in der Unterhaltung gespeichert. Textversand und Diktat warten während eines Anrufs. Ein Tab- oder Agentenwechsel beendet den Anruf und gibt das Mikrofon frei.
 

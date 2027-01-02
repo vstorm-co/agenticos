@@ -218,7 +218,7 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
   await page.goto(`/runs?agent=${delegateId}`);
   await expect(pageHeading(page, "Activity")).toBeVisible();
   await page.getByRole("tab", { name: "Runs", exact: true }).click();
-  for (const name of ["Asked by", "Model", "Tokens"]) {
+  for (const name of ["Person", "Model", "Tokens"]) {
     await page.getByRole("button", { name: "Columns", exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name, exact: true }).check();
     await page.keyboard.press("Escape");

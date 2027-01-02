@@ -1,5 +1,5 @@
 ---
-source_sha: "2c1303dee605"
+source_sha: "d76f08b2c3ff"
 ---
 
 # Governance { #governance }
@@ -606,8 +606,8 @@ excepción en lugar de repetir el mensaje del provider, que es
 **La cifra por ventana del dashboard también lo lleva.** `GET /stats/usage` responde
 con un bloque `cost` para el periodo que eligiera el filtro, y ese bloque son los
 runs _más_ la ingesta — la misma aritmética con la que se mide el tope mensual — con
-`model_usd` e `ingestion_usd` al lado para que quien lo lea vea adónde fue el dinero
-sin restar. Informaba solo de la mitad de modelo hasta la 0.0.152, lo que ponía dos
+sus [partes](#what-the-dashboards-aggregates-show) al lado para que quien lo lea vea
+adónde fue el dinero sin restar. Informaba solo de la mitad de modelo hasta la 0.0.152, lo que ponía dos
 definiciones distintas de coste en una tarjeta: el titular se movía con el filtro de
 periodo y contaba runs, mientras la línea de mes en curso debajo contaba la factura
 entera, y nada decía que respondieran a preguntas distintas. En un deployment que
@@ -619,11 +619,11 @@ ventana de una persona por una colección que sincronizó otra sería inventarle
 
 **Cada consulta tiene que decir a cuál de las dos responde**, y la primera columna es
 la predeterminada. La cifra de mes en curso y el desglose por agent detrás de ella
-excluyen las filas hijas, así que suman al total impreso encima — y el correo de uso
-de la organización informa de ese mismo total y no de una suma de uno de ellos. Solo
-una pregunta hecha _sobre un agent_ las incluye. Tres de estas cinco consultas se
-entregaron sin la distinción y cada una informaba de $1,40 por $1,00 de trabajo; si
-se añade otra, el valor por defecto es el seguro.
+excluyen las filas hijas, así que ningún run se factura dos veces — y el correo de uso
+de la organización informa de la factura completa de su periodo y no de una suma de uno
+de ellos. Solo una pregunta hecha _sobre un agent_ las incluye. Tres de estas cinco
+consultas se entregaron sin la distinción y cada una informaba de $1,40 por $1,00 de
+trabajo; si se añade otra, el valor por defecto es el seguro.
 
 #### Las dos preguntas sobre el proveedor necesitan una tercera respuesta { #the-two-vendor-questions-need-a-third-answer }
 
@@ -667,30 +667,21 @@ con su proceso.
 
 ### Trabajo por iniciativa propia { #proactive-work }
 
-Los runs nocturnos de sugerencias y briefing se registran bajo el agent inicial **AgenticOS** publicado de
-la organización (slug `agenticos`) para que cada uno tenga una fila, un coste y un
-rastro, pero el agent inicial no se ejecuta ni elige el modelo: cada uno de esos
-runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo de
-proactividad aparte y los límites se eligen en **Organizaciones → Miembros →
-Proactividad**.
+Los runs que preparan las sugerencias nocturnas se registran bajo el agent inicial
+**AgenticOS** publicado de la organización (slug `agenticos`), para que cada uno tenga una
+fila, un coste y un rastro. El agent inicial no se ejecuta ni elige el modelo: cada uno de
+esos runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo y los
+límites se eligen en **Organization → AI & services**, en la tarjeta **Daily briefing &
+suggestions**.
 
-Actividad muestra el icono y el filtro **Proactivo**, las
-peticiones al modelo y sus costes, y el intercambio registrado, con los
-resultados de herramientas y la respuesta estructurada final. Las comprobaciones
-fallidas conservan el intercambio disponible antes del fallo. Estos registros
-requieren `runs:view`, como otros registros de Actividad, y no crean
+Activity deja fuera estos runs hasta que eliges **Show them** sobre su lista, o
+**Platform work** en **Source**. Cada uno muestra sus peticiones al modelo y sus costes, y el
+intercambio registrado, con los resultados de herramientas y la respuesta estructurada
+final. Las comprobaciones fallidas conservan el intercambio disponible antes del fallo.
+Estos registros requieren `runs:view`, como otros registros de Activity, y no crean
 conversaciones en el Chat. Los runs antiguos no pueden recuperar intercambios que
 nunca se registraron; los registros demasiado grandes dicen expresamente que se
 recortaron.
-
-El modelo independiente y los límites se eligen en **Organizaciones →
-Miembros → Proactividad**. Activity muestra el icono y filtro **Proactivo**, las
-solicitudes al modelo y sus costes, y el intercambio registrado con resultados
-de herramientas y respuesta estructurada final. Las comprobaciones fallidas
-conservan el intercambio disponible antes del error. Como los demás registros
-de Activity, requieren `runs:view` y no crean conversaciones en Chat. No se
-pueden recuperar intercambios antiguos que nunca se registraron; los registros
-demasiado grandes indican explícitamente que se recortaron.
 
 El campo del modelo usa el mismo selector de proveedor, modelo y clave del
 Vault que el Builder de agentes. Con `models:manage`, una persona puede
@@ -699,21 +690,35 @@ El perfil nuevo se guarda inmediatamente. **Guardar** aplica la selección a las
 sugerencias nocturnas. El briefing enumera hallazgos existentes sin llamar al modelo. Las vigilancias del agente elegido comparten
 el límite por persona.
 
-La plataforma puede hacer un poco por iniciativa propia, y no hace nada de eso
-hasta que una organización lo activa: la tarjeta **Proactividad** en su página de
-miembros (`budgets:manage`). Activada, una tarea en segundo plano lee las
-peticiones recientes de cada persona los días y a la hora que eligió la
-organización - en la zona horaria de cada persona, o una hora antes del horario
-laboral que indica su perfil - y propone una rutina para una petición que repite,
-un perfil o los primeros mensajes que ofrece su chat vacío
-([Consola](console.md#chat)).
+La plataforma también hace un poco por iniciativa propia. En una organización nueva está
+activado: el briefing diario empieza enseguida, y las sugerencias esperan a que alguien
+elija un modelo para ellas. El interruptor de esa misma tarjeta apaga las dos cosas
+(`budgets:manage`).
 
-Cada uno es una llamada al modelo, con el modelo
-que la organización eligió al activarla (no hay uno por defecto:
-`proactive_model_profile_id` es obligatorio), registrada en el historial de runs
-como un run de la superficie **proactive** y contada contra el budget de la
-organización como cualquier otra. Una persona puede excluirse en **Ajustes →
-Asistente**.
+Por la noche, los días y a la hora que eligió la organización - en la zona horaria de cada
+persona, o una hora antes del horario laboral que indica su perfil - una tarea en segundo
+plano mira en qué trabaja una persona. Vuelve a mirar unos 30 segundos después de un
+cambio, como un turno de chat terminado. Propone una rutina, un agent, una tarea, un
+asunto pendiente o una función que vale la pena probar, y los primeros mensajes que ofrece
+su chat vacío ([Consola](console.md#chat)). Una mirada lee:
+
+- Los chats propios de la persona, los de cada proyecto que puede ver y los hilos de canal
+  en los que participa, también los archivados, hasta el primer mensaje o hasta la última
+  vez que se borró su memoria. Lee lo que escribió allí todo el mundo y lo que
+  respondieron los agents. No lee un chat que alguien solo compartió con ella.
+- Su perfil, sus notas, los hechos recordados sobre ella, sus tareas, los elementos
+  abiertos de su bandeja de entrada y lo que decidió sobre propuestas anteriores.
+- Los nombres y descripciones de los proyectos, agents y tablas que puede ver, las rutinas
+  que puede ver, con sus prompts, y los nombres de los servicios conectados.
+- Qué herramientas usó y cuántos días estuvo activa.
+
+Una mirada hace varias llamadas al modelo: una por cada parte nueva de un chat, como mucho
+ocho de una vez, una para las propuestas, una para comprobar cada propuesta y una para los
+primeros mensajes. Usan el modelo que eligió la organización (no hay uno por defecto:
+`proactive_model_profile_id` es obligatorio), quedan en el historial de runs como
+**Platform work** y cuentan contra el budget de la organización como cualquier otro run.
+Una persona puede excluirse con **Nightly suggestions for me** en **Inbox → Inbox
+preferences**.
 
 Cada petición al modelo de un run así - la primera y cada reintento - se comprueba
 contra el límite de gasto en proactividad de la persona, el budget mensual del
@@ -725,16 +730,11 @@ La mirada nocturna vence 20 horas después de su propio último intento. Las
 vigilancias y el mantenimiento de memoria no cambian ese momento. Las
 vigilancias siguen contando para el límite personal de gasto en proactividad.
 
-Una mirada completada guarda la persona y un hash de cada prompt leído, sin
-copiar el texto. Finalizar una pausa de aprobación o pregunta ya leída no
-provoca otra llamada de pago al modelo. Un prompt aplazado sigue sin leer
-hasta que una mirada posterior lo incluya; el texto modificado vuelve a ser
-nuevo. Las llamadas fallidas al modelo no marcan prompts como leídos.
-
-Tras actualizar, los runs antiguos de fondo sin rol no aplazan la siguiente
-mirada. Los mensajes existentes no tienen comprobante de lectura, por lo que
-los prompts recientes elegibles pueden incluirse una vez para ponerse al día,
-con los interruptores y presupuestos habituales.
+Una mirada guarda un resumen de cada chat, con las citas en las que se apoya y las
+respuestas de la persona a las preguntas de los agents. La siguiente solo lee los chats
+que cambiaron desde entonces, y una espera terminada de una aprobación o una respuesta es
+un cambio de ese tipo. Una mirada que se detuvo a medias sigue desde la última parte que
+leyó.
 
 La tarea nocturna solo lee un prompt que pasó el
 [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se
@@ -744,32 +744,58 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
 - Un prompt que ningún run tomó queda fuera: uno enviado a un agent archivado,
   uno rechazado antes de abrirse su run y un prompt del chat que pasa a un
   workflow.
-- Un prompt cuyo run sigue en marcha espera. La tarea lo lee una noche posterior,
-  cuando el run ya ha terminado.
-- Si un run se detuvo antes de su primera petición al modelo, por ejemplo por un
-  budget, la tarea pasa el guardrail de entrada de ese run por el prompt y
-  deja fuera lo que bloquea. Si la versión del agent ya no existe, el prompt queda
-  fuera.
+- Un prompt cuyo run sigue en marcha espera. Lo lee la primera mirada después de que el
+  run termine.
+- Un prompt cuyo run se detuvo antes de su primera petición al modelo, por ejemplo por
+  un budget, queda fuera.
 - Si la retención borró el run, la tarea lee el prompt solo cuando le sigue una
   respuesta de un modelo. Un prompt anterior a la versión 1.36.0 se lee igual, así
   que el rechazo de un guardrail de entrada, que no dejó respuesta, queda fuera.
   Un turno hablado no registra el modelo, así que queda fuera cuando ya no existe
   su run.
+- Lo que una rutina escribió en su historial compartido no es una petición de la
+  persona, así que queda fuera allí y en un chat bifurcado de él. Lo que la persona
+  añade en ese chat sí se lee. Tres tipos de chat siguen pasando por propios de la
+  persona ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): un chat que una
+  rutina abrió para una ejecución, o que se abrió con una clave de API, cuando su run ya
+  se borró; un chat bifurcado de ese, desde el primer momento; y un chat bifurcado de un
+  historial compartido, cuando ese historial ya se borró.
 
-Los prompts de rutinas se comprueban con la versión fijada del agent, la versión
+La tarea también lee las rutinas que una persona puede ver: las suyas y las de
+otras personas. Comprueba cada prompt con la versión fijada del agent, la versión
 del entorno indicado o la versión actual del agent, como al ejecutar la rutina.
-Se omiten los destinos ausentes y las specs ilegibles, así como una rutina cuya
-última ejecución fue rechazada. También se omite una rutina ya ejecutada cuyo
-último run eliminó la retención: un resultado desconocido no puede anular un rechazo.
 
-Un prompt que un guardrail redactó pasa, y la tarea lo lee tal como está guardado,
-sin redactar ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Si un prompt no pasa, la tarea recibe la rutina sin él. El nombre y el horario o el
+evento se conservan, para que no vuelva a proponer la misma rutina. El prompt
+también se omite si falta el destino, si el spec es ilegible o si la última
+ejecución de la rutina fue rechazada, y también si la retención eliminó el último
+run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
+
+Una [tarea](virtual-tables.md#durable-tasks) que nombra un agent se comprueba igual: con
+la versión del agent que la recibió por última vez o, si no queda constancia de eso, con
+la versión actual del agent. Si su texto no pasa, la tarea nocturna recibe solo el estado
+y las fechas, sin el título ni la descripción, y el hallazgo correspondiente de la bandeja
+de entrada sin el título. Lo mismo ocurre si el agent se borró o nunca se publicó. El
+hallazgo sobre una tarea borrada conserva su título solo mientras quede constancia de que
+un agent la aceptó.
+
+Lo que un guardrail redacta en un mensaje del chat, en el prompt de una rutina o en una
+de esas tareas queda redactado también para la tarea nocturna, y por tanto en las citas
+que guarda con una sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia
+redactada: en un chat bifurcado, y si la retención borró su run, la tarea nocturna lo
+lee tal como está guardado.
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por
-defecto, que se fija en la misma tarjeta (`proactive_limit_usd`). Una persona a la
-que no le pasó nada nuevo no cuesta nada: la tarea solo llama al modelo cuando hay
-algo que leer.
+defecto, que se fija en la misma tarjeta (`proactive_limit_usd`). Cuentan para él la
+mirada nocturna y las vigilancias propias de la persona. No cuentan las
+[respuestas automáticas de un agent en un canal](channels.md#automatic-channel-participation):
+las limitan el budget de ese agent y el de la organización.
+
+Si desde la mirada anterior no cambió nada de lo que lee, la mirada no llama al modelo.
+También cuenta lo que hicieron otros: la ejecución de una rutina ajena que la persona puede
+ver, o un registro nuevo en una tabla compartida, es un cambio. Así que una mirada puede
+costar algo también un día en que la persona no hizo nada.
 
 **Las vigilancias** ejecutan el agente publicado que elige la persona,
 con el mismo motor que el chat y las rutinas, sus propias instrucciones y modelo.
@@ -790,7 +816,11 @@ Las publicaciones posteriores pueden quitar acceso, pero no añadir cuentas,
 herramientas o fuentes. **Volver a aprobar las fuentes actuales** renueva
 explícitamente el permiso. Una cuenta principal nueva no sustituye la aprobada.
 
-Cada revisión es un run **proactive** normal atribuido al agente y versión reales.
+Cada revisión es un run normal atribuido al agente y versión reales, y el historial de
+runs la llama **Watch check**. Una revisión que no encontró nada lleva allí la marca
+**Nothing new** y es [trabajo de la plataforma](#what-the-dashboards-aggregates-show): no
+cuenta como uso, pero cuesta dinero y cuenta para los mismos budgets y límites.
+
 Las herramientas de origen deben tener `readOnlyHint`, y una lectura ante la que
 pregunta la vinculación MCP del agent queda fuera de la revisión. Se permiten la cuenta
 aprobada, conocimiento/contexto, guardrails, planificación y recordatorios del
@@ -1087,10 +1117,10 @@ y sus últimas ejecuciones.
 
 | Rol | Qué hace | Configuración |
 | --- | --- | --- |
-| `daily_briefing` | La mirada nocturna a la semana de cada persona y el briefing que se construye con ella | En la pestaña Proactivity: el mismo modelo y límite, aquí solo de lectura |
+| `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Daily briefing & suggestions**: modelo y límite |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
-Daily briefing lee la memoria vigente del perfil personal y la que la persona comparte con el agente inicial, además de las notas anteriores. Las propuestas de rutinas y agentes requieren evidencia de distintos hilos o días y se contrastan con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
+La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación. Lee cada mensaje de la persona tal como lo dejó el [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se envió, y omite el que ese guardrail rechazó.
 
 El mantenimiento de memoria no necesita al agente inicial AgenticOS. Su run conserva el agente de origen como referencia de almacenamiento y se contabiliza como `memory_maintenance`; solo ejecuta las instrucciones de extracción de la plataforma con el modelo elegido para el rol. Eliminar o retirar la publicación del agente inicial no desactiva la extracción de otros agentes publicados.
 
@@ -1124,8 +1154,9 @@ agent_, trabajo delegado incluido:
 | Pregunta | Respuesta |
 | --- | --- |
 | `GET /runs` | Los runs que alguien inició. `parent_run_id IS NULL` |
-| `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent. Lo que piden el panel Recent runs del Builder y el `?agent=` de Activity, porque las filas de un delegado son el único registro de lo que hizo él mismo |
+| `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent, con los runs delegados, porque las filas de un delegado son el único registro de lo que hizo él mismo. Es lo que pide el `?agent=` de Activity, con `include_background=false` hasta que se muestra el trabajo de la plataforma |
 | `GET /runs?parent_run_id=<id>` | Lo que delegó ese run — la consulta para la que existe `agent_runs_parent_run_id_idx`. Tiene prioridad sobre `include_delegations` |
+| `GET /runs?include_background=false` | La misma lista sin el [trabajo de la plataforma](#what-the-dashboards-aggregates-show). Un run que espera la decisión de una persona siempre aparece en ella. `background_left_out` indica cuántos runs quedaron fuera, cuánto costaron y cuántos de ellos no se pudieron tarifar del todo. Sin el parámetro, la lista los incluye y el campo es null |
 | `GET /runs/<id>` | Un run, delegado o no. Donde aterriza un enlace desde una transcripción |
 | `GET /runs/<id>/transcript` | Los turnos de ese run, en orden — lo que una vista de detalle de run dibuja como pasos. Autorizado, no en propiedad (abajo) |
 
@@ -1167,7 +1198,7 @@ solo en la exportación de valoraciones del app admin.
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
 
-**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+**Cada pregunta dice quién la hizo**, con los mismos datos que la columna **Person** en la
 lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
 un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
 Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
@@ -1178,20 +1209,81 @@ cuántas personas la dejaron y solo nombra a quien lee.
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` toma las mismas dos caras, y el mismo valor por defecto. La
-respuesta compuesta es la pregunta de la organización, así que cada bloque cuenta
-solo filas de nivel superior: el coste del periodo y su reparto por provider (la
-doble factura de arriba), pero también el total de runs, la serie por día, el
-reparto de desenlaces, las superficies, los percentiles de latencia, el número de
-personas activas y la tabla por persona. Más allá del coste, una fila delegada
+respuesta compuesta es la pregunta de la organización, así que casi cada bloque
+cuenta solo filas de nivel superior: el coste del periodo (la doble factura de arriba),
+pero también el total de runs, la serie por día, el reparto de desenlaces, las
+superficies, los percentiles de latencia, el número de personas activas y la tabla por
+persona. Más allá del coste, una fila delegada
 _copia_ el `user_id` y la `surface` de su padre, así que contarla inventaría además
 una segunda persona y una segunda llegada por un canal que alguien usó una vez.
+
+El reparto por provider, `cost.by_provider`, toma en cambio el gasto propio de cada fila,
+como `GET /spend`. Un run delegado queda así en el provider que usó él mismo, y los evals y
+el trabajo de la plataforma están incluidos.
+
+**Un run cuenta cuando trabajó un agent, lo iniciara quien lo iniciara.** Es un chat,
+una llamada a la API o un mensaje en un canal, y también una rutina, una vigilancia,
+una columna de tabla, un paso de workflow o la respuesta automática de un agent en un
+canal. Dos tipos de run quedan fuera del número de runs, de la latencia y de las
+personas:
+
+- Los **evals** miden un agent, y probar un paso de workflow con sus casos mide ese paso.
+- El **trabajo de la plataforma** es lo que la plataforma hace por las personas sin que
+  nadie lo pida: prepara sugerencias nocturnas, ordena su memoria, propone preguntas de
+  seguimiento y decide si un canal espera respuesta. También lo es la revisión de una
+  [vigilancia](#proactive-work) que no encontró nada.
+
+Una revisión no encontró nada cuando leyó su fuente, respondió por completo y no registró
+ningún hallazgo nuevo. Una revisión que falló, dio una respuesta parcial, no pudo entregar
+su informe o dejó un paso a una persona sigue siendo trabajo del agent, igual que cada
+revisión de una vigilancia que informa todas las veces. Las revisiones anteriores a esta
+distinción no llevan marca. Cuentan como trabajo del agent, salvo las que se ejecutaron en
+las versiones 1.15 a 1.49, que cuentan como trabajo de la plataforma.
+
+Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` por el
+trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo de la
+plataforma e `ingestion_usd`. Juntas suman `period_usd`. `previous_period_usd` es la misma
+suma para la ventana anterior.
+
+**A un agent también se lo juzga por su propio trabajo.** El trabajo de la plataforma no
+cambia su estado en la barra lateral del chat ni cuándo estuvo activo por última vez. La
+revisión de una vigilancia sí se ve allí mientras se ejecuta, porque solo al terminar se
+sabe si encontró algo. Si el trabajo de la plataforma falla, el agent no necesita atención
+por ello, e [Improve](authoring.md#what-it-reads) no lee el fallo. Las estimaciones hechas
+con los runs recientes de un agent también lo dejan fuera. La única excepción es un run
+que espera la decisión de una persona: siempre se ve, sin importar qué lo inició.
+
+**Una persona cuenta como activa cuando usó un agent ella misma**: con un chat, un
+mensaje en un canal, una llamada a la API o un workflow que inició. Una rutina, una
+vigilancia, una columna de tabla o un workflow lanzado por un trigger se ejecuta en
+nombre de su dueño mientras no está. Aumenta su `cost_usd`, pero no `active_users`, ni
+sus `runs`, ni su `last_run_at`. Un workflow que llamó otro workflow no cuenta como
+iniciado por una persona. Tampoco un run que un agent delegó en otro, ni un run de workflow
+anterior cuyo historial ya se había borrado cuando se añadió esta distinción.
+`GET /runs?source=person` da exactamente los runs que cuentan, así que una tarjeta sobre una
+persona abre los runs que contó.
+
+`?group_by=user` da también los `automatic_runs` de cada persona: lo que se ejecutó en su
+nombre sin ella. Junto con `runs` es lo que lista `GET /runs?source=conversation&user_id=`
+para la misma ventana. `background_usd` se suma aquí a su `cost_usd`. Quien no usó ningún
+agent, pero tuvo uno trabajando en su nombre o costó dinero, aparece al final, con
+`runs: 0` y sin `last_run_at`. `people_without_use` dice cuántas personas costaron dinero en toda
+la ventana sin usar un agent, y cuánto, por pocas filas que se pidan.
+
+`?user_id=` acota la respuesta compuesta del mismo modo: las cantidades son lo que hizo
+esa persona, y los costes todo lo que hicieron los agents en su nombre. Por eso un día
+puede tener coste y ningún run.
 
 Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
 | Pregunta | Filas hijas |
 | --- | --- |
-| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
-| `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
+| `by_agent` — la tarjeta de adopción | **incluidas**, salvo en una tarjeta sobre una persona, que no las inició. Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como inactivo a un agent publicado sin una. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
+| `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones. `include_delegations=false` las deja fuera, para las tarjetas sobre una lista que también lo hace |
+
+Esa tarjeta nunca señala como inactivo a un agent de `agents_on_duty`: sobre él corre la
+vigilancia activa de alguien, o es **AgenticOS**, bajo el que la plataforma registra su
+propio trabajo.
 
 El invariante que sobrevive en cualquier caso: las partes de la tarjeta de desenlaces
 siguen sumando `total_runs`, y su parte `awaiting_approval` sigue contando los
@@ -1215,7 +1307,7 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
-El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes, y la media tampoco cuenta el [trabajo de la plataforma](#what-the-dashboards-aggregates-show). El total ya incluye los resúmenes cobrados en esas ejecuciones.
 
 El campo `window_retained_usd` indica el coste de las ejecuciones eliminadas. Tras la eliminación solo quedan totales mensuales. Para meses parciales, Actividad marca el total con ≈ y muestra la parte que procede de esos totales mensuales. El coste real puede ser menor.
 
@@ -1235,13 +1327,29 @@ mismo defecto que la #198 nombra un panel más arriba.
 agent medido contra él. Un techo mensual comparado con siete días móviles se lee como
 un 20% usado el día en que el tope se alcanzó de verdad.
 
-Cada fila por agent lleva **dos cifras de coste bajo dos nombres distintos**, que es
+**`group_id` lo limita todo a un [grupo](departments.md)**: a los runs de las personas
+que están hoy en él. `window_cost_usd` es entonces lo que costaron esos runs, la misma
+cifra que `cost.period_usd` en `GET /stats/usage` para ese grupo, y `by_agent`,
+`by_provider`, `by_key` y `by_day` suman cada uno ese total. Lo que pertenece a toda la
+organización queda fuera. El mes en curso y el mes y el tope de cada agent son nulos, y
+el total no incluye la indexación, los costes directos de los workflows ni los costes
+conservados tras eliminar runs.
+
+Cada fila por agent lleva **tres cifras de coste bajo tres nombres distintos**, que es
 la regla de esta página de principio a fin:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior** |
-| `month_to_date_usd` | Su **propio** mes natural, filas delegadas **incluidas** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
+| `cost_usd` | Lo que costaron sus runs en la ventana, trabajo de la plataforma incluido, **solo runs de nivel superior** |
+| `background_usd` | La parte de `cost_usd` que fue trabajo de la plataforma. Está dentro de `cost_usd`, nunca se le suma |
+| `month_to_date_usd` | Su **propio** mes natural, filas delegadas y trabajo de la plataforma **incluidos** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
+
+**By agent**, en la pestaña **Spend**, muestra las dos partes de `cost_usd` por
+separado. El número de runs, el importe y la barra de una tarjeta son los runs propios del
+agent, y **Platform work** tiene debajo su propia línea. La media por run tampoco cuenta el
+trabajo de la plataforma. La API mantiene las cifras completas y dice cuánto de cada una
+fue trabajo de la plataforma: `background_usd` de `cost_usd`, `background_run_count` de
+`run_count` y `background_partial_run_count` de `partial_run_count`.
 
 `partial_run_count` dice cuánto de todo eso es un hecho: cuántos **runs de nivel
 superior** de la ventana no se pudieron tarifar del todo, de modo que el coste es un
@@ -1281,11 +1389,19 @@ solo runs de nivel superior, los más activos primero — así que el coste de u
 delegado aterriza una vez, dentro del run que lo inició. Y cubre la ventana que
 muestra el resto de la pestaña, en vez de un valor móvil propio.
 
+**De qué constaba el trabajo propio de la plataforma es un quinto**, desde
+`by_platform_work`: una fila por cada tipo de
+[trabajo de la plataforma](#what-the-dashboards-aggregates-show), la más cara primero, con
+`run_count`, `cost_usd` y `partial_run_count`. Cuenta solo runs de nivel superior. Las filas
+suman el `background_usd` de todos los agents juntos y el `cost.background_usd` de
+`GET /stats/usage` para la misma ventana y el mismo grupo. Una fila abre los runs que cuenta,
+por su `platform_work_kind`.
+
 **Cuándo se gastó** es una barra por día UTC en la misma ventana, desde `by_day` — el
 coste propio de cada run, así que los días suman la misma factura que reparten los
-desgloses. Un día sin runs se dibuja en cero en vez de omitirse. Cada desglose muestra
-la parte de cada fila en su propio total, y un agente con tope mensual muestra el mes
-hasta ahora frente a ese tope.
+desgloses. Un día sin runs se dibuja en cero en vez de omitirse. By agent, By provider y
+By key muestran la parte de cada fila en el total de su columna **Cost**, y un agente con
+tope mensual muestra el mes hasta ahora frente a ese tope.
 
 Nombrar a las personas de la organización es la misma decisión que toma la tarjeta
 del dashboard, así que toma la misma puerta: `runs:view`, que tienen builder y
@@ -1326,9 +1442,12 @@ anónimo de entrada.
 
 | Parámetro |  |
 | --- | --- |
-| `status` | Se repite. `?status=failed&status=budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
-| `surface` | De dónde vino el run |
+| `status` | Separados por comas. `?status=failed,budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
+| `surface` | De dónde vino el run. La superficie `proactive` registra tres tipos de trabajo, y cada uno se puede pedir por separado: `watch_check`, `channel_reply` o `platform_work`. `surface_name` dice cuál de ellos es un run, y en cualquier otro run es su superficie |
+| `source` | `conversation`: lo que se pidió a los agents, también rutinas, workflows y tablas, pero ni evals ni [trabajo de la plataforma](#what-the-dashboards-aggregates-show). `person`: solo la parte que las personas iniciaron ellas mismas, es decir, sin rutinas, vigilancias, runs delegados ni visitas de un widget. `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `platform_work`: lo que `include_background=false` deja fuera, y también el que espera la decisión de una persona |
+| `platform_work_kind` | Un tipo de trabajo de la plataforma: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` para una revisión que no encontró nada, u `other` para el trabajo registrado sin tipo. Son las filas de `by_platform_work` en `GET /spend` |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
+| `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard abarca a las mismas personas, y `source=conversation` devuelve exactamente los runs que cuenta. Un grupo de otra organización no se encuentra |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
 | `environment_id` | Runs sobre la versión que fija ese entorno. **Nunca un run delegado:** la versión de un delegado viene de un pin, así que la columna deliberadamente no se escribe nunca en uno, y acotar a `production` descarta cada delegación. Una superficie que incluya delegaciones tiene que decirlo |
@@ -1363,9 +1482,19 @@ estado local hasta la #768, así que la cifra p95 era el único número del dash
 que podía alcanzar los runs detrás de él y tres tarjetas no llevaban enlace alguno —
 no había nada honesto a lo que apuntarlas.
 
+Una tarjeta sobre personas cede el paso con `source=person`, porque solo cuenta lo que
+ellas mismas iniciaron, y una sobre una sola persona añade `person=<id>`. Cualquier otra
+tarjeta limitada a un agent lo cede con `agent=<id>&source=conversation`. Eso abre todo
+el trabajo del agent, así que también aparecen los runs que otros agents le delegaron,
+aunque la tarjeta no los cuenta. En la vista **Group** estos enlaces añaden
+`group=<id>`. `status=attention` es la lista de **Recent failures**: los runs que
+fallaron o se detuvieron, y las respuestas parciales. Es una opción de la página, así
+que a la API pídeselo con `status` y `partial=true`.
+
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se
-escribe.
+escribe. Junto a `?tab=spend`, `?by=provider`, `?by=key`, `?by=person` o `?by=platform`
+dice cómo se reparte el coste. El reparto por agent es el valor por defecto y tampoco se escribe nunca.
 
 Esa es la dirección que necesita un enlace a una _decisión_, y la razón de que el
 parámetro exista: el "See all" de la tarjeta de aprobaciones y la alerta que dice que
@@ -1381,6 +1510,14 @@ Cambiar de pestaña cierra un detalle de run abierto y se lleva `?run=` con él.
 panel que sobrevive a la pestaña que lo abrió queda al lado de una cola con la que no
 tiene nada que ver — y por debajo de `lg` sustituye a la lista, así que la tira seguía
 viva mientras el contenido de cada pestaña estaba oculto.
+
+**Y si se muestra el trabajo de la plataforma.** En el historial de runs,
+`?background=show` añade a la lista el
+[trabajo de la plataforma](#what-the-dashboards-aggregates-show) y `?background=hide` lo
+deja fuera. Sin el parámetro queda fuera, salvo que un filtro lo pida:
+`?source=platform_work`, `?surface=follow_ups` o `?surface=watch_check`, que muestra cada
+revisión de una vigilancia. `?work=daily_briefing` muestra un solo tipo de trabajo de la
+plataforma, con los nombres de `platform_work_kind`.
 
 **La duración se calcula en SQL, sobre todo el conjunto acotado.**
 
@@ -1442,10 +1579,11 @@ conversaciones propias de un miembro, la misma regla de alcance y el mismo vocab
 de ventana que `GET /stats/usage` (mira [Permisos](permissions.md)). Solo recuentos —
 los comentarios se quedan detrás del detalle del run de arriba.
 
-Las tres cifras de Activity sobre las pestañas siguen siendo las de la organización,
-incluido el recuento de runs, aunque la tabla de abajo esté acotada a un agent. Un
-recuento por agent junto al mes de la organización serían dos preguntas bajo una
-etiqueta — y el recuento por agent es el que incluye delegaciones.
+El número de la pestaña **Runs** de Activity cuenta lo que contiene la lista, con los
+mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un
+agent, eso incluye lo que este hizo como delegado, salvo que la lista diga que lo deja
+fuera. El número de **Spend** sigue solo el
+periodo y el grupo. El de **Approvals** sigue siendo el de la organización.
 
 **Una delegación huérfana se informa sin su manejador.** `parent_run_id` es
 `ON DELETE SET NULL`, así que borrar al padre deja una fila que correctamente empieza
@@ -1465,7 +1603,7 @@ fuera de ella manda a la gente a la base de datos.
 | --- | --- |
 | `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
+| `GET /spend/export` | El desglose de gasto por agent, la misma ventana y `group_id` que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
 
 La exportación de auditoría es la única que ofrece además **JSONL**
@@ -1479,14 +1617,19 @@ Lleva exactamente los campos que expone el modelo de lectura de `GET /audit` —
 — y, como toda exportación aquí, registra su propia lectura en el rastro
 (`audit.export`, nombrando la ventana, el formato y el número de filas).
 
-La exportación de gasto lleva solo las cifras de la ventana — `cost_usd`, `run_count`
-y `partial_run_count`. El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña
-Spend se quedan fuera: leen el mes natural mientras `cost_usd` lee la ventana de la
-exportación, y dos columnas de dólares sobre dos bases de tiempo en un mismo archivo
-descargado acaban sumadas por quien no ve la diferencia. Un archivo descargado lleva
-una base de tiempo, la ventana que se pidió.
+La exportación de gasto lleva solo las cifras de la ventana: `cost_usd`, `run_count` y
+`partial_run_count`. Las tres últimas columnas dicen cuánto de cada una fue trabajo de la
+plataforma: `background_usd`, `background_run_count` y `background_partial_run_count`. No
+las sumes a las tres primeras, que ya las incluyen. **Cost** en la pantalla es `cost_usd`
+menos `background_usd`.
 
-Una exportación es una lectura masiva, no un botón, y responde a seis preguntas que
+El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña Spend se quedan fuera del
+archivo: leen el mes natural mientras `cost_usd` lee la ventana de la exportación, y dos
+columnas de dólares sobre dos bases de tiempo en un mismo archivo descargado acaban
+sumadas por quien no ve la diferencia. Un archivo descargado lleva una base de tiempo, la
+ventana que se pidió. Un agente que no hizo nada en esa ventana no tiene fila.
+
+Una exportación es una lectura masiva, no un botón, y responde a preguntas que
 las rutas de listado no tienen por qué responder:
 
 - **Tenencia.** Cada exportación lleva la puerta de la pestaña de la que viene, y
@@ -1511,13 +1654,20 @@ las rutas de listado no tienen por qué responder:
   de una hoja de cálculo. Un run cuyo único modelo no estaba tarifado exporta su
   `cost_usd` real de `0` junto a `cost_is_partial=true` — nunca un `0` pelado que
   quien lee toma por gratis.
-- **Respuestas parciales.** Los filtros de runs admiten `partial`, tanto en `GET /runs` como en `GET /runs/export`. `partial=true` añade los runs completados cuya respuesta es solo parcial — o, sin `status`, devuelve solo esos. `partial=false` los deja fuera. La exportación tiene una columna `partial_reason`, la última, vacía en un run con respuesta completa.
+- **Respuestas parciales.** Los filtros de runs admiten `partial`, tanto en `GET /runs` como en `GET /runs/export`. `partial=true` añade los runs completados cuya respuesta es solo parcial — o, sin `status`, devuelve solo esos. `partial=false` los deja fuera. La exportación tiene una columna `partial_reason`, vacía en un run con respuesta completa.
 - **Runs delegados.** La exportación de runs toma por defecto solo filas de nivel
   superior, exactamente como la lista, así que sumar `cost_usd` da la factura y no el
   doble. La postura está en el archivo, no solo aquí: cada fila lleva una columna
   `parent_run_id`, vacía para un run que alguien inició y puesta para una delegación,
   de modo que quien opte por `include_delegations` vea qué filas contarían doble si se
   sumaran enteras.
+- **Trabajo de la plataforma.** Con `include_background=false` el archivo deja fuera el
+  [trabajo de la plataforma](#what-the-dashboards-aggregates-show), así
+  que sus costes suman menos que la factura. Lo dice su nombre:
+  `runs_without_platform_work_export_<time>.csv`. **Export CSV** en Activity da este
+  archivo mientras la lista deja fuera el trabajo de la plataforma. Las dos últimas
+  columnas, `surface_name` y `found_nothing`, dicen qué fue cada run y qué revisiones de una
+  vigilancia no encontraron nada.
 - **Datos personales.** Cada exportación entrega exactamente la identidad que ya
   muestra su pestaña. La tabla de runs muestra un `user_id` y ningún nombre, así que
   la exportación de runs entrega solo el id — un CSV de quién-ejecutó-qué con los
@@ -2502,7 +2652,7 @@ que alguien sabe de ello es cuando pregunta por qué el agent se ha callado.
 ### En la aplicación, junto con el correo { #in-app-alongside-email }
 
 Cada alerta de esta sección escribe dos cosas: el correo que se describe más
-abajo, y una fila en **la campana** de [la consola](console.md#the-bell) — el
+abajo, y una fila en **la bandeja** de [la consola](console.md#the-bell) — el
 propio buzón de la consola, no una copia del correo. La fila _es_ la entrega
 en la aplicación; no hace falta que nada más tenga éxito para que aparezca. El
 correo es un segundo canal, reintentado de forma independiente a partir de la
@@ -2524,7 +2674,7 @@ que se cambian en la tarjeta **Agent activity** de arriba.
 
 Las solicitudes para compartir páginas y los cambios de propietario nombran la página y la persona, nunca sus datos.
 
-Un run `eval` es uno de los muchos que la evaluación comunica juntos; no envía una notificación individual de finalización o fallo.
+Un run `eval` es uno de los muchos que la evaluación comunica juntos; no envía una notificación individual de finalización o fallo. Tampoco la envía un run que prueba un paso de workflow con uno de sus casos.
 
 La misma página lleva además
 cada uno de los demás eventos que entrega el buzón: un run que termina o falla
@@ -2588,7 +2738,7 @@ de correo no envía una fila que ya lo haya superado, así que un worker que se
 recupera de una caída larga no puede mandar una notificación camino de su
 borrado.
 
-[Limpiar](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
+[Retirarla](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
 fila de su propia lista al instante, y la fila en sí se conserva hasta que este
 barrido llega a ella.
 
@@ -2606,10 +2756,10 @@ lleva consigo.
 
 Una aprobación en espera, una ejecución fallida y un hallazgo de una vigilancia son cosas que alguien
 tiene que atender, así que cada una es un **resultado**: un elemento por persona y causa, sin importar
-cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la campana, el
+cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la bandeja, el
 push y el correo son entregas de ese único resultado, no cuatro elementos.
 
-Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la campana, y
+Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la bandeja, y
 cada lugar lo sigue. Confirmar lo marca como leído y cancela el push y el correo que aún esperan para
 salir; resolver y silenciar además lo despejan. Una entrega que un worker ya tiene se revisa de nuevo
 justo antes de enviarse, así que la cerrada entre tanto no sale. `POST /outcomes/{id}/settle` recibe
@@ -2617,7 +2767,7 @@ la acción y `GET /outcomes` lista los resultados propios de quien llama, opcion
 
 Decidir la última aprobación pendiente de una ejecución resuelve su resultado. Una causa silenciada sigue silenciada. En otras notificaciones, una causa resuelta o confirmada puede reabrirse cuando vuelve; un hallazgo repetido conserva su estado anterior.
 
-Cada hallazgo de una vigilancia, incluso sin aviso urgente en la campana, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
+Cada hallazgo de una vigilancia, incluso sin aviso urgente, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
 
 Solo **Restaurar** explícitamente un hallazgo descartado reabre el mismo caso. No repite los avisos ni las entregas anteriores. La migración `0264_finding_outcome_state.py` vincula los hallazgos existentes con sus casos, crea casos para los no urgentes, conserva identificadores y decisiones anteriores de Inbox y cancela entregas obsoletas pendientes. Un downgrade elimina el vínculo, pero no revierte decisiones ni recupera mensajes aceptados por el proveedor; conserve una copia anterior a la actualización.
 
@@ -2637,7 +2787,7 @@ sordo al segundo.
 El log de un workflow tiene alertas propias, que se fijan en la página Logs del workflow
 y no en una spec; ver [Alertas](workflows.md#log-alerts). Se disparan cuando las líneas
 coincidentes de una regla alcanzan su umbral dentro de su ventana, y van al propietario
-del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias de campana
+del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias en la aplicación
 y correo que el resto de esta sección, en **Workflow log alerts**.
 
 Una audiencia es una lista de roles, no de direcciones:
@@ -2763,7 +2913,9 @@ también.
 La cifra de ese informe es el gasto de la organización en la ventana — la misma
 aritmética con la que se aplica el tope, ingesta incluida y runs delegados contados
 una vez. Un informe cuyo total discrepa del límite que la plataforma aplica es peor
-que ningún informe, porque los dos números parecen autoritativos.
+que ningún informe, porque los dos números parecen autoritativos. Los runs y los agents
+que cuenta son los que cuenta el panel, así que los runs de eval, los delegados y el
+trabajo de la plataforma están en la cifra pero no en el número de runs.
 
 El envío nunca bloquea y nunca lanza hacia quien llama: un run que ya ha terminado no
 debe fallar otra vez porque SMTP estuviera caído.
@@ -3176,6 +3328,8 @@ Los hallazgos llegan a Inbox únicamente mediante la herramienta MCP de AgenticO
 
 El agente aporta identificadores estables de elemento y revisión, contexto y el borrador completo solicitado. Una revisión sin cambios permanece silenciosa; una nueva actualiza la misma conversación de trabajo y reabre el caso, mientras los elementos silenciados siguen así. Cada ejecución publica hasta ocho hallazgos. La respuesta final permanece en el registro o chat elegido explícitamente y nunca se analiza para crear tarjetas. El campo antiguo `result_mode` sigue siendo legible, pero ya no selecciona entrega estructurada automática. Sin cambios no se publica nada, salvo que un monitor deba informar de cada comprobación.
 
+Si archivas la conversación de trabajo de un hallazgo, su siguiente revisión abre una nueva. Cuando un hallazgo no se puede guardar, un monitor de una cuenta integrada vuelve a leer los mismos mensajes una vez más en su siguiente comprobación. Si el hallazgo se rechaza de nuevo, el monitor sigue adelante para no retener los mensajes más nuevos y pide a su propietario que revise la fuente. Un monitor de una conexión MCP no guarda un punto al que volver y avisa a su propietario de inmediato.
+
 Los hallazgos se guardan en la llamada MCP. Un fallo posterior no elimina lo publicado; el intento fallido permanece visible y los reintentos deduplican las revisiones.
 
 Las rutinas nuevas usan por defecto **un historial compartido de solo lectura** (`chat_mode=shared`). Elige **un chat privado nuevo por ejecución** (`chat_mode=per_run`) para conservar cada transcripción completa con sus herramientas en un chat editable propio. Los mensajes posteriores no editan la rutina ni pasan a ser la transcripción de la siguiente ejecución; la memoria configurada sigue aplicándose. El chat aparece en la barra lateral.
@@ -3197,8 +3351,8 @@ explícita. Inbox y chat comparten estado; al resolver se cancelan notificacione
 pendientes. La supervisión de solo lectura puede preparar texto en la conversación,
 pero no guardar ni enviar borradores mediante el servicio de origen.
 
-Las sugerencias nocturnas siguen siendo un análisis opcional e independiente de
-solicitudes recientes y memoria, no otro escaneo del buzón. La supervisión usa el
+Las sugerencias nocturnas son independientes y opcionales: proponen mejoras a partir de
+las conversaciones y la memoria de una persona y no escanean el buzón. La supervisión usa el
 modelo de su agente seleccionado y no requiere un modelo de sugerencias. La
 organización controla disponibilidad, frecuencia y presupuesto compartido por
 persona para trabajo en segundo plano. Las rutinas ordinarias conservan los límites
@@ -3216,11 +3370,13 @@ La parte diaria del briefing, con Daily briefing & suggestions activo, también
 se cuenta en la base de datos sin llamar al modelo: ejecuciones según cómo
 terminaron, aprobaciones y preguntas pendientes, ejecuciones que registraron
 llamadas dejadas a una persona (`agent_runs.held_back_calls`) y afirmaciones
-vigentes que un agente guardó en la memoria propia de la persona. Esa ejecución
-siguió sin el paso, así que el briefing la cuenta con la noche como un paso
-omitido, no en lo que espera a la persona: no queda nada que aprobar. Mira como
-máximo una vez cada 20 horas, desde la hora en
-`organization_members.briefed_at`.
+vigentes que un agente guardó en la memoria propia de la persona. La revisión de una
+vigilancia que no encontró nada no se cuenta.
+
+Una ejecución que dejó una llamada a una persona siguió sin el paso, así que el
+briefing la cuenta con la noche como un paso omitido, no en lo que espera a la
+persona: no queda nada que aprobar. El briefing mira como máximo una vez cada 20
+horas, desde la hora en `organization_members.briefed_at`.
 
 
 Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.

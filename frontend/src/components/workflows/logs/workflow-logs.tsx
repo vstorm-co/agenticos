@@ -479,7 +479,7 @@ function RunFilter({
         )}
       </div>
       {problem !== undefined && (
-        <p id="log-run-problem" role="alert" className="text-destructive text-xs">
+        <p id="log-run-problem" role="alert" className="text-destructive-ink text-xs">
           {problem}
         </p>
       )}
@@ -514,7 +514,7 @@ export function LogOutcome({ entry, label }: { entry: WorkflowLogEntry; label?: 
   const t = useTranslations("pages.workflows");
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <span className={entry.outcome === ERROR_PORT ? "text-destructive" : undefined}>
+      <span className={entry.outcome === ERROR_PORT ? "text-destructive-ink" : undefined}>
         {label ?? entry.outcome}
       </span>
       {entry.is_test && <Badge variant="outline">{t("logTest")}</Badge>}

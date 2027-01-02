@@ -190,6 +190,7 @@ describe("MobileBridge", () => {
       statuses: ["running", "awaiting_answer"],
       userId: "u1",
       enabled: true,
+      includeBackground: false,
     });
     expect(env.show.mock.calls.map(([activity]) => activity)).toEqual([
       {

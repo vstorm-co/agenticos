@@ -94,7 +94,7 @@ export function SandboxConnectionPicker({
         </p>
       )}
       {orphaned && <p className="text-foreground/70 text-xs">{t("pickerHostOrphaned")}</p>}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

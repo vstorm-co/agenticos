@@ -225,7 +225,7 @@ describe("WatchDialog", () => {
       "It is under Routines, and what it finds lands in your inbox.",
     );
     options.action.onClick();
-    expect(state.push).toHaveBeenCalledWith("/routines?tab=watches");
+    expect(state.push).toHaveBeenCalledWith("/routines?whose=mine");
   });
 
   it("names each account by its server, and offers no way to Routines from Routines", async () => {

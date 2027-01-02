@@ -18,7 +18,7 @@ const Checkbox = React.forwardRef<
     )}
     {...props}
   >
-    <span className="border-foreground/55 bg-field group-data-[state=checked]/checkbox:border-primary group-data-[state=checked]/checkbox:bg-primary group-data-[state=checked]/checkbox:text-primary-foreground group-data-[state=indeterminate]/checkbox:border-primary group-data-[state=indeterminate]/checkbox:bg-primary group-data-[state=indeterminate]/checkbox:text-primary-foreground group-aria-invalid/checkbox:border-destructive group-[:enabled:hover]/checkbox:border-foreground/60 pointer-events-none flex size-4 shrink-0 items-center justify-center rounded-sm border-[1.5px] transition-colors duration-[var(--duration-fast)]">
+    <span className="border-foreground/55 bg-field group-data-[state=checked]/checkbox:border-primary group-data-[state=checked]/checkbox:bg-primary group-data-[state=checked]/checkbox:text-primary-foreground group-data-[state=indeterminate]/checkbox:border-primary group-data-[state=indeterminate]/checkbox:bg-primary group-data-[state=indeterminate]/checkbox:text-primary-foreground group-aria-invalid/checkbox:border-destructive-ink group-[:enabled:hover]/checkbox:border-foreground/60 pointer-events-none flex size-4 shrink-0 items-center justify-center rounded-sm border-[1.5px] transition-colors duration-[var(--duration-fast)]">
       <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
         <Check
           className="size-3.5 group-data-[state=indeterminate]/checkbox:hidden"

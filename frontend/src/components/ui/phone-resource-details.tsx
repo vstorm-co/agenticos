@@ -10,7 +10,7 @@ import { PhoneResourceRow } from "./phone-resource-row";
 
 type Summary = Pick<
   ComponentProps<typeof PhoneResourceRow>,
-  "name" | "avatar" | "access" | "subtitle" | "label" | "trailing" | "data-tour"
+  "name" | "avatar" | "access" | "subtitle" | "detail" | "label" | "trailing" | "data-tour"
 >;
 
 /** Resources without a detail route keep the list in place under a sheet. */

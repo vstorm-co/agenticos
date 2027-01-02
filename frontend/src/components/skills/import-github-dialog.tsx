@@ -149,7 +149,7 @@ function GitHubDialog({ open, onOpenChange, onImported }: Props) {
             </Button>
           </form>
           {refused && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {refused}
             </p>
           )}

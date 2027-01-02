@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLayoutEffect, type ComponentProps, type PropsWithChildren } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type PropsWithChildren } from "react";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ArtifactVersion } from "@/types/artifact";
 import type { Draft } from "@/hooks/use-app-workspace";
 import type { DocumentEditor } from "./document-editor";
+import type { HtmlEditor } from "./html-editor";
 import type { LinkData } from "./app-values";
 import { AppWorkspace } from "./app-workspace";
 import { createDeck } from "./slide-format";
@@ -48,7 +49,21 @@ vi.mock("./document-editor", () => ({
     );
   },
 }));
-vi.mock("./html-editor", () => ({ HtmlEditor: () => <div>HTML editor</div> }));
+vi.mock("./html-editor", () => ({
+  HtmlEditor: function Html({ onAsk, renderThread }: ComponentProps<typeof HtmlEditor>) {
+    const [thread, setThread] = useState<string | null>(null);
+    return (
+      <>
+        <div>HTML editor</div>
+        <button onClick={async () => setThread((await onAsk?.("Shorter", "blue")) ?? "none")}>
+          Ask here
+        </button>
+        {thread}
+        {thread && renderThread?.(thread, { x: 10, y: 10 }, () => setThread(null))}
+      </>
+    );
+  },
+}));
 vi.mock("./slide-editor", () => ({ SlideEditor: () => <div>Slide editor</div> }));
 vi.mock("@/lib/tables-api", () => ({
   getTable: async () => ({ id, name: "Research", columns: [{ id, label: "Stage" }] }),
@@ -230,7 +245,7 @@ it("inserts a field at the raw selection, freezes its value and cancels publishi
   fireEvent.select(input, { target: { selectionStart: 5, selectionEnd: 8 } });
   expect(button("Publish changes")).toBeEnabled();
   await waitFor(() => expect(apiClient.put).toHaveBeenCalled(), { timeout: 3000 });
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("All changes saved"));
   expect(input).toHaveValue("Good day");
   await user.click(button("Comments"));
   await user.click(await screen.findByRole("button", { name: "Clear" }));
@@ -371,7 +386,7 @@ it("offers retry without dropping the editor after a failed autosave", async () 
   fireEvent.change(field, { target: { value: "changed" } });
   await user.click(await screen.findByRole("button", { name: "Retry" }));
   expect(field).toHaveValue("changed");
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("All changes saved"));
 });
 it("blocks a missing linked field and shows a notice", async () => {
   openWorkspace({ content: token.slice(0, -14) + "000000000001}}" });
@@ -482,4 +497,39 @@ it("dismisses a comment shortcut over rendered text and reopens it after selecti
   } finally {
     selection.removeAllRanges();
   }
+});
+
+it("asks about one element of the page and opens the thread beside it", async () => {
+  const note = {
+    id: "asked",
+    quote: "blue",
+    author: "Jo",
+    body: "Shorter",
+    resolved: false,
+    parent_id: null,
+  };
+  const { post } = openWorkspace(
+    { media_type: "text/html", content: "<p>blue</p>" },
+    false,
+    "/apps",
+    [note],
+  );
+  const ask = await screen.findByRole("button", { name: "Ask here" });
+  post.mockRejectedValueOnce(new Error("network"));
+  await userEvent.click(ask);
+  expect(await screen.findByText("none")).toBeVisible();
+  expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
+  post.mockResolvedValueOnce({ id: "asked" });
+  await userEvent.click(ask);
+  const bubble = await screen.findByRole("dialog", { name: "Comments" });
+  expect(bubble).toHaveFocus();
+  expect(post).toHaveBeenLastCalledWith(
+    "/apps/" + id + "/comments",
+    expect.objectContaining({ body: "Shorter", quote: "blue", version_id: null }),
+    expect.anything(),
+  );
+  fireEvent.keyDown(bubble, { key: "a" });
+  expect(bubble).toBeVisible();
+  fireEvent.keyDown(bubble, { key: "Escape" });
+  expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
 });

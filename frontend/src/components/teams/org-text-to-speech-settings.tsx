@@ -132,12 +132,12 @@ export function OrgTextToSpeechSettings({
     >
       <fieldset disabled={saving} className="space-y-4">
         {failure && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {failure}
           </p>
         )}
         {isError && (
-          <p role="status" className="text-destructive text-sm">
+          <p role="status" className="text-destructive-ink text-sm">
             {t("tts.catalogUnavailable")}
           </p>
         )}

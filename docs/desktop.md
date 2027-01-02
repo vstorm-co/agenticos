@@ -316,7 +316,8 @@ file attached.
 A creature in the agents' avatar style that sits on the desktop while the console
 is open, minimised or closed: one of a cast of six, the face of one of your agents,
 or a face of your own. It says when an approval is waiting, something new is in
-your inbox or your runs are in progress, and opens it on a click. Drag it anywhere;
+your inbox or your runs are in progress, and opens it on a click. It does not count
+[platform work](governance.md#what-the-dashboards-aggregates-show). Drag it anywhere;
 pinch it, scroll over it with `⌘` held or use the slider in Settings to resize it.
 Its own tab in Settings picks the character, how chatty it is and whether it shows
 activity at all.
@@ -749,7 +750,7 @@ cannot be verified by an unsigned local build.
 
 Quick Ask supports up to eight independent tabs in each window. The tab bar keeps drafts, attachments, selected agents and running answers separate. Recent conversations opens a searchable list and reuses an already open tab; saved chats restore messages and offer earlier history. Inactive tabs do not capture file drops, dictation shortcuts or focus. Recent conversations shows agent avatars in a compact expandable section. It uses only the space its contents need, without reserving blank window height. New chat is the single action for opening a fresh tab.
 
-In a browser, a desktop icon beside the bell in the sidebar offers the download; **Remind me in 14 days** pauses the offer for that account in that browser.
+In a browser, a desktop icon at the foot of the sidebar offers the download; **Remind me in 14 days** pauses the offer for that account in that browser.
 
 Quick Ask has a microphone button for click-to-start dictation as well as hold-to-talk, and the same live voice call controls as chat. Calls use the selected agent’s configured transport, show captions, approvals and questions, and save spoken turns in the conversation. Text sending and dictation wait while a call is active. Leaving the tab or changing its agent ends the call and releases the microphone.
 

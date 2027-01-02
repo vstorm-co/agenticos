@@ -661,7 +661,7 @@ export function DataTable<T>({
         </table>
 
         {showError && (
-          <div className="text-destructive px-4 py-6 text-center text-sm" role="alert">
+          <div className="text-destructive-ink px-4 py-6 text-center text-sm" role="alert">
             {error}
           </div>
         )}

@@ -276,7 +276,7 @@ export function DelegateNode({
             </span>
           )}
           {delegate.problem && (
-            <span className="border-destructive/35 bg-destructive/[0.08] text-foreground rounded border px-1 py-0.5 normal-case">
+            <span className="border-destructive-ink/35 bg-destructive/[0.08] text-foreground rounded border px-1 py-0.5 normal-case">
               {t(PROBLEM_LABEL[delegate.problem])}
             </span>
           )}

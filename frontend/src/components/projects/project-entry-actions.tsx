@@ -97,7 +97,7 @@ export function ProjectEntryActions({
             {t("move")}
           </DropdownMenuItem>
           {onRemove && (
-            <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(path)}>
+            <DropdownMenuItem onSelect={() => onRemove(path)}>
               <Trash2 className="h-4 w-4" />
               {t("delete")}
             </DropdownMenuItem>
@@ -147,7 +147,7 @@ export function ProjectEntryActions({
             )}
           </FormField>
           {failed && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {t("moveFailed")}
             </p>
           )}

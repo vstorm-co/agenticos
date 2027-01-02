@@ -172,7 +172,7 @@ function PrincipalInput({
             {t("loading")}
           </p>
         ) : error ? (
-          <p className="text-destructive p-4 text-sm" role="alert">
+          <p className="text-destructive-ink p-4 text-sm" role="alert">
             {t("loadError")}
           </p>
         ) : (
