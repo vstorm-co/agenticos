@@ -1106,6 +1106,42 @@ it("lets a later managed Desktop open after an unpinned Desktop was collapsed", 
   await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
 });
 
+it("does not open a local desktop over sources, another pane, or a collapsed Desktop", async () => {
+  await act(async () => useSourcesPanelStore.setState({ isOpen: true }));
+  const sources = render(
+    <Harness availablePanels={["desktop"]} localDesktop browses={localScreen("desktop-call")} />,
+  );
+  expect(screen.getByTestId("routing")).toHaveTextContent(":activity");
+  sources.unmount();
+  await act(async () => useSourcesPanelStore.setState({ isOpen: false }));
+
+  const browser = render(
+    <Harness availablePanels={["browser", "desktop"]} localDesktop browses={[]} />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Browser tab" }));
+  expect(screen.getByTestId("routing")).toHaveTextContent("browser:");
+  browser.rerender(
+    <Harness
+      availablePanels={["browser", "desktop"]}
+      localDesktop
+      browses={localScreen("desktop-call")}
+    />,
+  );
+  expect(screen.getByTestId("routing")).toHaveTextContent("browser:");
+  browser.unmount();
+
+  const collapsed = render(<Harness localDesktop browses={localScreen("first")} />);
+  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
+  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
+  expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+  collapsed.rerender(<Harness localDesktop browses={localScreen("second", "run-2")} />);
+  expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+  expect(screen.getByRole("button", { name: "Open workspace" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
 it("keeps a visible browser error surface and offers Retry when readiness fails", async () => {
   vi.mocked(api.refresh).mockRejectedValueOnce(new Error("offline"));
   render(<Harness />);

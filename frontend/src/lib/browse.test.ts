@@ -352,6 +352,11 @@ it("keeps a preview capture failure even when the chat still has a screenshot", 
     localDesktopDisconnect("Your computer is not connected: open the AgenticOS app on it"),
   ).toBe("Your computer is not connected: open the AgenticOS app on it");
   expect(localDesktopDisconnect("The model is unavailable")).toBeNull();
+  expect(localDesktopDisconnect(null)).toBeNull();
+  expect(localDesktopDisconnect("")).toBeNull();
+  expect(localDesktopDisconnect("Your computer did not answer in time")).toBe(
+    "Your computer did not answer in time",
+  );
 });
 
 it("keeps completion authoritative while retaining the cached final picture", () => {
