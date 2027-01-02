@@ -8,16 +8,15 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.messages import (
+    CompactionSurvival,
+    DataCapabilityPart,
     InstructionPart,
     ModelMessage,
     ModelRequest,
-    UserPromptPart,
+    OperatorSource,
 )
-from pydantic_ai.models import Model, ModelRequestContext
+from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.tools import AgentDepsT
-
-from app.agents.capabilities.system_reminders import wrap_reminder
-from app.agents.reattached_request import ReattachingModel
 
 # Weekday, date, time, offset and zone name, in an unambiguous order. ISO-8601 rather
 # than prose because a model asked to compute "14 days from now" does
@@ -28,6 +27,17 @@ _RUNS_REMEMBERED = 64
 
 CLOCK_INSTRUCTION = "now"
 """The instruction part name `Clock` moves out of the system prompt on a text run."""
+
+
+@dataclass(repr=False, kw_only=True)
+class ClockPart(
+    DataCapabilityPart[str],
+    namespace="agenticos",
+    tag="clock",
+    note="The accompanying {frame} gives the platform's current date and time for this turn.",
+    compaction_survival=CompactionSurvival(keep_latest_by=()),
+):
+    """Platform time kept with the turn that first received it."""
 
 
 @dataclass
@@ -67,7 +77,6 @@ class Clock(AbstractCapability[AgentDepsT]):
 
     _zone: ZoneInfo = field(init=False, repr=False, compare=False)
     _lines: dict[str, str] = field(init=False, repr=False, compare=False, default_factory=dict)
-    _stating: str | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # Resolved here rather than per request, so a bad zone fails while
@@ -97,15 +106,14 @@ class Clock(AbstractCapability[AgentDepsT]):
         parts = parameters.instruction_parts or []
         clock_parts = [part for part in parts if part.name == CLOCK_INSTRUCTION]
         if not clock_parts:
-            self._stating = None
             return request_context
         line = clock_parts[-1].content
-        self._stating = wrap_reminder(line, "system-reminder")
         kept = [part for part in parts if part.name != CLOCK_INSTRUCTION]
         history_tail = ctx.messages[-1] if ctx.messages else None
-        messages = self._stated(list(request_context.messages), self._stating, history_tail)
+        messages = list(request_context.messages)
         tail = messages[-1]
         if isinstance(tail, ModelRequest):
+            self._state(messages, tail, line, history_tail)
             prompt = [
                 part for part in kept if parameters.instruction_visibility_of(part) != "via_history"
             ]
@@ -116,25 +124,17 @@ class Clock(AbstractCapability[AgentDepsT]):
             model_request_parameters=replace(parameters, instruction_parts=kept),
         )
 
-    def get_wrapper_model(self, model: Model) -> Model | None:
-        return ReattachingModel(model, self._restated) if self._stating else None
-
-    def _restated(self, messages: list[ModelMessage]) -> list[ModelMessage]:
-        """`messages`, with the clock line a compaction dropped stated on the last request."""
-        if self._stating is None:
-            return messages
-        return self._stated(messages, self._stating)
-
-    def _stated(
-        self, messages: list[ModelMessage], stated: str, history_tail: ModelMessage | None = None
-    ) -> list[ModelMessage]:
-        """Keep `stated` on the request that first carried it, or add it to the tail."""
-        if _contains(messages, stated):
-            return messages
-        tail = messages[-1]
-        if not isinstance(tail, ModelRequest):
-            return messages
-        part = UserPromptPart(stated)
+    def _state(
+        self,
+        messages: list[ModelMessage],
+        tail: ModelRequest,
+        line: str,
+        history_tail: ModelMessage | None,
+    ) -> None:
+        """Keep the time on the request that first carried it, or add it to the tail."""
+        if _contains(messages, line):
+            return
+        part = ClockPart(content=line, source=OperatorSource())
         tail.parts = [*tail.parts, part]
         # TurnNotices copies the request to keep its notice out of history.
         # Keep the clock line on the corresponding saved request as well.
@@ -142,10 +142,9 @@ class Clock(AbstractCapability[AgentDepsT]):
             isinstance(history_tail, ModelRequest)
             and history_tail is not tail
             and history_tail.timestamp == tail.timestamp
-            and not _contains([history_tail], stated)
+            and not _contains([history_tail], line)
         ):
             history_tail.parts = [*history_tail.parts, part]
-        return messages
 
     def _line(self, ctx: RunContext[AgentDepsT]) -> str:
         # A platform run carries its start on its deps, read from its row. A run
@@ -176,7 +175,7 @@ class Clock(AbstractCapability[AgentDepsT]):
 
 def _contains(messages: list[ModelMessage], stated: str) -> bool:
     return any(
-        isinstance(part, UserPromptPart) and part.content == stated
+        isinstance(part, ClockPart) and part.content == stated
         for message in messages
         if isinstance(message, ModelRequest)
         for part in message.parts

@@ -146,9 +146,10 @@ class TestPerRun:
         """Each chat turn is a new run. A new second in the system prompt rewrites
         the provider's cached prefix, even when the previous turn was moments ago."""
         from pydantic_ai import Agent
-        from pydantic_ai.messages import ModelResponse, TextPart
+        from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse, TextPart
         from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+        from app.agents.ephemeral_media import dump_messages
         from app.agents.turn_notices import TurnNotices
         from app.services.message_history import without_standing_instructions
 
@@ -166,13 +167,14 @@ class TestPerRun:
                 FunctionModel(respond), instructions="Be brief.", capabilities=[notices, Clock()]
             )
             earlier = first.run_sync("hello")
+        checkpoint = dump_messages(without_standing_instructions(earlier.all_messages()))
 
         with pytest.MonkeyPatch.context() as patched:
             patched.setattr(Clock, "now", lambda self: datetime(2026, 7, 27, 9, 0, 5, tzinfo=UTC))
             later = Agent(FunctionModel(respond), instructions="Be brief.", capabilities=[Clock()])
             later.run_sync(
                 "follow up",
-                message_history=without_standing_instructions(earlier.all_messages()),
+                message_history=ModelMessagesTypeAdapter.validate_python(checkpoint),
             )
 
         first_prompt, follow_prompt = seen[0][1], seen[1][1]
@@ -273,9 +275,36 @@ def _request(messages: list[object], parts: list[InstructionPart]):
 class TestRequestHook:
     pytestmark = pytest.mark.anyio
 
+    @pytest.mark.security
+    async def test_input_guardrail_screens_the_user_prompt_without_screening_the_clock(self):
+        from pydantic_ai import Agent
+        from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+        from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+        from app.agents.capabilities.guardrails._capability import (
+            GuardrailBlocked,
+            GuardrailsConfig,
+            build_guardrails,
+        )
+
+        seen: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        guardrails = build_guardrails(GuardrailsConfig(blocked_keywords_in="UTC"))
+        assert guardrails is not None
+        agent = Agent(FunctionModel(respond), capabilities=[Clock(), guardrails])
+
+        assert (await agent.run("hello")).output == "ok"
+        assert "(UTC)" in str(seen[0])
+        with pytest.raises(GuardrailBlocked):
+            await agent.run("UTC")
+        assert len(seen) == 1
+
     async def test_a_request_without_a_clock_part_is_left_alone(self):
         from pydantic_ai.messages import ModelRequest, UserPromptPart
-        from pydantic_ai.models.test import TestModel
 
         clock = Clock()
         request = ModelRequest(parts=[UserPromptPart("hello")])
@@ -284,8 +313,6 @@ class TestRequestHook:
         sent = await clock.before_model_request(MagicMock(), context)
 
         assert sent is context
-        assert clock.get_wrapper_model(TestModel()) is None
-        assert clock._restated([request]) == [request]
 
     async def test_a_suspended_response_keeps_the_clock_out_of_the_system_prompt(self):
         from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
@@ -301,19 +328,55 @@ class TestRequestHook:
 
         assert sent.model_request_parameters.instruction_parts == []
         assert sent.messages[-1] is messages[-1]
-        wrapper = clock.get_wrapper_model(context.model)
-        assert wrapper is not None
-        assert clock._restated(messages)[-1] is messages[-1]
+        assert not any(
+            isinstance(part, clock_module.ClockPart)
+            for message in messages
+            for part in message.parts
+        )
 
     async def test_compaction_dropping_the_clock_line_states_it_again(self):
-        from pydantic_ai.messages import ModelRequest, UserPromptPart
+        from pydantic_ai import Agent, RunContext
+        from pydantic_ai.capabilities import AbstractCapability
+        from pydantic_ai.capabilities.compaction import CompactionRequest, CompactionResult
+        from pydantic_ai.messages import (
+            CompactionPart,
+            ModelMessage,
+            ModelRequest,
+            ModelResponse,
+            TextPart,
+            ToolCallPart,
+        )
+        from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-        clock = Clock()
-        first = ModelRequest(parts=[UserPromptPart("hello")])
-        await clock.before_model_request(MagicMock(), _request([first], [_clock_part()]))
+        class Compact(AbstractCapability[None]):
+            async def compact_history(
+                self, ctx: RunContext[None], request: CompactionRequest
+            ) -> CompactionResult:
+                summary = CompactionPart(content="A summary")
+                return CompactionResult(
+                    messages=[ModelRequest(parts=[summary]), *request.messages[-2:]],
+                    part=summary,
+                    handler="test",
+                    kept_from=len(request.messages) - 2,
+                )
 
-        kept = ModelRequest(parts=[UserPromptPart("a summary")])
-        restated = clock._restated([kept])
+        seen: list[list[ModelMessage]] = []
 
-        assert restated[0].parts[-1].content == clock._stating
-        assert kept.parts[-1].content == clock._stating
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            if len(seen) == 1:
+                return ModelResponse(parts=[ToolCallPart("compact", {})])
+            return ModelResponse(parts=[TextPart("ok")])
+
+        agent = Agent(FunctionModel(respond), capabilities=[Clock(), Compact()])
+
+        @agent.tool
+        def compact(ctx: RunContext[None]) -> str:
+            ctx.request_compaction()
+            return "done"
+
+        await agent.run("hello")
+
+        assert "A summary" in str(seen[1])
+        assert "hello" not in str(seen[1])
+        assert str(seen[1]).count("The current date and time is") == 1

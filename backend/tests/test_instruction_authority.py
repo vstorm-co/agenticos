@@ -697,7 +697,7 @@ class TestAcrossRuns:
         assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
 
     @pytest.mark.parametrize("legacy_checkpoint", [False, True])
-    async def test_revoked_desktop_instructions_are_absent_from_the_next_model_request(
+    async def test_revoked_desktop_instructions_and_deleted_context_are_absent_on_follow_up(
         self, legacy_checkpoint: bool
     ) -> None:
         from app.services.message_history import (
@@ -712,12 +712,25 @@ class TestAcrossRuns:
             seen.append(messages)
             return ModelResponse(parts=[TextPart("ok")])
 
+        context = Context(
+            items=(
+                ContextItem(
+                    name="escalation",
+                    description=None,
+                    content=CONTEXT_TEXT,
+                    mode="inject",
+                    format="md",
+                ),
+            )
+        )
         capabilities, _ = by_authority(
-            [], [StandingText("local_instructions", local_text)], realtime=False
+            [context], [StandingText("local_instructions", local_text)], realtime=False
         )
         model = FunctionModel(respond)
         earlier = await Agent(model, capabilities=capabilities).run("one")
-        assert [block.text for block in sent_blocks(seen[-1])] == [local_text]
+        sent = sent_blocks(seen[-1])
+        assert _holding(sent, local_text).authority == "user"
+        assert _holding(sent, CONTEXT_TEXT).authority == "user"
 
         if legacy_checkpoint:
             stored = without_stored_standing_instructions(dump_messages(earlier.all_messages()))
@@ -727,6 +740,7 @@ class TestAcrossRuns:
         await Agent(model).run("two", message_history=replayed)
 
         assert local_text not in str(seen[-1])
+        assert CONTEXT_TEXT not in str(seen[-1])
         assert typed_prompts(seen[-1]) == ["one", "two"]
 
 
