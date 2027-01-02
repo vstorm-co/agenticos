@@ -12,4 +12,9 @@ describe("dashboard formatters", () => {
     expect(formatMs(850, "en")).toBe("850 ms");
     expect(formatMs(null, "en")).toBe("—");
   });
+
+  it("switch to seconds when the milliseconds round up to a whole second", () => {
+    expect(formatMs(999.4, "en")).toBe("999 ms");
+    expect(formatMs(999.6, "en")).toBe("1 s");
+  });
 });
