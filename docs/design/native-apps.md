@@ -77,7 +77,7 @@ processor slowed four times. It was 10 and is now 36 to 41, so this is still ope
 
 **How the app reaches the server.** The app serves the packaged screens from an address of its
 own, one for each server (`agenticos-console://acme.com.443.https`), and passes every `/api` request on to the server
-(`mobile/src-tauri/src/local.rs`). The screens keep calling `/api`, as they do in the browser. So
+(`desktop/core/src/console.rs`). The screens keep calling `/api`, as they do in the browser. So
 `lib/api-client.ts` needs no second transport, the 201 routes under `app/api` work as they are
 and the server needs no CORS change. Sockets go to the API directly, as they always did.
 
@@ -106,8 +106,9 @@ either: the sockets need it.
   app's own. The way left is to answer the page and its files at the server's own address and let
   `/api` go to the network. WebKit offers no such thing, so the two differ.
 - [ ] Progress of an upload, which does not reach the page at such an address.
-- [ ] Put `mobile/package-console.sh` into the release build. Without the package the app opens
-  every screen from the server, as before.
+- [x] `scripts/package_console.sh` runs in the release builds for iPhone and macOS, and in their
+  checks. Neither has run on GitHub yet. Without the package an app opens every screen from the
+  server, as before.
 
 **Try it** against any running console:
 
@@ -120,7 +121,7 @@ CONSOLE_SERVER=http://localhost:3000 bun run preview:local
 On an iPhone, package the screens and build the app as `mobile/native-dev/README.md` says:
 
 ```bash
-mobile/package-console.sh
+scripts/package_console.sh mobile
 ```
 
 The build is 36 MB, 14 languages included. Each language is about 1.5 MB and loads alone.
@@ -173,7 +174,18 @@ the same screenshots, in both themes.
 ### 5. Android and desktop
 
 - [ ] Android: the frame in Kotlin, an AAB build, a closed test on Google Play.
-- [ ] Desktop: the same local screens in the existing app.
+  Not started: neither an Android SDK nor the computer that has one was at hand.
+- [x] **macOS.** The console, blobby and quick ask open from the package, with the same code as
+  the iPhone (`desktop/core/src/console.rs`). All three windows change over together: they share
+  one session, and two addresses renewing it at once would end it. A packaged page gets only the
+  commands a console page had, never those of the connection pages, such as installing Docker.
+  A small window now follows the console's organization; before, one opened first asked for
+  everything without an organization.
+- [x] Tried on macOS with a development build: a first start from the server, the next one with
+  only data requests, the readiness screen reading the Mac's permissions, settings from the menu,
+  blobby, quick ask. Not tried: sign-in and sign-out, files, the microphone, a changed server.
+- [ ] **Windows and Linux** keep the server's console. The code is shared and was not tried there,
+  so it is switched off.
 
 ## Risks
 

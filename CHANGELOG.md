@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- On iPhone and macOS the console's screens come with the app, so a screen opens from the
+  device and only its data comes from the server. An app whose screens do not match the
+  server's version opens the server's own console. Windows, Linux and Android still load
+  every screen from the server.
 - Result cards in chat show what happened: a new row slides into its table, filled
   cells are written one by one, tasks can be dragged between columns, an evaluation
   leads with its decision and compares the broken answer word by word, and tests are

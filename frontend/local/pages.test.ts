@@ -25,6 +25,10 @@ describe("the local screens", () => {
     ]);
   });
 
+  it("hold the desktop app's small windows, which share the console's session", () => {
+    expect(patterns).toEqual(expect.arrayContaining(["/desktop/blobby", "/desktop/quick-ask"]));
+  });
+
   it("leave sign-in, setup, consent and public pages to the server", () => {
     expect(patterns).not.toContain("/oauth/consent");
     expect(patterns).not.toContain("/login");

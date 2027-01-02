@@ -1,5 +1,5 @@
 ---
-source_sha: "6ea39e85f2a5"
+source_sha: "17c50e15a517"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -294,6 +294,12 @@ Pfeiltasten und Enter oder Tab wählen aus; Escape schließt zuerst die Vorschl�
 Das Löschen einer Erwähnung entfernt ihre Ressourcenbindung aus der nächsten Nachricht.
 
 ## Eine Anwendung, kein Tab { #an-application-not-a-tab }
+
+Unter macOS gehören die Ansichten der Konsole zur App: Konsole, Blobby und schnelle Frage öffnen
+sich von Ihrem Computer, nur die Daten kommen vom Server. Anmeldung, Onboarding, Einladungen und
+geteilte Links öffnen sich weiterhin vom Server. Passen die Ansichten der App nicht zur Version
+des Servers, öffnet die App stattdessen die Konsole des Servers. Unter Windows und Linux kommt
+jede Ansicht vom Server.
 
 Unter macOS öffnen Links, die ein neues Fenster anfordern, einschließlich **In neuem Fenster öffnen**, im Standardbrowser. Weitergeleitet werden nur HTTP(S)-Adressen ohne eingebettete Zugangsdaten; eingebettete Popup-Fenster werden nicht erstellt. Der Browser verwendet eine eigene Anmeldesitzung, sodass ein privater Konsolenlink eine erneute Anmeldung verlangen kann.
 
@@ -598,7 +604,8 @@ seiner eigenen öffentlichen Adresse.
   Dateien.
 - `desktop/core/` - die Teile, auf die sich beide Seiten einigen müssen, ohne
   Laufzeit: die Gerätenachrichten, die Endpunkte und das Back-off, eigenständig
-  getestet.
+  getestet. `console.rs` liefert die mitgelieferten Ansichten in der Desktop- und der
+  Telefon-App aus.
 - `desktop/src-tauri/` - die Shell: Fenster, Menüs, Blobby, schnelle Frage, die
   Geräteverknüpfung (`device.rs`), der lokale Ausführer (`local_work.rs`) und der
   Bildschirm (`screen.rs`).

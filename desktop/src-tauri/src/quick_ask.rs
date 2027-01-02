@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, WebviewWindow};
 
 use crate::appearance::{self, Appearance, Surface};
 
@@ -63,10 +63,12 @@ pub fn prepare(app: &AppHandle, server: &Url, appearance: Appearance) -> tauri::
 fn prepare_named(app: &AppHandle, server: &Url, appearance: Appearance, label: &str) -> tauri::Result<WebviewWindow> {
     let page = server.join(PATH).map_err(|e| tauri::Error::Anyhow(e.into()))?;
     let version = app.package_info().version.to_string();
-    let mut builder = crate::webview_profile::window(app, label, WebviewUrl::External(page))?
+    let mut builder = crate::webview_profile::window(app, label, crate::console::address(app, server, page))?
         .title("Quick ask")
         .disable_drag_drop_handler()
-        .initialization_script(appearance::shell_script(&version, WINDOW))
+        .initialization_script(crate::shell_script(app, &version, WINDOW))
+        .on_navigation(crate::console_navigation(app, label))
+        .on_page_load(crate::companion_loaded)
         .inner_size(WIDTH, MIN_HEIGHT)
         .transparent(true)
         .decorations(false)

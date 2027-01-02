@@ -19,7 +19,7 @@ pub struct Settings {
     pub lock: bool,
     /// What the active server said about the packaged console, when it speaks to it.
     #[serde(default)]
-    pub console: Option<crate::local::Known>,
+    pub console: Option<agenticos_shell_core::console::Known>,
 }
 
 fn locked_by_default() -> bool {

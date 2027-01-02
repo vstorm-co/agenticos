@@ -20,6 +20,9 @@ pub struct Settings {
     pub onboarding_language: Option<String>,
     #[serde(default)]
     pub server_url: Option<Url>,
+    /// What that server said about the packaged console, when it speaks to it.
+    #[serde(default)]
+    pub console: Option<agenticos_shell_core::console::Known>,
     #[serde(default)]
     pub appearance: Appearance,
     #[serde(default)]

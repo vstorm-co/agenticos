@@ -8,9 +8,21 @@ edition = "2021"
 rust-version = "1.77.2"
 
 [dependencies]
+# Asks the server for what the packaged screens need (`console.rs`).
+reqwest = { version = "0.13.3", default-features = false, features = ["rustls", "gzip"] }
+tauri = { version = "2", features = [] }
 base64 = "0.22"
 sha2 = "0.10"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
+
+# Backport of RUSTSEC-2024-0429 for Tauri v2's GTK 0.18 ABI, as in both apps.
+# https://github.com/gtk-rs/gtk-rs-core/pull/2009; keep all linked sys crates on one source.
+[patch.crates-io]
+glib = { git = "https://github.com/gtk-rs/gtk-rs-core", rev = "ea720152f28e293ef4362ee844ee5cc499f32d2a" }
+glib-sys = { git = "https://github.com/gtk-rs/gtk-rs-core", rev = "ea720152f28e293ef4362ee844ee5cc499f32d2a" }
+glib-macros = { git = "https://github.com/gtk-rs/gtk-rs-core", rev = "ea720152f28e293ef4362ee844ee5cc499f32d2a" }
+gobject-sys = { git = "https://github.com/gtk-rs/gtk-rs-core", rev = "ea720152f28e293ef4362ee844ee5cc499f32d2a" }
+gio-sys = { git = "https://github.com/gtk-rs/gtk-rs-core", rev = "ea720152f28e293ef4362ee844ee5cc499f32d2a" }

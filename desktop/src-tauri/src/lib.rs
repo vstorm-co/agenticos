@@ -68,6 +68,7 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use agenticos_shell_core::console::{self as packaged, server_page, Local};
 use agenticos_shell_core::device::{Endpoints, EndpointsAnswer};
 use agenticos_shell_core::{
     browser_consent_url, external_sign_in_url, is_oauth_login_path, mint_nonce, parse_server_url, PendingSignIn,
@@ -157,7 +158,7 @@ struct Pending {
 
 impl Pending {
     fn is_for(&self, loaded: &Url) -> bool {
-        loaded.origin() == self.chat.origin() && loaded.path().ends_with("/chat")
+        server_page(&self.chat, loaded).is_some_and(|page| page.path().ends_with("/chat"))
     }
 
     fn expired(&self, now: Instant) -> bool {
@@ -251,11 +252,15 @@ fn home(server: &Url) -> Url {
 }
 
 /// The stored server when it answers; otherwise the connect page, with the reason.
-fn console_start(server: Option<Url>) -> (WebviewUrl, Option<String>) {
+/// Screens in the package open without asking: they say what they cannot load.
+fn console_start(app: &AppHandle, server: Option<Url>) -> (WebviewUrl, Option<String>) {
     match server {
-        Some(server) => match reachable(&server) {
-            Ok(()) => (WebviewUrl::External(home(&server)), None),
-            Err(notice) => (WebviewUrl::App("index.html".into()), Some(notice)),
+        Some(server) => match console::address(app, &server, home(&server)) {
+            packaged @ WebviewUrl::CustomProtocol(_) => (packaged, None),
+            page => match reachable(&server) {
+                Ok(()) => (page, None),
+                Err(notice) => (WebviewUrl::App("index.html".into()), Some(notice)),
+            },
         },
         None => (WebviewUrl::App("index.html".into()), None),
     }
@@ -452,7 +457,7 @@ fn screenshot_to_chat(app: &AppHandle) {
 fn window_title(loaded: &Url, server: Option<&Url>) -> String {
     let ours = matches!(loaded.scheme(), "tauri")
         || loaded.host_str().is_some_and(|host| host == "tauri.localhost")
-        || server.is_some_and(|server| server.origin() == loaded.origin());
+        || server.is_some_and(|server| server_page(server, loaded).is_some());
     match loaded.host_str() {
         Some(host) if !ours => format!("{host} — AgenticOS"),
         _ => "AgenticOS".to_owned(),
@@ -638,11 +643,13 @@ async fn arrive(
     device::clear_authority(app).await?;
     let (settings, ()) = settings::update(app, |settings| {
         settings.server_url = Some(server.clone());
+        settings.console = None;
         settings.connection_revision = uuid::Uuid::new_v4().to_string();
         settings.deployment = Some(deployment);
     })?;
     // Granted before the page loads: the welcome asks the shell for its state as it mounts.
     console::grant(app, &server)?;
+    app.state::<Local>().reset();
     let path = continuation.unwrap_or_else(|| connection_setup_path(settings.onboarding_language.as_deref()));
     let landing = server.join(&path).map_err(|e| e.to_string())?;
     window.navigate(landing).map_err(|e| e.to_string())?;
@@ -935,7 +942,7 @@ fn bring_console(app: &AppHandle) -> Result<(), String> {
         return raise(&console);
     }
     let settings = settings::current(app);
-    let (start, notice) = console_start(settings.server_url);
+    let (start, notice) = console_start(app, settings.server_url);
     if let Ok(mut slot) = app.state::<StartupNotice>().0.lock() {
         *slot = notice;
     }
@@ -968,12 +975,13 @@ pub fn open_in_console_at(app: &AppHandle, path: &str) -> Result<(), String> {
         .ok_or("No server yet - connect the console to one first.")?;
     let url = server.join(path).map_err(|e| e.to_string())?;
     let Some(console) = app.get_webview_window(WINDOW) else {
-        reachable(&server)?;
-        return open_window(app, WebviewUrl::External(url))
-            .map(|_| ())
-            .map_err(|e| e.to_string());
+        let page = console::address(app, &server, url);
+        if matches!(page, WebviewUrl::External(_)) {
+            reachable(&server)?;
+        }
+        return open_window(app, page).map(|_| ()).map_err(|e| e.to_string());
     };
-    let on_console = console.url().is_ok_and(|shown| shown.origin() == server.origin());
+    let on_console = console.url().is_ok_and(|shown| server_page(&server, &shown).is_some());
     if on_console {
         let literal = serde_json::to_string(path).map_err(|e| e.to_string())?;
         console
@@ -1193,6 +1201,30 @@ fn oauth_navigation(
     false
 }
 
+fn shell_script(app: &AppHandle, version: &str, window: &str) -> String {
+    appearance::shell_script(version, window, app.state::<Local>().packaged())
+}
+
+/// A page load asked for in one of the windows beside the console.
+fn console_navigation(app: &AppHandle, label: &str) -> impl Fn(&Url) -> bool + Send + 'static {
+    let (app, label) = (app.clone(), label.to_owned());
+    move |url| packaged::on_navigation(&app, &label, url)
+}
+
+fn companion_loaded(window: WebviewWindow, payload: tauri::webview::PageLoadPayload<'_>) {
+    if matches!(payload.event(), PageLoadEvent::Finished) {
+        window.state::<Local>().loaded(window.label(), payload.url());
+    }
+}
+
+/// The server picker, saying why it is there.
+fn open_connect_page(window: &WebviewWindow, why: &str) -> Result<(), String> {
+    if let Ok(mut notice) = window.state::<StartupNotice>().0.lock() {
+        *notice = Some(why.to_owned());
+    }
+    window.navigate(connect_page()).map_err(|e| e.to_string())
+}
+
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
     refresh_oauth_api_origin(app);
@@ -1203,7 +1235,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         // The console uploads and moves files through DOM drop targets. Tauri's
         // native handler consumes these drops without forwarding them to the page.
         .disable_drag_drop_handler()
-        .initialization_script(appearance::shell_script(&version, WINDOW))
+        .initialization_script(shell_script(app, &version, WINDOW))
         .inner_size(1280.0, 800.0)
         .min_inner_size(MIN_WINDOW.0, MIN_WINDOW.1)
         .theme(appearance::theme(appearance.mode))
@@ -1215,7 +1247,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         .on_navigation(move |url| {
             let settings_handle = handle.clone();
             let browser_handle = handle.clone();
-            oauth_navigation(
+            let stays = oauth_navigation(
                 url,
                 {
                     let settings = settings::current(&settings_handle);
@@ -1234,7 +1266,8 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
                         eprintln!("Could not open the sign-in in your browser: {e}");
                     }
                 },
-            )
+            );
+            stays && packaged::on_navigation(&handle, WINDOW, url)
         });
     if is_first_window(app) {
         if let Some(monitor) = app.primary_monitor()? {
@@ -1249,6 +1282,9 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         builder = builder
             // WKWebView drops new-window requests by default, including link context menu actions.
             .on_new_window(move |url, _| {
+                // A link to another screen leaves for the browser, which knows only the server.
+                let server = settings::current(&app).server_url;
+                let url = server.and_then(|server| server_page(&server, &url)).unwrap_or(url);
                 if let Some(url) = console_popup_web_url(&url) {
                     if let Err(error) = app.opener().open_url(url, None::<&str>) {
                         // The launcher error can include the command line and its full URL.
@@ -1296,6 +1332,20 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             }
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
+            }
+            let app = window.app_handle();
+            app.state::<Local>().loaded(WINDOW, payload.url());
+            match &server {
+                Some(server) if payload.url().scheme() != packaged::SCHEME => {
+                    if server_page(server, payload.url()).is_some() {
+                        packaged::probe(app, server.clone());
+                    }
+                }
+                _ => {
+                    if let Err(e) = console::follow(app) {
+                        eprintln!("console: {e}");
+                    }
+                }
             }
             // A server switch or a changed deployment can move the API origin.
             refresh_oauth_api_origin(window.app_handle());
@@ -1825,6 +1875,9 @@ pub fn run() {
     }
     tls::initialize();
     tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol(packaged::SCHEME, |ctx, request, responder| {
+            packaged::serve(ctx.app_handle(), ctx.webview_label(), request, responder);
+        })
         // First, and it has to be: on Windows and Linux opening a registered
         // scheme *starts the executable again*, and a desktop sign-in always
         // begins with an instance already running. Without this the callback
@@ -1868,7 +1921,7 @@ pub fn run() {
                 )
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(console::guarded(tauri::generate_handler![
             native_browser::native_browser_view,
             native_browser::native_browser_input,
             change_server,
@@ -1950,7 +2003,7 @@ pub fn run() {
             local_services::local_services,
             local_services::local_save_service,
             local_services::local_remove_service
-        ])
+        ]))
         .manage(ConsoleZoom::default())
         .manage(PendingSignIn::default())
         .manage(SignInProof::default())
@@ -1994,6 +2047,8 @@ pub fn run() {
                 }
             }
             app.manage(managed::Managed(policy));
+            app.manage(Local::load(handle, settings.console.clone(), console::Frame));
+            console::grant_packaged(handle)?;
             install_menu(handle, &settings)?;
             // Right-click on the Dock icon: "New Chat With" the pinned agents.
             #[cfg(target_os = "macos")]
@@ -2005,11 +2060,11 @@ pub fn run() {
                     Some("Starting your saved workspace.".into()),
                 ),
                 Some(Err(error)) => (WebviewUrl::App("index.html".into()), Some(error)),
-                _ => console_start(settings.server_url.clone()),
+                _ => console_start(handle, settings.server_url.clone()),
             };
             app.manage(StartupNotice(Mutex::new(notice.or(unreadable))));
             app.manage(PendingScreenshot(Mutex::new(None)));
-            let reached = matches!(start, WebviewUrl::External(_));
+            let reached = !matches!(start, WebviewUrl::App(_));
             if let (true, Some(server)) = (reached, settings.server_url.as_ref()) {
                 // Before the window loads the console: a page that asks the
                 // shell for its state as it mounts must find the grant there.

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useDesktopSetup } from "@/hooks/use-desktop-setup";
 import { useDesktopPreferencesStore } from "@/stores/desktop-preferences-store";
+import { goToDestination } from "@/lib/auth-landing";
 import { finishOnboarding } from "@/lib/desktop/commands";
 import { reportShellFailure } from "@/lib/desktop/shell";
 import { useRouter } from "@/lib/locale-navigation";
@@ -59,7 +60,9 @@ function NativeReadinessScreen({
     mutationFn: finishOnboarding,
     onSuccess: () => {
       if (setup.scope && setup.revision !== undefined) mark(setup.scope, setup.revision);
-      startNavigation(() => router.replace(connection ? "/onboarding" : "/chat"));
+      startNavigation(() =>
+        goToDestination(connection ? "/onboarding" : "/chat", router.replace, true),
+      );
     },
     onError: (error) => reportShellFailure("finishing desktop connection", error),
   });

@@ -1,10 +1,10 @@
 name: Apps
 on:
   pull_request:
-    paths: ["desktop/**", "mobile/**", "packaging/arch/**", "scripts/build_arch_package.sh", "scripts/check_arch_package.sh", "scripts/arch_render_smoke.sh", ".github/workflows/arch-package.yml", "scripts/check_desktop_installation.py", "scripts/build_linux_desktop_release.sh", ".github/workflows/apps.yml", ".github/workflows/app-release.yml"]
+    paths: ["desktop/**", "mobile/**", "frontend/local/**", "scripts/package_console.sh", "packaging/arch/**", "scripts/build_arch_package.sh", "scripts/check_arch_package.sh", "scripts/arch_render_smoke.sh", ".github/workflows/arch-package.yml", "scripts/check_desktop_installation.py", "scripts/build_linux_desktop_release.sh", ".github/workflows/apps.yml", ".github/workflows/app-release.yml"]
   push:
     branches: [main]
-    paths: ["desktop/**", "mobile/**", "packaging/arch/**", "scripts/build_arch_package.sh", "scripts/check_arch_package.sh", "scripts/arch_render_smoke.sh", ".github/workflows/arch-package.yml", "scripts/check_desktop_installation.py", "scripts/build_linux_desktop_release.sh", ".github/workflows/apps.yml"]
+    paths: ["desktop/**", "mobile/**", "frontend/local/**", "scripts/package_console.sh", "packaging/arch/**", "scripts/build_arch_package.sh", "scripts/check_arch_package.sh", "scripts/arch_render_smoke.sh", ".github/workflows/arch-package.yml", "scripts/check_desktop_installation.py", "scripts/build_linux_desktop_release.sh", ".github/workflows/apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -145,6 +145,9 @@ jobs:
               cargo run --locked --manifest-path desktop/src-tauri/Cargo.toml --example session_profile_smoke -- "$mode"
             fi
           done
+      - name: Put the console's screens in the app
+        if: runner.os == 'macOS'
+        run: cd frontend && bun install --frozen-lockfile && cd .. && scripts/package_console.sh desktop
       - name: Build desktop installer packages
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
@@ -247,6 +250,8 @@ jobs:
             !**/target/**/bundle
           key: cargo-ios-debug-${{ runner.os }}-${{ runner.arch }}-ios-${{ steps.rust-cache-key.outputs.version }}-${{ hashFiles('desktop/**/Cargo.lock', 'mobile/**/Cargo.lock', 'desktop/**/Cargo.toml', 'mobile/**/Cargo.toml') }}
           restore-keys: cargo-ios-debug-${{ runner.os }}-${{ runner.arch }}-ios-${{ steps.rust-cache-key.outputs.version }}-
+      - name: Put the console's screens in the app
+        run: cd frontend && bun install --frozen-lockfile && cd .. && scripts/package_console.sh mobile
       - name: Build iOS simulator with extensions
         working-directory: mobile
         run: bun install --frozen-lockfile && bunx tauri ios build --target aarch64-sim --no-sign --archive-only --ci -- --locked

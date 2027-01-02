@@ -115,6 +115,9 @@ pub struct ShellInfo<'a> {
     pub version: &'a str,
     pub window: &'a str,
     pub vibrancy: bool,
+    /// The app carries the console's screens, and opens one at the next full page load.
+    #[serde(rename = "packagedConsole")]
+    pub packaged_console: bool,
 }
 
 pub fn platform() -> &'static str {
@@ -128,12 +131,13 @@ pub fn platform() -> &'static str {
 }
 
 /// The initialization script announcing the shell to a page in the named window.
-pub fn shell_script(version: &str, window: &str) -> String {
+pub fn shell_script(version: &str, window: &str, packaged_console: bool) -> String {
     let info = ShellInfo {
         platform: platform(),
         version,
         window,
         vibrancy: VIBRANCY,
+        packaged_console,
     };
     let json = serde_json::to_string(&info).expect("a struct of strings and a bool serializes");
     format!("Object.defineProperty(window, \"__AGENTICOS_SHELL__\", {{ value: Object.freeze({json}) }});")
@@ -176,10 +180,11 @@ mod tests {
 
     #[test]
     fn the_shell_script_defines_a_frozen_global_naming_the_window() {
-        let script = shell_script("1.2.3", "blobby");
+        let script = shell_script("1.2.3", "blobby", true);
         assert!(script.contains("__AGENTICOS_SHELL__"));
         assert!(script.contains(r#""window":"blobby""#));
         assert!(script.contains(r#""version":"1.2.3""#));
+        assert!(script.contains(r#""packagedConsole":true"#));
         assert!(script.contains("Object.freeze"));
     }
 }

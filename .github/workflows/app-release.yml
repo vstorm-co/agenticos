@@ -122,6 +122,9 @@ jobs:
           python3 scripts/prepare_app_release.py "$TAG"
           rustup target add '${{ matrix.target }}'
           cd desktop && bun install --frozen-lockfile
+      - name: Put the console's screens in the app
+        if: runner.os == 'macOS'
+        run: cd frontend && bun install --frozen-lockfile && cd .. && scripts/package_console.sh desktop
       - name: Configure updater public key
         shell: bash
         env:
@@ -541,6 +544,8 @@ jobs:
           key.write_text(os.environ['API_KEY'])
           key.chmod(0o600)
           PY
+      - name: Put the console's screens in the app
+        run: cd frontend && bun install --frozen-lockfile && cd .. && scripts/package_console.sh mobile
       - name: Archive and export IPA with local signing
         working-directory: mobile
         env:

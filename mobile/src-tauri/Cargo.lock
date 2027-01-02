@@ -13,7 +13,6 @@ name = "agenticos-mobile"
 version = "0.1.0"
 dependencies = [
  "agenticos-shell-core",
- "reqwest",
  "serde",
  "serde_json",
  "tauri",
@@ -31,9 +30,11 @@ name = "agenticos-shell-core"
 version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2",
+ "tauri",
  "url",
  "uuid",
 ]

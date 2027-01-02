@@ -1,5 +1,5 @@
 ---
-source_sha: "6ea39e85f2a5"
+source_sha: "17c50e15a517"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -298,6 +298,12 @@ Eliminar una mención quita su vínculo al recurso del siguiente mensaje.
 
 ## Una aplicación, no una pestaña { #an-application-not-a-tab }
 
+En macOS las pantallas de la consola vienen con la app: la consola, Blobby y la pregunta rápida
+se abren desde tu ordenador y solo los datos llegan del servidor. El inicio de sesión, el
+onboarding, las invitaciones y los enlaces compartidos siguen abriéndose desde el servidor.
+Si las pantallas de la app no coinciden con la versión del servidor, la app abre la consola
+del servidor. En Windows y Linux todas las pantallas llegan del servidor.
+
 En macOS, los enlaces que solicitan una ventana nueva, también mediante **Abrir en una ventana nueva**, se abren en el navegador predeterminado. Solo se reenvían direcciones HTTP(S) sin credenciales incorporadas; no se crean ventanas emergentes integradas. El navegador tiene su propia sesión, por lo que un enlace privado a la consola puede pedir que se inicie sesión de nuevo.
 
 En macOS la barra lateral de la consola lleva los botones de la ventana y la
@@ -588,7 +594,8 @@ despliegue tiene que coincidir en el esquema - `DESKTOP_DEEP_LINK_SCHEME`,
   archivos estáticos.
 - `desktop/core/` - las partes en las que ambos lados tienen que coincidir, sin el
   runtime: los mensajes del dispositivo, los endpoints y el back-off, probados por
-  separado.
+  separado. `console.rs` sirve las pantallas incluidas en la app de escritorio y en la del
+  teléfono.
 - `desktop/src-tauri/` - el shell: ventanas, menús, Blobby, pregunta rápida, el
   vínculo del dispositivo (`device.rs`), el ejecutor local (`local_work.rs`) y la
   pantalla (`screen.rs`).

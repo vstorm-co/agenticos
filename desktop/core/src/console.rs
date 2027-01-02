@@ -1,6 +1,9 @@
 //! The console's screens from the app's own package (`frontend/local`), with only
 //! their data from the server. `docs/design/native-apps.md`.
 //!
+//! The phone's shell and the desktop's use it alike. What differs - where settings are
+//! kept, how a window reaches a page of the server - is their [`Shell`].
+//!
 //! The screens run at an address of their own and ask for `/api/…` as they do in a
 //! browser. This module answers that address: a file of the package, or the server's
 //! answer to the same path. The session stays in the web view's cookie store, which
@@ -22,9 +25,7 @@ use tauri::http::header::{
 };
 use tauri::http::{HeaderMap, Method, Request, Response, StatusCode};
 use tauri::webview::Cookie;
-use tauri::{AppHandle, Manager, UriSchemeResponder, Url, Wry};
-
-use crate::{console, navigate_console, save, settings, WINDOW};
+use tauri::{AppHandle, Manager, UriSchemeResponder, Url, WebviewWindow};
 
 pub const SCHEME: &str = "agenticos-console";
 /// Addresses that are requests to the shell and never screens.
@@ -38,6 +39,20 @@ const START_PATH: &str = "/api/public/console";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Marks an answer the server never gave, which the page turns into a network error.
 const UNREACHABLE_HEADER: &str = "x-agenticos-unreachable";
+
+/// What an app supplies to have the package's screens in its windows.
+pub trait Shell: Send + Sync {
+    /// The server the app is connected to.
+    fn server(&self, app: &AppHandle) -> Option<Url>;
+    /// Keep what `server` last said for the next launch, if it is still the app's server.
+    fn remember(&self, app: &AppHandle, server: &Url, known: Option<Known>) -> Result<(), String>;
+    /// Whether the window with this label shows the console.
+    fn is_console(&self, label: &str) -> bool;
+    /// Open a page of the server in `window`.
+    fn open(&self, window: &WebviewWindow, page: Url) -> Result<(), String>;
+    /// The screens of `window` could not start without the server.
+    fn unreachable(&self, window: &WebviewWindow) -> Result<(), String>;
+}
 
 /// The address the screens run at for `server`. Each server has one of its own, so a
 /// page's storage, with drafts and messages waiting to leave, is never another's.
@@ -219,12 +234,15 @@ impl Jar {
 }
 
 pub struct Local {
+    shell: Box<dyn Shell>,
     manifest: Option<Manifest>,
     files: HashSet<String>,
     jar: tauri::async_runtime::Mutex<Option<Jar>>,
     /// The server's own pages may have written the store since the jar was filled.
     /// A flag, since the main thread must not wait for a jar that waits for it.
     stale: AtomicBool,
+    /// The windows showing a page of the server now, which writes the store itself.
+    on_server: Mutex<BTreeSet<String>>,
     known: Mutex<Option<Known>>,
     /// This server's own console was asked for: stay there until another is chosen.
     stay: AtomicBool,
@@ -232,9 +250,11 @@ pub struct Local {
 }
 
 impl Local {
-    /// Reads the package. Android's web view hands a request over without its body,
-    /// so its screens still come from the server.
-    pub fn load(app: &AppHandle, known: Option<Known>) -> Self {
+    /// Reads the package, where the system's web view can run it.
+    ///
+    /// Android's hands a request over without its body. On Windows and Linux the
+    /// screens have not been tried, so they come from the server there too.
+    pub fn load(app: &AppHandle, known: Option<Known>, shell: impl Shell + 'static) -> Self {
         let assets = app.asset_resolver();
         let files: HashSet<String> = assets
             .iter()
@@ -244,16 +264,17 @@ impl Local {
                     .map(|name| format!("/{name}"))
             })
             .collect();
-        let manifest = (cfg!(target_os = "ios") && files.contains("/manifest.json"))
-            .then(|| assets.get("console/manifest.json".into()))
-            .flatten()
-            .and_then(|asset| match serde_json::from_slice(&asset.bytes) {
-                Ok(manifest) => Some(manifest),
-                Err(e) => {
-                    eprintln!("The packaged console cannot be read: {e}");
-                    None
-                }
-            });
+        let manifest = (cfg!(any(target_os = "ios", target_os = "macos"))
+            && files.contains("/manifest.json"))
+        .then(|| assets.get("console/manifest.json".into()))
+        .flatten()
+        .and_then(|asset| match serde_json::from_slice(&asset.bytes) {
+            Ok(manifest) => Some(manifest),
+            Err(e) => {
+                eprintln!("The packaged console cannot be read: {e}");
+                None
+            }
+        });
         let client = reqwest::Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .redirect(reqwest::redirect::Policy::custom(|attempt| {
@@ -270,10 +291,12 @@ impl Local {
             .map_err(|e| eprintln!("The console has no connection: {e}"))
             .ok();
         Self {
+            shell: Box::new(shell),
             manifest,
             files,
             jar: tauri::async_runtime::Mutex::new(None),
             stale: AtomicBool::new(true),
+            on_server: Mutex::default(),
             known: Mutex::new(known),
             stay: AtomicBool::new(false),
             client,
@@ -317,8 +340,31 @@ impl Local {
     }
 
     /// The server's own pages write the same store: read it again.
-    pub fn forget_cookies(&self) {
+    fn forget_cookies(&self) {
         self.stale.store(true, Ordering::SeqCst);
+    }
+
+    /// A page finished loading in the window `label`. To be told of every one.
+    pub fn loaded(&self, label: &str, url: &Url) {
+        let Ok(mut on_server) = self.on_server.lock() else {
+            return;
+        };
+        if url.scheme().starts_with("http") {
+            on_server.insert(label.to_owned());
+        } else {
+            on_server.remove(label);
+        }
+        self.forget_cookies();
+    }
+
+    /// Whether the jar may be behind the store. It stays so while another window is on
+    /// a page of the server: a session that page renews must not be renewed again here.
+    fn outdated(&self) -> bool {
+        let shared = self
+            .on_server
+            .lock()
+            .map_or(true, |labels| !labels.is_empty());
+        self.stale.swap(false, Ordering::SeqCst) || shared
     }
 }
 
@@ -329,6 +375,16 @@ fn on_server(server: &Url, asked: &Url) -> Url {
     url.set_query(asked.query());
     url.set_fragment(asked.fragment());
     url
+}
+
+/// `url` as a page of `server`, whether that server or the package shows it; `None` for
+/// a page of anywhere else.
+pub fn server_page(server: &Url, url: &Url) -> Option<Url> {
+    if url.scheme() == SCHEME {
+        let ours = home(server)?.host_str() == url.host_str();
+        return ours.then(|| on_server(server, url));
+    }
+    (url.origin() == server.origin()).then(|| url.clone())
 }
 
 /// What to do with a page the web view is about to open.
@@ -409,13 +465,11 @@ fn learn(app: &AppHandle, server: &Url, status: StatusCode, body: &[u8]) -> bool
     let Ok(mut held) = local.known.lock() else {
         return false;
     };
-    let mut stored = settings(app);
-    if *held == known || stored.server_url.as_ref() != Some(server) {
+    if *held == known || local.shell.server(app).as_ref() != Some(server) {
         return false;
     }
     held.clone_from(&known);
-    stored.console = known;
-    if let Err(e) = save(app, &stored) {
+    if let Err(e) = local.shell.remember(app, server, known) {
         eprintln!("Could not remember the console: {e}");
     }
     true
@@ -465,7 +519,7 @@ pub fn serve(
         return responder.respond(refuse(StatusCode::BAD_REQUEST));
     };
     let local = app.state::<Local>();
-    if label != WINDOW || !local.packaged() {
+    if !local.shell.is_console(label) || !local.packaged() {
         return responder.respond(refuse(StatusCode::NOT_FOUND));
     }
     if local.files.contains(url.path()) {
@@ -486,7 +540,7 @@ fn file(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
 
 async fn dynamic(app: &AppHandle, url: &Url, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let local = app.state::<Local>();
-    let Some(server) = settings(app).server_url else {
+    let Some(server) = local.shell.server(app) else {
         return refuse(StatusCode::NOT_FOUND);
     };
     let Some(here) = home(&server).filter(|here| here.host_str() == url.host_str()) else {
@@ -508,12 +562,20 @@ async fn dynamic(app: &AppHandle, url: &Url, request: Request<Vec<u8>>) -> Respo
     }
 }
 
+/// Any window of the console: they share one cookie store.
+fn console(app: &AppHandle) -> Result<WebviewWindow, String> {
+    let shell = &app.state::<Local>().shell;
+    app.webview_windows()
+        .into_iter()
+        .find_map(|(label, window)| shell.is_console(&label).then_some(window))
+        .ok_or_else(|| "The app has no window.".to_owned())
+}
+
 /// Run `with` on the cookies of `server`, read from the web view the first time.
 async fn with_jar<T>(app: &AppHandle, server: &Url, with: impl FnOnce(&mut Jar) -> T) -> T {
     let local = app.state::<Local>();
     let mut held = local.jar.lock().await;
-    let stale = local.stale.swap(false, Ordering::SeqCst);
-    if stale || held.as_ref().map(|jar| &jar.server) != Some(server) {
+    if local.outdated() || held.as_ref().map(|jar| &jar.server) != Some(server) {
         let window = console(app);
         // The answer comes from the main thread, which must not be a worker's wait.
         let cookies = tauri::async_runtime::spawn_blocking(move || {
@@ -701,19 +763,29 @@ fn unreachable(error: &reqwest::Error) -> Response<Vec<u8>> {
     response
 }
 
-/// Act on `turn` for a page load the web view was asked for. Whether to let it through.
-pub fn on_navigation(app: &AppHandle, server: Option<&Url>, url: &Url) -> bool {
-    let to = match turn(&app.state::<Local>(), server, url) {
+/// Act on `turn` for a page load the window `label` was asked for. Whether to let it
+/// through.
+pub fn on_navigation(app: &AppHandle, label: &str, url: &Url) -> bool {
+    let local = app.state::<Local>();
+    let to = match turn(&local, local.shell.server(app).as_ref(), url) {
         Turn::Open => return true,
         Turn::Instead(to) => Some(to),
         Turn::Unreachable => None,
     };
-    let handle = app.clone();
+    let (handle, label) = (app.clone(), label.to_owned());
     // The refused load has to be over before the next one starts.
     let next = app.run_on_main_thread(move || {
+        let Some(window) = handle.get_webview_window(&label) else {
+            return;
+        };
+        let local = handle.state::<Local>();
         let opened = match to {
-            Some(to) => open(&handle, to),
-            None => crate::recover(&handle, "Could not reach the server. Check your connection, then try again or enter another server.".to_owned()),
+            Some(to) if to.scheme() == SCHEME => {
+                local.forget_cookies();
+                window.navigate(to).map_err(|e| e.to_string())
+            }
+            Some(to) => local.shell.open(&window, to),
+            None => local.shell.unreachable(&window),
         };
         if let Err(e) = opened {
             eprintln!("Could not open the console: {e}");
@@ -723,15 +795,6 @@ pub fn on_navigation(app: &AppHandle, server: Option<&Url>, url: &Url) -> bool {
         eprintln!("Could not open the console: {e}");
     }
     false
-}
-
-/// Open a console page, wherever it lives.
-fn open(app: &AppHandle<Wry>, to: Url) -> Result<(), String> {
-    if to.scheme() == SCHEME {
-        app.state::<Local>().forget_cookies();
-        return console(app)?.navigate(to).map_err(|e| e.to_string());
-    }
-    navigate_console(app, to)
 }
 
 #[cfg(test)]
@@ -749,8 +812,29 @@ mod tests {
         Known::read(&url("https://acme.test/"), start.as_bytes()).unwrap()
     }
 
+    struct Nowhere;
+
+    impl Shell for Nowhere {
+        fn server(&self, _: &AppHandle) -> Option<Url> {
+            None
+        }
+        fn remember(&self, _: &AppHandle, _: &Url, _: Option<Known>) -> Result<(), String> {
+            Ok(())
+        }
+        fn is_console(&self, _: &str) -> bool {
+            true
+        }
+        fn open(&self, _: &WebviewWindow, _: Url) -> Result<(), String> {
+            Ok(())
+        }
+        fn unreachable(&self, _: &WebviewWindow) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
     fn local(known: Option<Known>) -> Local {
         Local {
+            shell: Box::new(Nowhere),
             manifest: Some(Manifest {
                 contract: 1,
                 locales: vec!["en".into(), "pl".into()],
@@ -760,6 +844,7 @@ mod tests {
             files: HashSet::new(),
             jar: tauri::async_runtime::Mutex::new(None),
             stale: AtomicBool::new(true),
+            on_server: Mutex::default(),
             known: Mutex::new(known),
             stay: AtomicBool::new(false),
             client: Some(reqwest::Client::new()),
@@ -897,6 +982,42 @@ mod tests {
         assert!(!jar.keep("access=; Path=/; Max-Age=0").unwrap().1);
         assert_eq!(jar.header("/api/me"), None);
         assert!(jar.keep("stray=1; Domain=evil.test").is_none());
+    }
+
+    #[test]
+    fn the_jar_is_read_again_while_another_window_is_on_the_server() {
+        let local = local(None);
+        assert!(local.outdated());
+        assert!(!local.outdated());
+        let here = home(&url("https://acme.test/")).unwrap();
+        local.loaded("main", &here);
+        assert!(local.outdated());
+        assert!(!local.outdated());
+        local.loaded("blobby", &url("https://acme.test/desktop/blobby"));
+        assert!(local.outdated());
+        assert!(local.outdated(), "its page renews the session by itself");
+        local.loaded("blobby", &here);
+        assert!(local.outdated());
+        assert!(!local.outdated());
+    }
+
+    #[test]
+    fn a_page_is_the_servers_wherever_it_is_shown() {
+        let server = url("https://acme.test/");
+        let chat = url("https://acme.test/pl/chat?id=1");
+        for shown in [
+            chat.as_str(),
+            "agenticos-console://acme.test.443.https/pl/chat?id=1",
+        ] {
+            assert_eq!(server_page(&server, &url(shown)), Some(chat.clone()));
+        }
+        for elsewhere in [
+            "https://other.test/pl/chat",
+            "agenticos-console://other.test.443.https/pl/chat",
+            "tauri://localhost/index.html",
+        ] {
+            assert_eq!(server_page(&server, &url(elsewhere)), None, "{elsewhere}");
+        }
     }
 
     #[test]

@@ -278,6 +278,12 @@ Deleting a mention removes its resource binding from the next message.
 
 ## An application, not a tab
 
+On macOS the console's screens come with the app: the console, Blobby and quick ask open from
+your computer and only their data comes from the server. Sign-in, onboarding, invitations and
+shared links still open from the server. When the app's screens do not match the server's
+version, the app opens the server's own console instead. On Windows and Linux every screen
+comes from the server.
+
 On macOS, links that request a new window, including **Open in a New Window**, open in the default browser. Only HTTP(S) addresses without embedded credentials are forwarded; embedded popup windows are not created. The browser has its own sign-in session, so a private console link may ask you to sign in again.
 
 On macOS the console's sidebar holds the traffic lights and drags the window, the
@@ -549,7 +555,8 @@ and about its own public address.
 
 - `desktop/ui/` - the first-run pages and the screen outline, static files.
 - `desktop/core/` - the parts both sides must agree on, free of the runtime: the
-  device frames, the endpoints and the back-off, tested on their own.
+  device frames, the endpoints and the back-off, tested on their own. `console.rs`
+  serves the packaged screens in the desktop and the phone app.
 - `desktop/src-tauri/` - the shell: windows, menus, blobby, quick ask, the device
   link (`device.rs`), the local executor (`local_work.rs`) and the screen
   (`screen.rs`).

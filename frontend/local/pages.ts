@@ -23,16 +23,17 @@ function patternOf(folder: string): string {
 function isLocal(file: string): boolean {
   const source = readFileSync(file, "utf8");
   if (/^\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/.*\n\s*)*["']use client["']/.test(source)) return true;
-  return !/async function|next\/headers|next-intl\/server|export (?:const|async function) (?:metadata|generateMetadata|dynamic|revalidate)|server-api/.test(
+  return !/async function|next\/headers|next-intl\/server|export (?:const|async function) (?:generateMetadata|dynamic|revalidate)|server-api/.test(
     source,
   );
 }
 
 /**
- * The signed-in screens: the dashboard, and an app opened as a page of its own.
+ * The signed-in screens: the dashboard, an app opened as a page of its own, and the
+ * desktop app's small windows.
  * Consent for an outside client stays with the server, whose address it returns to.
  */
-const FOLDERS = ["(dashboard)", "(viewer)/apps"];
+const FOLDERS = ["(dashboard)", "(viewer)/apps", "desktop"];
 
 /**
  * The signed-in screens that need nothing from the Next.js server.

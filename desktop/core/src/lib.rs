@@ -2,9 +2,10 @@
 //! reaching a deployment: the address a person typed, the sign-in that leaves for
 //! the system browser, and the deep link that brings it back.
 //!
-//! Pure: no window, no plugin, nothing of Tauri's. The shells own their windows;
-//! this owns the rules that make a sign-in theirs and nobody else's.
+//! The shells own their windows; this owns the rules that make a sign-in theirs and
+//! nobody else's. Only `console`, which answers a web view, touches Tauri.
 
+pub mod console;
 pub mod device;
 pub mod routine_grants;
 

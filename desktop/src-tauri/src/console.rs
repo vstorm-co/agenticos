@@ -11,13 +11,18 @@
 //! arbitrary commands or holds a credential. File reads are bounded to folders
 //! the person granted through the native picker; adding a local service asks
 //! again in a native dialog. Injected scripts inherit these page permissions.
+//!
+//! The same screens from the app's own package get the same table. Tauri calls them
+//! local, as it does the setup page, so a capability alone would also hand them that
+//! page's commands: [`guarded`] holds them to [`GRANTS`].
 
 use std::collections::HashSet;
 use std::sync::Mutex;
 
+use agenticos_shell_core::console::{self as packaged, Known, Local};
 use serde::{Deserialize, Serialize};
-use tauri::ipc::CapabilityBuilder;
-use tauri::{AppHandle, Manager, Url, WebviewWindow};
+use tauri::ipc::{CapabilityBuilder, Invoke};
+use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, Wry};
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::appearance::{self, Appearance, Surface};
@@ -158,6 +163,112 @@ pub fn grant(app: &AppHandle, server: &Url) -> Result<(), String> {
     for (window, permissions) in GRANTS {
         let capability = capability_for(window, permissions, &pattern);
         app.add_capability(capability).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Grant the packaged screens what the server's pages get, once, before a window opens.
+pub fn grant_packaged(app: &AppHandle) -> Result<(), String> {
+    if !app.state::<Local>().packaged() {
+        return Ok(());
+    }
+    for (window, permissions) in GRANTS {
+        let capability = permissions.iter().fold(
+            CapabilityBuilder::new(format!("console-{window}-packaged"))
+                .local(true)
+                .webview(*window),
+            |capability, permission| capability.permission(*permission),
+        );
+        app.add_capability(capability).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Whether the table gives `command` to a packaged screen in the window `label`.
+fn is_granted(label: &str, command: &str) -> bool {
+    let permission = format!("allow-{}", command.replace('_', "-"));
+    GRANTS
+        .iter()
+        .any(|(window, permissions)| *window == label && permissions.contains(&permission.as_str()))
+}
+
+/// The shell's commands, with a packaged screen held to the table above.
+pub fn guarded(
+    handler: impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static,
+) -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        let webview = invoke.message.webview_ref();
+        // A page whose address cannot be read is refused like one that may not ask.
+        let packaged = webview.url().map_or(true, |url| url.scheme() == packaged::SCHEME);
+        if packaged && !is_granted(webview.label(), invoke.message.command()) {
+            invoke.resolver.reject("This page may not do that.");
+            return true;
+        }
+        handler(invoke)
+    }
+}
+
+/// How the packaged screens reach this app's windows.
+pub struct Frame;
+
+impl packaged::Shell for Frame {
+    fn server(&self, app: &AppHandle) -> Option<Url> {
+        settings::current(app).server_url
+    }
+
+    fn remember(&self, app: &AppHandle, server: &Url, known: Option<Known>) -> Result<(), String> {
+        settings::update(app, |settings| {
+            if settings.server_url.as_ref() == Some(server) {
+                settings.console = known;
+            }
+        })
+        .map(|_| ())
+    }
+
+    fn is_console(&self, label: &str) -> bool {
+        label == WINDOW || label == blobby::WINDOW || quick_ask::is_panel(label)
+    }
+
+    fn open(&self, window: &WebviewWindow, page: Url) -> Result<(), String> {
+        window.navigate(page).map_err(|e| e.to_string())
+    }
+
+    fn unreachable(&self, window: &WebviewWindow) -> Result<(), String> {
+        if window.label() != WINDOW {
+            return Ok(());
+        }
+        crate::open_connect_page(
+            window,
+            "Could not reach the server. Check your connection, then try again.",
+        )
+    }
+}
+
+/// Where a window opens `page` of `server`: in the package when it can, else there.
+pub fn address(app: &AppHandle, server: &Url, page: Url) -> WebviewUrl {
+    match app.state::<Local>().address(server, &page) {
+        Some(packaged) => WebviewUrl::CustomProtocol(packaged),
+        None => WebviewUrl::External(page),
+    }
+}
+
+/// Blobby and quick ask follow the console to the package, so that one place renews
+/// the session they share.
+pub fn follow(app: &AppHandle) -> Result<(), String> {
+    let Some(server) = settings::current(app).server_url else {
+        return Ok(());
+    };
+    for (label, path) in [(blobby::WINDOW, blobby::PATH), (quick_ask::WINDOW, quick_ask::PATH)] {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
+        let page = server.join(path).map_err(|e| e.to_string())?;
+        let shown = window.url().map_err(|e| e.to_string())?;
+        if let Some(packaged) = app.state::<Local>().address(&server, &page) {
+            if shown.scheme() != packaged::SCHEME {
+                window.navigate(packaged).map_err(|e| e.to_string())?;
+            }
+        }
     }
     Ok(())
 }
@@ -365,6 +476,26 @@ mod tests {
             assert!(permissions.iter().any(|value| value.as_str() == Some(permission)));
             assert!(GRANTS.iter().all(|(_, grants)| !grants.contains(&permission)));
         }
+    }
+
+    #[test]
+    fn a_packaged_screen_gets_the_consoles_commands_and_none_of_setups() {
+        let setup: serde_json::Value = serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
+        for permission in setup["permissions"].as_array().unwrap() {
+            let Some(name) = permission.as_str().and_then(|name| name.strip_prefix("allow-")) else {
+                continue;
+            };
+            // A page of any kind may report its own failure.
+            assert_eq!(
+                super::is_granted(WINDOW, &name.replace('-', "_")),
+                name == "page-error",
+                "{name}"
+            );
+        }
+        assert!(super::is_granted(WINDOW, "local_pick_folder"));
+        assert!(!super::is_granted(crate::blobby::WINDOW, "local_pick_folder"));
+        assert!(super::is_granted(crate::blobby::WINDOW, "blobby_menu"));
+        assert!(!super::is_granted("native-browser-1", "desktop_state"));
     }
 
     #[test]

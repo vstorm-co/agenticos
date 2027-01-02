@@ -17,7 +17,6 @@
 mod apns;
 mod chrome;
 mod live;
-mod local;
 mod managed;
 mod navigation;
 mod pin;
@@ -35,9 +34,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use agenticos_shell_core::{
-    activity_link, external_sign_in_url, is_oauth_start, mint_nonce, pairing_link,
-    parse_server_url_with, ActivityAction, ManagedPolicy, Mode, Pairing, PendingSignIn,
-    SignInProof,
+    activity_link, console as local, external_sign_in_url, is_oauth_start, mint_nonce,
+    pairing_link, parse_server_url_with, ActivityAction, ManagedPolicy, Mode, Pairing,
+    PendingSignIn, SignInProof,
 };
 use serde::Serialize;
 use tauri::webview::PageLoadEvent;
@@ -257,6 +256,44 @@ fn navigate_console(app: &AppHandle, url: Url) -> Result<(), String> {
     Ok(())
 }
 
+/// How the packaged screens reach this app's one window.
+struct Frame;
+
+impl local::Shell for Frame {
+    fn server(&self, app: &AppHandle) -> Option<Url> {
+        settings(app).server_url
+    }
+
+    fn remember(
+        &self,
+        app: &AppHandle,
+        server: &Url,
+        known: Option<local::Known>,
+    ) -> Result<(), String> {
+        let mut stored = settings(app);
+        if stored.server_url.as_ref() != Some(server) {
+            return Ok(());
+        }
+        stored.console = known;
+        save(app, &stored)
+    }
+
+    fn is_console(&self, label: &str) -> bool {
+        label == WINDOW
+    }
+
+    fn open(&self, window: &WebviewWindow, page: Url) -> Result<(), String> {
+        navigate_console(window.app_handle(), page)
+    }
+
+    fn unreachable(&self, window: &WebviewWindow) -> Result<(), String> {
+        recover(
+            window.app_handle(),
+            "Could not reach the server. Check your connection, then try again or enter another server.".to_owned(),
+        )
+    }
+}
+
 #[tauri::command]
 fn startup_notice(app: AppHandle) -> Option<String> {
     app.state::<navigation::Navigation>()
@@ -285,9 +322,9 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             }
             // Recovery contains no account content and must remain usable when
             // a failed remote page was locked behind biometrics.
-            if payload.url().scheme().starts_with("http") {
-                window.state::<local::Local>().forget_cookies();
-            }
+            window
+                .state::<local::Local>()
+                .loaded(window.label(), payload.url());
             if payload.url().scheme() == "tauri"
                 || payload.url().host_str() == Some("tauri.localhost")
             {
@@ -310,7 +347,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         .on_navigation(move |url| {
             let server = settings(&handle).server_url;
             if !is_oauth_start(server.as_ref(), url) {
-                return local::on_navigation(&handle, server.as_ref(), url);
+                return local::on_navigation(&handle, WINDOW, url);
             }
             if let Err(error) = handle.state::<SignInProof>().clear() {
                 eprintln!("Could not start sign-in: {error}");
@@ -952,7 +989,7 @@ pub fn run() {
                 save(handle, &stored)?;
             }
             app.manage(Managed(policy));
-            app.manage(local::Local::load(handle, stored.console.clone()));
+            app.manage(local::Local::load(handle, stored.console.clone(), Frame));
             let start = match stored.server_url {
                 // The chat, not the root: the root sends everyone to the
                 // sign-in form, and a session kept in the app's cookies would be

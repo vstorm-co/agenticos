@@ -15,7 +15,7 @@ xcrun devicectl device install app --device "$PHONE" .build/iphoneos/Build/Produ
 
 For a simulator, run `./build.sh simulator` and install the app under `.build/iphonesimulator/Build/Products/Debug-iphonesimulator/`.
 
-To carry the console's screens in the app instead of opening each from the server, run `../package-console.sh` before `./build.sh`. Run it again after a change in `frontend/`. Delete `../ui/console` to go back.
+To carry the console's screens in the app instead of opening each from the server, run `../../scripts/package_console.sh mobile` before `./build.sh`. Run it again after a change in `frontend/`. Delete `../ui/console` to go back.
 
 ## Check the shared chat
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "6ea39e85f2a5"
+source_sha: "17c50e15a517"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -284,6 +284,12 @@ Usunięcie wzmianki usuwa powiązanie zasobu z następnej wiadomości.
 
 ## Aplikacja, nie karta { #an-application-not-a-tab }
 
+Na macOS ekrany konsoli są częścią aplikacji: konsola, Blobby i szybkie pytanie otwierają się
+z Twojego komputera, a z serwera pobierają tylko dane. Logowanie, onboarding, zaproszenia i
+udostępnione linki nadal otwierają się z serwera. Gdy ekrany aplikacji nie pasują do wersji
+serwera, aplikacja otwiera konsolę serwera. Na Windows i Linuksie każdy ekran pochodzi z
+serwera.
+
 Na macOS linki żądające nowego okna, także przez **Otwórz w nowym oknie**, otwierają się w domyślnej przeglądarce. Przekazywane są tylko adresy HTTP(S) bez osadzonych poświadczeń; aplikacja nie tworzy okien popup. Przeglądarka ma osobną sesję logowania, więc prywatny link do konsoli może wymagać ponownego zalogowania.
 
 Na macOS pasek boczny konsoli trzyma przyciski okna i przeciąga okno, okno
@@ -562,7 +568,8 @@ ktoś to zmienił - i co do własnego publicznego adresu.
 
 - `desktop/ui/` - strony pierwszego uruchomienia i obrys ekranu, pliki statyczne.
 - `desktop/core/` - części, co do których obie strony muszą się zgadzać, bez
-  runtime: ramki urządzenia, endpointy i back-off, testowane osobno.
+  runtime: ramki urządzenia, endpointy i back-off, testowane osobno. `console.rs`
+  podaje ekrany z pakietu w aplikacji desktopowej i telefonicznej.
 - `desktop/src-tauri/` - powłoka: okna, menu, blobby, szybkie pytanie, połączenie
   urządzenia (`device.rs`), lokalny wykonawca (`local_work.rs`) i ekran
   (`screen.rs`).
