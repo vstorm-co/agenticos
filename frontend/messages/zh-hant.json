@@ -5504,13 +5504,9 @@
     "offline": {
       "noNetwork": "你已離線。恢復聯網後，請開啟各個聊天以傳送排隊中的訊息。",
       "savedCopy": "你已離線。顯示的是此裝置在 {time} 儲存的內容。",
-      "outboxWaiting": "{count, plural, other {# 條訊息}}，來自 {chats, plural, other {# 個聊天}}",
-      "viewOutbox": "檢視佇列",
-      "outboxHint": "聯網後請開啟各個聊天以傳送等待中的訊息。在對應聊天中可恢復已暫停的訊息，或重試被拒絕的訊息。",
       "queuedCount": "等待中 {count}",
       "pausedCount": "已暫停 {count}",
       "refusedCount": "已拒絕 {count}",
-      "untitled": "聊天 {id}",
       "unreachable": "無法連線伺服器。顯示的是此裝置在 {time} 儲存的內容。",
       "reconnecting": "你已離線。正在嘗試重新連線。",
       "back": "已恢復連線。"

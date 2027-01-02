@@ -279,8 +279,8 @@ network, and the server's answer replaces it when it arrives.
 
 Offline, the console shows the saved copy and when it was saved. Queued
 messages survive closing the app. The open chat sends waiting messages when
-the connection returns. Tap **View queue** to see counts by chat and open each
-other chat to send its messages. Resume paused messages in the chat. A message
+the connection returns. In the chat list a paper plane marks each chat with
+unsent messages; open it to send them. Resume paused messages in the chat. A message
 the server refused stays marked “Not sent” with the reason until you retry or
 remove it.
 

@@ -37,6 +37,7 @@ import {
   useChatBandsStore,
   useChatSidebarStore,
   useConversationStore,
+  useOfflineStore,
   useWorkingStore,
   useOrgStore,
 } from "@/stores";
@@ -564,6 +565,21 @@ describe("what the sidebar says about the list", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("marks a chat holding messages this device has not sent", async () => {
+    useOfflineStore.getState().setOutbox([
+      { conversationId: null, count: 1, paused: 0, refused: 0 },
+      { conversationId: "c-1", count: 3, paused: 1, refused: 1 },
+    ]);
+    serve([conversation("c-1", "Support"), conversation("c-2", "All sent")]);
+    mount();
+    await screen.findAllByText("Support");
+
+    const marks = within(list()).getAllByRole("img", { name: /Waiting|Paused|Refused/ });
+    expect(marks.map((mark) => mark.title)).toEqual(["Waiting 1 · Paused 1 · Refused 1"]);
+    act(() => useOfflineStore.getState().reset());
+    expect(within(list()).queryByRole("img", { name: /Waiting/ })).toBeNull();
   });
 
   it("marks a thread with an answer the reader has not seen, but not the open one", async () => {

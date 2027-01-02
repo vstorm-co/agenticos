@@ -5702,13 +5702,9 @@
     "offline": {
       "noNetwork": "Vous êtes hors ligne. Une fois en ligne, ouvrez chaque conversation pour envoyer les messages en attente.",
       "savedCopy": "Vous êtes hors ligne. Affichage de ce qui a été enregistré sur cet appareil à {time}.",
-      "outboxWaiting": "{count, plural, one {# message} other {# messages}} dans {chats, plural, one {# conversation} other {# conversations}}",
-      "viewOutbox": "Voir la file",
-      "outboxHint": "Une fois en ligne, ouvrez chaque conversation pour envoyer les messages en attente. Vous pouvez y reprendre les envois en pause ou renvoyer les messages refusés.",
       "queuedCount": "En attente {count}",
       "pausedCount": "En pause {count}",
       "refusedCount": "Refusés {count}",
-      "untitled": "Conversation {id}",
       "unreachable": "Impossible de joindre le serveur. Affichage de ce qui a été enregistré sur cet appareil à {time}.",
       "reconnecting": "Vous êtes hors ligne. Reconnexion en cours.",
       "back": "De nouveau en ligne."

@@ -1,5 +1,5 @@
 ---
-source_sha: "0b232e393a4b"
+source_sha: "3f81c1ebd6eb"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -290,9 +290,9 @@ instante, también con red, y la respuesta del servidor la sustituye cuando lleg
 
 Sin red, la consola muestra la copia guardada y la hora en que se guardó.
 Los mensajes de la cola se conservan al cerrar la app. El chat abierto envía
-los mensajes pendientes al recuperar la conexión. Pulsa **Ver cola** para
-consultar el número de mensajes de cada chat y abre los demás chats uno a uno
-para enviarlos. Puedes reanudar los envíos en pausa en el chat. Si el servidor
+los mensajes pendientes al recuperar la conexión. En la lista de chats,
+un avión de papel marca cada chat con mensajes sin enviar; ábrelo para
+enviarlos. Puedes reanudar los envíos en pausa en el chat. Si el servidor
 rechaza un mensaje, se muestra «No enviado» con el motivo hasta que lo reenvíes
 o lo elimines.
 

@@ -5714,13 +5714,9 @@
     "offline": {
       "noNetwork": "Sei offline. Quando torni online, apri ogni chat per inviare i messaggi in coda.",
       "savedCopy": "Sei offline. Stai vedendo ciò che è stato salvato su questo dispositivo alle {time}.",
-      "outboxWaiting": "{count, plural, one {# messaggio} other {# messaggi}} in {chats, plural, one {# chat} other {# chats}}",
-      "viewOutbox": "Visualizza la coda",
-      "outboxHint": "Quando sei online, apri ogni chat per inviare i messaggi in attesa. Nella stessa chat puoi riprendere quelli in pausa o riprovare quelli rifiutati.",
       "queuedCount": "In coda {count}",
       "pausedCount": "In pausa {count}",
       "refusedCount": "Rifiutati {count}",
-      "untitled": "Chat {id}",
       "unreachable": "Impossibile raggiungere il server. Stai vedendo ciò che è stato salvato su questo dispositivo alle {time}.",
       "reconnecting": "Sei offline. Tentativo di riconnessione.",
       "back": "Di nuovo online."

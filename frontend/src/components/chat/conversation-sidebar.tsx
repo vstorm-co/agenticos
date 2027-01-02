@@ -61,6 +61,7 @@ import {
   useChatSidebarStore,
   useSidebarStore,
   useWorkingStore,
+  useOfflineStore,
 } from "@/stores";
 import {
   DEFAULT_COLLAPSED_BANDS,
@@ -93,6 +94,7 @@ import {
   SquareKanban,
   SquarePen,
   Trash2,
+  Send,
 } from "lucide-react";
 import Link from "next/link";
 import { ROUTES } from "@/lib/constants";
@@ -225,6 +227,29 @@ function isWorking(
   if (!conversation.running_since) return false;
   const finished = finishedAt[conversation.id];
   return !finished || Date.parse(conversation.running_since) > Date.parse(finished);
+}
+
+/** What this device holds for the chat and has not sent. */
+function OutboxMark({ conversationId }: { conversationId: string }) {
+  const t = useTranslations("layout.offline");
+  const held = useOfflineStore((state) =>
+    state.outbox.find((entry) => entry.conversationId === conversationId),
+  );
+  if (!held) return null;
+  const { count, paused, refused } = held;
+  const waiting = count - paused - refused;
+  const label = [
+    waiting > 0 && t("queuedCount", { count: waiting }),
+    paused > 0 && t("pausedCount", { count: paused }),
+    refused > 0 && t("refusedCount", { count: refused }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <span role="img" aria-label={label} title={label} className="text-muted-foreground shrink-0">
+      <Send className="size-3.5" aria-hidden />
+    </span>
+  );
 }
 
 function ConversationItem({
@@ -438,6 +463,7 @@ function ConversationItem({
           >
             <ChatName title={conversation.title} placeholder={displayTitle} naming={running} />
           </span>
+          <OutboxMark conversationId={conversation.id} />
           {/* Opened by a script through an API key, not typed here (#2122). */}
           {conversation.origin === "api" && (
             <span className="border-border text-muted-foreground shrink-0 rounded border px-1 font-mono text-xs leading-4">

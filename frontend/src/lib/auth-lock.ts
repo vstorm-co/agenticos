@@ -26,6 +26,14 @@ const RECENT_REFRESH_MS = 10_000;
 // refresh-reuse grace window.
 export const MAX_LOCK_HOLD_MS = 20_000;
 
+// When the current holder took the lock, for one that promised to let go. Absent
+// while a session writer holds it: that one may take as long as it needs.
+const HELD_SINCE_KEY = "agenticos:auth-lock-held-since";
+
+// A holder past its own limit by this much is not slow. Its page was frozen, or
+// its web view put to sleep, and its timer will never run.
+export const DEAD_HOLDER_MS = MAX_LOCK_HOLD_MS + 5_000;
+
 let localQueue: Promise<void> = Promise.resolve();
 
 interface AuthLockOptions {
@@ -62,6 +70,54 @@ function queueSignal(
   };
 }
 
+function stampHolder(bounded: boolean): void {
+  try {
+    if (bounded) localStorage.setItem(HELD_SINCE_KEY, String(Date.now()));
+    else localStorage.removeItem(HELD_SINCE_KEY);
+  } catch {
+    // Storage blocked: nobody can tell a dead holder, so nobody takes its lock.
+  }
+}
+
+/** How long the holder that promised to let go has had the lock, or null. */
+function heldFor(): number | null {
+  try {
+    const since = Number(localStorage.getItem(HELD_SINCE_KEY));
+    return since > 0 ? Date.now() - since : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Take the lock from a holder that died with it, so the queue moves again.
+ *
+ * Windows of the desktop app share one lock, and one put to sleep mid-request kept
+ * it for good: no window read the session again, and the chat said "Reconnecting"
+ * until the app was restarted. Returns what stops the watch.
+ */
+function watchHolder(locks: LockManager): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const look = () => {
+    const held = heldFor();
+    if (held !== null && held >= DEAD_HOLDER_MS) {
+      // Taken and let go at once: the next in the queue gets it.
+      void locks.request(LOCK_NAME, { steal: true }, () => undefined);
+    }
+    timer = setTimeout(look, DEAD_HOLDER_MS);
+  };
+  timer = setTimeout(look, DEAD_HOLDER_MS);
+  return () => clearTimeout(timer);
+}
+
+/** Settle with the work, or reject once cancelled even if the work ignores it. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    work.then(resolve, reject);
+  });
+}
+
 /**
  * Run under the auth lock. Sign-in checks and refreshes opt into a deadline by
  * passing the callback's signal to their request. A timed-out request must abort
@@ -78,9 +134,12 @@ export function withAuthLock<T>(
     return Promise.reject(queue.reason);
   }
   let started = false;
+  let stopWatching = () => {};
   const run = async () => {
     started = true;
     release();
+    stopWatching();
+    stampHolder(cancelOnTimeout);
     queue?.throwIfAborted();
     if (!cancelOnTimeout) return fn(signal);
 
@@ -92,18 +151,29 @@ export function withAuthLock<T>(
       MAX_LOCK_HOLD_MS,
     );
     try {
-      return await fn(controller.signal);
+      return await untilAborted(fn(controller.signal), controller.signal);
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
     }
   };
   if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
+    let work: Promise<T> | undefined;
+    const hold = () => (work = run());
     const granted = queue
-      ? navigator.locks.request(LOCK_NAME, { signal: queue }, run)
-      : navigator.locks.request(LOCK_NAME, run);
-    // A wait given up before the lock came frees nothing else.
-    return granted.finally(release);
+      ? navigator.locks.request(LOCK_NAME, { signal: queue }, hold)
+      : navigator.locks.request(LOCK_NAME, hold);
+    if (!started) stopWatching = watchHolder(navigator.locks);
+    return (
+      granted
+        // Losing the lock to a waiter does not lose the answer: the work still has it.
+        .catch((error: unknown) => work ?? Promise.reject(error))
+        // A wait given up before the lock came frees nothing else.
+        .finally(() => {
+          stopWatching();
+          release();
+        })
+    );
   }
   const result = localQueue.then(run);
   localQueue = result.then(

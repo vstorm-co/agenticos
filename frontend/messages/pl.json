@@ -8185,13 +8185,9 @@
     "offline": {
       "noNetwork": "Brak sieci. Po odzyskaniu połączenia otwórz każdą rozmowę, żeby wysłać wiadomości z kolejki.",
       "savedCopy": "Brak sieci. Widzisz kopię zapisaną na tym urządzeniu o {time}.",
-      "outboxWaiting": "{count, plural, one {# wiadomość} few {# wiadomości} other {# wiadomości}} w {chats, plural, one {# rozmowie} other {# rozmowach}}",
-      "viewOutbox": "Zobacz kolejkę",
-      "outboxHint": "Po połączeniu z siecią otwórz każdą rozmowę, aby wysłać oczekujące wiadomości. W rozmowie możesz wznowić wysyłkę lub ponowić odrzucone wiadomości.",
       "queuedCount": "Oczekujące {count}",
       "pausedCount": "Wstrzymane {count}",
       "refusedCount": "Odrzucone {count}",
-      "untitled": "Rozmowa {id}",
       "unreachable": "Brak połączenia z serwerem. Widzisz kopię zapisaną na tym urządzeniu o {time}.",
       "reconnecting": "Brak sieci. Próbujemy połączyć się ponownie.",
       "back": "Znowu online."

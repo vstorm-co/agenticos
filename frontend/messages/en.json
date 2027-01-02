@@ -5714,13 +5714,9 @@
     "offline": {
       "noNetwork": "You're offline. Open each chat when back online to send queued messages.",
       "savedCopy": "You're offline. Showing what was saved on this device at {time}.",
-      "outboxWaiting": "{count, plural, one {# message} other {# messages}} in {chats, plural, one {# chat} other {# chats}}",
-      "viewOutbox": "View queue",
-      "outboxHint": "Open each chat when online to send waiting messages. Resume paused messages or retry refused ones in that chat.",
       "queuedCount": "Waiting {count}",
       "pausedCount": "Paused {count}",
       "refusedCount": "Refused {count}",
-      "untitled": "Chat {id}",
       "unreachable": "Can't reach the server. Showing what was saved on this device at {time}.",
       "reconnecting": "You're offline. Trying to reconnect.",
       "back": "Back online."

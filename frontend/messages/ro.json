@@ -5714,13 +5714,9 @@
     "offline": {
       "noNetwork": "Ești offline. Deschide fiecare chat când revii online pentru a trimite mesajele din coadă.",
       "savedCopy": "Ești offline. Se afișează ce a fost salvat pe acest dispozitiv la {time}.",
-      "outboxWaiting": "{count, plural, one {# mesaj} few {# mesaje} other {# de mesaje}} în {chats, plural, one {# chat} few {# chat-uri} other {# de chat-uri}}",
-      "viewOutbox": "Vezi coada",
-      "outboxHint": "Deschide fiecare chat când ești online pentru a trimite mesajele în așteptare. Reia mesajele puse pe pauză sau reîncearcă-le pe cele refuzate din acel chat.",
       "queuedCount": "În așteptare {count}",
       "pausedCount": "Pe pauză {count}",
       "refusedCount": "Refuzate {count}",
-      "untitled": "Chat {id}",
       "unreachable": "Nu se poate contacta serverul. Se afișează ce a fost salvat pe acest dispozitiv la {time}.",
       "reconnecting": "Ești offline. Încercăm să ne reconectăm.",
       "back": "Din nou online."

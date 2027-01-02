@@ -5714,13 +5714,9 @@
     "offline": {
       "noNetwork": "Je bent offline. Open elke chat zodra je weer online bent om de berichten in de wachtrij te verzenden.",
       "savedCopy": "Je bent offline. Je ziet wat op {time} op dit apparaat is opgeslagen.",
-      "outboxWaiting": "{count, plural, one {# bericht} other {# berichten}} in {chats, plural, one {# chat} other {# chats}}",
-      "viewOutbox": "Wachtrij bekijken",
-      "outboxHint": "Open elke chat zodra je online bent om wachtende berichten te versturen. Daar kun je het verzenden hervatten of geweigerde berichten opnieuw versturen.",
       "queuedCount": "Wachtend {count}",
       "pausedCount": "Gepauzeerd {count}",
       "refusedCount": "Geweigerd {count}",
-      "untitled": "Chat {id}",
       "unreachable": "Kan de server niet bereiken. Je ziet wat op {time} op dit apparaat is opgeslagen.",
       "reconnecting": "Je bent offline. We maken opnieuw verbinding.",
       "back": "Weer online."

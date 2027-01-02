@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MAX_LOCK_HOLD_MS, markRefreshed, refreshedRecently, withAuthLock } from "./auth-lock";
+import {
+  DEAD_HOLDER_MS,
+  MAX_LOCK_HOLD_MS,
+  markRefreshed,
+  refreshedRecently,
+  withAuthLock,
+} from "./auth-lock";
 
 beforeEach(() => localStorage.clear());
 
@@ -216,6 +222,121 @@ it("answers a caller that kept its signal, without Web Locks", async () => {
   const controller = new AbortController();
 
   await expect(withAuthLock(async () => "done", controller.signal)).resolves.toBe("done");
+});
+
+describe("a holder that died with the lock", () => {
+  type Work = () => unknown;
+  /** Web Locks as the browser grants them, with `steal`. */
+  function stubLocks() {
+    let holder: { lose: () => void } | null = null;
+    const queue: (() => void)[] = [];
+    const next = () => {
+      if (!holder) queue.shift()?.();
+    };
+    const request = vi.fn((_name: string, ...rest: unknown[]) => {
+      const callback = rest[rest.length - 1] as Work;
+      const steal = rest.length > 1 && (rest[0] as LockOptions).steal;
+      return new Promise((resolve, reject) => {
+        const grant = () => {
+          const mine = { lose: () => reject(new DOMException("stolen", "AbortError")) };
+          holder = mine;
+          const free = () => {
+            if (holder === mine) holder = null;
+            next();
+          };
+          void Promise.resolve(callback()).then(
+            (value) => (free(), resolve(value)),
+            (error: unknown) => (free(), reject(error as Error)),
+          );
+        };
+        if (steal) {
+          holder?.lose();
+          grant();
+        } else {
+          queue.push(grant);
+          next();
+        }
+      });
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    return request;
+  }
+
+  const takenByFrozenPage = (request: ReturnType<typeof stubLocks>) => {
+    localStorage.setItem("agenticos:auth-lock-held-since", String(Date.now()));
+    request("agenticos-auth-refresh", () => new Promise(() => {})).catch(() => undefined);
+  };
+
+  it("lets the next in the queue run", async () => {
+    vi.useFakeTimers();
+    takenByFrozenPage(stubLocks());
+    const work = vi.fn(async () => "session");
+    const waiting = withAuthLock(work, undefined, { cancelOnTimeout: true });
+
+    await vi.advanceTimersByTimeAsync(DEAD_HOLDER_MS - 1);
+    expect(work).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(waiting).resolves.toBe("session");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("looks again when the holder has changed since", async () => {
+    vi.useFakeTimers();
+    takenByFrozenPage(stubLocks());
+    const work = vi.fn(async () => "session");
+    const waiting = withAuthLock(work);
+    await vi.advanceTimersByTimeAsync(DEAD_HOLDER_MS / 2);
+    localStorage.setItem("agenticos:auth-lock-held-since", String(Date.now()));
+
+    await vi.advanceTimersByTimeAsync(DEAD_HOLDER_MS / 2);
+    expect(work).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(DEAD_HOLDER_MS);
+    await expect(waiting).resolves.toBe("session");
+  });
+
+  it("gives the robbed holder its own answer", async () => {
+    vi.useFakeTimers();
+    const request = stubLocks();
+    let answer = (_value: string) => {};
+    const holder = withAuthLock(() => new Promise<string>((resolve) => (answer = resolve)));
+    await request("agenticos-auth-refresh", { steal: true }, () => undefined);
+
+    answer("signed in");
+    await expect(holder).resolves.toBe("signed in");
+  });
+
+  it("lets go after the limit even when the request ignores being cancelled", async () => {
+    vi.useFakeTimers();
+    stubLocks();
+    const hung = withAuthLock(() => new Promise<string>(() => {}), undefined, {
+      cancelOnTimeout: true,
+    });
+    const rejected = expect(hung).rejects.toMatchObject({ name: "TimeoutError" });
+    const waiting = withAuthLock(async () => "next");
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS);
+    await rejected;
+    await expect(waiting).resolves.toBe("next");
+  });
+
+  it("takes nothing when storage is blocked", async () => {
+    vi.useFakeTimers();
+    const request = stubLocks();
+    const blocked = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+    let release = (_value: string) => {};
+    const holder = withAuthLock(() => new Promise<string>((resolve) => (release = resolve)));
+    const waiting = withAuthLock(async () => "next");
+
+    await vi.advanceTimersByTimeAsync(DEAD_HOLDER_MS * 2);
+    expect(request).toHaveBeenCalledTimes(2);
+    release("done");
+    await expect(holder).resolves.toBe("done");
+    await expect(waiting).resolves.toBe("next");
+  });
 });
 
 describe("a wait deadline", () => {

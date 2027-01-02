@@ -1,5 +1,5 @@
 ---
-source_sha: "0b232e393a4b"
+source_sha: "3f81c1ebd6eb"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -279,8 +279,8 @@ działa, a odpowiedź serwera zastępuje ją, gdy nadejdzie.
 
 Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości
 z kolejki przetrwają zamknięcie aplikacji. Otwarta rozmowa wyśle oczekujące
-wiadomości po odzyskaniu połączenia. Stuknij **Zobacz kolejkę**, żeby sprawdzić
-liczbę wiadomości w pozostałych rozmowach. Otwórz każdą z nich, aby je wysłać.
+wiadomości po odzyskaniu połączenia. Na liście rozmów papierowy samolot oznacza
+rozmowę z niewysłanymi wiadomościami. Otwórz ją, aby je wysłać.
 Wstrzymaną wysyłkę możesz wznowić w rozmowie. Jeśli serwer odrzucił wiadomość,
 oznaczenie „Nie wysłano” i powód pozostaną widoczne do ponowienia lub usunięcia.
 

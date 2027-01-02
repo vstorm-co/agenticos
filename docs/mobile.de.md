@@ -1,5 +1,5 @@
 ---
-source_sha: "0b232e393a4b"
+source_sha: "3f81c1ebd6eb"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -296,8 +296,8 @@ die Antwort des Servers ersetzt sie, sobald sie eintrifft.
 Ohne Netz zeigt die Konsole die gespeicherte Kopie und den Zeitpunkt der
 Speicherung. Nachrichten bleiben nach dem Schließen der App in der Warteschlange.
 Der offene Chat sendet wartende Nachrichten, sobald das Netz wieder da ist.
-**Warteschlange anzeigen** zeigt die Anzahl je Chat. Öffnen Sie die anderen Chats
-zum Senden einzeln. Einen pausierten Versand können Sie im Chat fortsetzen.
+In der Chatliste markiert ein Papierflieger jeden Chat mit nicht gesendeten
+Nachrichten. Öffnen Sie ihn zum Senden. Einen pausierten Versand können Sie im Chat fortsetzen.
 Lehnt der Server eine Nachricht ab, bleibt sie mit „Nicht gesendet“ und dem Grund
 markiert, bis Sie sie erneut senden oder entfernen.
 

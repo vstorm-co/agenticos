@@ -5670,13 +5670,9 @@
     "offline": {
       "noNetwork": "Du bist offline. Öffne jeden Chat, sobald du wieder online bist, um wartende Nachrichten zu senden.",
       "savedCopy": "Keine Verbindung. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie.",
-      "outboxWaiting": "{count, plural, one {# Nachricht} other {# Nachrichten}} in {chats, plural, one {# Chat} other {# Chats}}",
-      "viewOutbox": "Warteschlange anzeigen",
-      "outboxHint": "Öffne jeden Chat, sobald du online bist. Dort werden wartende Nachrichten gesendet. Du kannst den Versand fortsetzen oder abgelehnte Nachrichten erneut senden.",
       "queuedCount": "Wartend {count}",
       "pausedCount": "Pausiert {count}",
       "refusedCount": "Abgelehnt {count}",
-      "untitled": "Chat {id}",
       "unreachable": "Der Server ist nicht erreichbar. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie.",
       "reconnecting": "Du bist offline. Wir verbinden uns erneut.",
       "back": "Wieder online."

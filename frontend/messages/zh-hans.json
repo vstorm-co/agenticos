@@ -5504,13 +5504,9 @@
     "offline": {
       "noNetwork": "你已离线。恢复联网后，请打开各个聊天以发送排队中的消息。",
       "savedCopy": "你已离线。显示的是此设备在 {time} 保存的内容。",
-      "outboxWaiting": "{count, plural, other {# 条消息}}，来自 {chats, plural, other {# 个聊天}}",
-      "viewOutbox": "查看队列",
-      "outboxHint": "联网后请打开各个聊天以发送等待中的消息。在对应聊天中可恢复已暂停的消息，或重试被拒绝的消息。",
       "queuedCount": "等待中 {count}",
       "pausedCount": "已暂停 {count}",
       "refusedCount": "已拒绝 {count}",
-      "untitled": "聊天 {id}",
       "unreachable": "无法连接服务器。显示的是此设备在 {time} 保存的内容。",
       "reconnecting": "你已离线。正在尝试重新连接。",
       "back": "已恢复联网。"
