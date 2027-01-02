@@ -64,6 +64,16 @@ class TestFormatting:
     def test_a_quote_in_a_url_cannot_end_the_attribute(self):
         assert "&quot;" in to_telegram_html('[x](https://x.io/"onmouseover)')
 
+    def test_emphasis_marks_in_an_address_stay_in_the_address(self):
+        assert to_telegram_html("[docs](https://x.io/_static_/a) or https://x.io/**b**/c") == (
+            '<a href="https://x.io/_static_/a">docs</a> or https://x.io/**b**/c'
+        )
+
+    def test_emphasis_around_a_bare_address_still_closes(self):
+        assert to_telegram_html("**see https://x.io/a_b**, then _https://x.io/_") == (
+            "<b>see https://x.io/a_b</b>, then <i>https://x.io/</i>"
+        )
+
 
 def _words(text: str) -> str:
     return "".join(text.split())
