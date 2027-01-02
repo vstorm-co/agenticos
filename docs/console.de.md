@@ -1,5 +1,5 @@
 ---
-source_sha: "ea4e2c811418"
+source_sha: "01369464bf9b"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -48,7 +48,7 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
-Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel.
+Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel. Anheften hält das Desktop-Panel neben dem Chat offen; Größe ändern und Einklappen bleiben möglich. Der Desktop eines lokalen Computers bleibt in diesem Panel zwischen Nachrichten, solange der letzte Bildschirm verfügbar ist.
 
 Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
 zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
@@ -1445,6 +1445,8 @@ Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seine
 
 Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort.
 
+Markieren Sie Text in einer Nachricht und wählen Sie dann **Antworten** an der Markierung, um diesen Abschnitt zu zitieren statt den Anfang der Nachricht. Das Zitat über dem Nachrichtenfeld zeigt genau, was gesendet wird. Ein Abschnitt länger als 8.000 Zeichen wird dort gekürzt, und das Feld zeigt den gekürzten Text. Ohne Markierung zitiert **Antworten** weiter den Anfang der Nachricht. Der zitierte Abschnitt bleibt bei Ihrer Nachricht, damit er lesbar bleibt, wenn die Antwort neu erzeugt wird.
+
 Nach einer fehlgeschlagenen Übergabe richtet **Erneut versuchen** die gespeicherte Frage mit ihren Anhängen an den Agenten, dessen Antwort fehlgeschlagen ist. Wählen Sie bei einem Modellfehler (HTTP 404) zuerst ein verfügbares Modell.
 
 Auf dem Smartphone finden Sie unter der letzten Antwort Schaltflächen zum Kopieren, Reagieren und Antworten. Weitere Aktionen stehen unter **⋯**. Auf dem Desktop erscheint die Leiste am Ende langer Antworten erneut mit Uhrzeit und Kosten.
@@ -2182,7 +2184,7 @@ Der Chats-Kopf bietet **Neueste Aktivität zuerst (flache Liste)**. Projektchats
 
 Die Browser-Leiste verwendet ein Symbol für die Eingabesteuerung mit Tooltip und gedrücktem Zustand. Reines Zuschauen zeigt keine sichtbare Statusbeschriftung. Kompakte Links besuchter Seiten stehen gemeinsam am linken Rand und brechen bei Bedarf um; im Composer bleibt Workspace direkt neben dem Agenten.
 
-Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verfügbare Ansicht. Ohne vorherige Auswahl öffnet sich ein laufender Browser oder Desktop, andernfalls Files. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Gekoppelte lokale Geräte behalten ihre bisherigen Bedienelemente.
+Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verfügbare Ansicht. Ohne vorherige Auswahl öffnet sich ein laufender Browser oder Desktop, andernfalls Files. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Ein gekoppelter lokaler Computer nutzt dasselbe Desktop-Panel: der Live-Bildschirm bleibt neben dem Chat, mit **Übernehmen** und **Zurückgeben**, und das Panel sagt, wenn der Bildschirm startet, getrennt oder nicht verfügbar ist.
 
 Browser zeigt zusätzlich eine Zeile tatsächlich geöffneter Seiten, getrennt von den Workspace-Ansichten. Die Auswahl bewahrt Formulare und JavaScript-Zustand der Seite. Die Liste enthält höchstens acht aktive registrierte Ziele dieses Gesprächs; historische Links und fremde Browserkontexte werden nicht zu Tabs. Metadaten werden über den bestehenden Stream innerhalb von fünf Sekunden aktualisiert. Eine ruhende Seite lässt sich ohne Take over wechseln; Agentensteuerung oder die Eingabelease einer anderen Person verhindern die Auswahl. Vor der Anzeige und Eingabe wartet der Bildschirm auf ein frisches Bild der ausgewählten Seite.
 

@@ -2750,7 +2750,8 @@
       "inReplyTo": "Antwoord op {name}",
       "inReplyToYou": "Antwoord op jou",
       "replyingTo": "Antwoord op <strong>{name}</strong>",
-      "replyingToYourself": "Antwoord op jezelf"
+      "replyingToYourself": "Antwoord op jezelf",
+      "replyToSelection": "Beantwoorden met geselecteerde tekst"
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
@@ -2820,6 +2821,7 @@
     "sendNowHint": "Stuur het nu naar de lopende taak, in plaats van na het antwoord",
     "sendNowNotWithFiles": "Een bericht met bestanden wacht op het antwoord",
     "sendNowNotWithMentions": "Een bericht dat naar iets verwijst, wacht op het antwoord",
+    "sendNowNotWithQuote": "Een bericht dat een passage citeert, wacht op het antwoord",
     "queuedCount": "{count, plural, =1 {1 bericht in de wachtrij} other {# berichten in de wachtrij}}",
     "sentIntoTask": "in de taak gestuurd",
     "moveUp": "Omhoog",
@@ -3348,7 +3350,9 @@
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
-      "open": "Workspace openen"
+      "open": "Workspace openen",
+      "pinDesktop": "Bureaublad vastzetten",
+      "unpinDesktop": "Bureaublad losmaken"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",

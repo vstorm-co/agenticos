@@ -42,7 +42,7 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel.
+The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel. Pin keeps the Desktop pane open beside the chat; you can still resize or collapse it. A local computer desktop stays in that pane between messages while its last screen is available.
 
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the
@@ -1318,6 +1318,8 @@ Every message is a bubble: an agent's in a light tint of its avatar colour with 
 
 Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost.
 
+Select text in a message, then choose **Reply** on the selection, to quote that passage rather than the start of the message. The quote above the message box shows exactly what will be sent. A passage longer than 8,000 characters is cut there, and the box shows the cut text. With nothing selected, **Reply** still quotes the start of the message. The quoted passage is kept with your message, so it stays readable if the answer is regenerated.
+
 If an answer fails after a handover, **Retry** addresses the agent that failed. It reuses your saved question and its attachments. For a model error (HTTP 404), select an available model before retrying.
 
 The latest answer on a phone has shortcuts for copying, reacting and replying. Open **⋯** for more actions. On a desktop, long answers repeat the toolbar at the end with the time and cost.
@@ -2016,7 +2018,7 @@ The Chats header offers **Most recent first (flat list)**. It combines project a
 
 The Browser toolbar uses one input-control icon with a tooltip and pressed state. Passive viewing has no visible status label. Compact visited-page links wrap together at the left edge, and the composer keeps Workspace beside the agent rather than spreading those controls across the row.
 
-In your own private chat, **Workspace** opens the last available pane with one click. Without an earlier selection it opens a live Browser or Desktop, otherwise Files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. Paired local-device flows keep their existing controls.
+In your own private chat, **Workspace** opens the last available pane with one click. Without an earlier selection it opens a live Browser or Desktop, otherwise Files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. A paired local computer uses the same Desktop pane: the live screen stays beside the chat, with **Take over** and **Give back**, and the pane reports when the screen is starting, disconnected or unavailable.
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 

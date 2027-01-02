@@ -2750,7 +2750,8 @@
       "inReplyTo": "In reply to {name}",
       "inReplyToYou": "In reply to you",
       "replyingTo": "Replying to <strong>{name}</strong>",
-      "replyingToYourself": "Replying to yourself"
+      "replyingToYourself": "Replying to yourself",
+      "replyToSelection": "Reply to selected text"
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
@@ -2820,6 +2821,7 @@
     "sendNowHint": "Send it into the running task now, instead of after the answer",
     "sendNowNotWithFiles": "A message with files waits for the answer",
     "sendNowNotWithMentions": "A message pointing at something waits for the answer",
+    "sendNowNotWithQuote": "A message quoting a passage waits for the answer",
     "queuedCount": "{count, plural, =1 {1 message queued} other {# messages queued}}",
     "sentIntoTask": "sent into the task",
     "moveUp": "Move up",
@@ -2895,7 +2897,9 @@
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
-      "open": "Open workspace"
+      "open": "Open workspace",
+      "pinDesktop": "Pin desktop",
+      "unpinDesktop": "Unpin desktop"
     },
     "visuals": {
       "drawing": "Drawing…",

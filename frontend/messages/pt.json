@@ -2750,7 +2750,8 @@
       "inReplyTo": "Em resposta a {name}",
       "inReplyToYou": "Em resposta a você",
       "replyingTo": "Respondendo a <strong>{name}</strong>",
-      "replyingToYourself": "Respondendo a você mesmo"
+      "replyingToYourself": "Respondendo a você mesmo",
+      "replyToSelection": "Responder ao texto selecionado"
     },
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
@@ -2820,6 +2821,7 @@
     "sendNowHint": "Envia para a tarefa em execução agora, em vez de depois da resposta",
     "sendNowNotWithFiles": "Uma mensagem com arquivos aguarda a resposta",
     "sendNowNotWithMentions": "Uma mensagem que aponta para algo aguarda a resposta",
+    "sendNowNotWithQuote": "Uma mensagem que cita um trecho aguarda a resposta",
     "queuedCount": "{count, plural, =1 {1 mensagem na fila} other {# mensagens na fila}}",
     "sentIntoTask": "enviado para a tarefa",
     "moveUp": "Mover para cima",
@@ -3348,7 +3350,9 @@
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
-      "open": "Abrir workspace"
+      "open": "Abrir workspace",
+      "pinDesktop": "Fixar ambiente de trabalho",
+      "unpinDesktop": "Desafixar ambiente de trabalho"
     },
     "environmentView": {
       "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "ea4e2c811418"
+source_sha: "01369464bf9b"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -50,7 +50,7 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
-El espacio de trabajo está disponible desde el primer mensaje. El botón de carpeta abre o cierra el panel y recuerda la última pestaña. Para cerrarlo, selecciona la pestaña activa o usa el icono para contraer el panel situado encima de las pestañas en el ordenador. Si el escritorio está disponible en el chat, al pulsar una captura de Computer use se abre ese panel.
+El espacio de trabajo está disponible desde el primer mensaje. El botón de carpeta abre o cierra el panel y recuerda la última pestaña. Para cerrarlo, selecciona la pestaña activa o usa el icono para contraer el panel situado encima de las pestañas en el ordenador. Si el escritorio está disponible en el chat, al pulsar una captura de Computer use se abre ese panel. Fijar mantiene el panel Desktop abierto junto al chat; aún puedes cambiar su tamaño o contraerlo. El escritorio de un ordenador local permanece en ese panel entre mensajes mientras su última pantalla esté disponible.
 
 Pulsa la tarjeta de una App en el chat para abrir la vista previa. Vuelve
 a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza
@@ -1402,6 +1402,8 @@ Cada mensaje es una burbuja: la de un agent en un tono claro del color de su ava
 
 Señale un mensaje para reaccionar: la cara abre seis emoji (**+** ofrece más). En la misma fila puede elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta.
 
+Seleccione texto en un mensaje y elija **Responder** en la selección para citar ese pasaje en lugar del inicio del mensaje. La cita encima del cuadro de mensaje muestra exactamente lo que se enviará. Un pasaje de más de 8000 caracteres se corta ahí, y el cuadro muestra el texto cortado. Sin selección, **Responder** sigue citando el inicio del mensaje. El pasaje citado se guarda con su mensaje, así que sigue siendo legible si la respuesta se regenera.
+
 Si una respuesta falla después de un traspaso, **Reintentar** dirige la pregunta guardada y sus archivos adjuntos al agente que falló. Si el modelo devuelve HTTP 404, selecciona un modelo disponible antes de reintentar.
 
 En el teléfono, debajo de la última respuesta hay accesos directos para copiar, reaccionar y responder. Abra **⋯** para ver más acciones. En el escritorio, la barra vuelve a aparecer al final de las respuestas largas con la hora y el coste.
@@ -2131,7 +2133,7 @@ La cabecera de Chats ofrece **Actividad más reciente (lista plana)**. Combina c
 
 La barra de Browser usa un icono de control con descripción emergente y estado pulsado. La visualización pasiva no añade una etiqueta de estado visible. Los enlaces compactos de páginas visitadas se agrupan a la izquierda y se ajustan en varias líneas; Workspace permanece junto al agente en el editor.
 
-En un chat privado propio, **Workspace** abre con un clic el último panel disponible. Sin selección previa, abre un Browser o Desktop activo y, en otro caso, Files. Browser y Desktop están disponibles cuando el agente publicado seleccionado habilita esa capability y puedes ejecutarlo. Puedes crear un chat de proyecto vacío sin mensaje ni llamada al modelo. Abrir el panel no crea un entorno; **Open environment** lo inicia explícitamente. Los dispositivos locales emparejados mantienen sus controles actuales.
+En un chat privado propio, **Workspace** abre con un clic el último panel disponible. Sin selección previa, abre un Browser o Desktop activo y, en otro caso, Files. Browser y Desktop están disponibles cuando el agente publicado seleccionado habilita esa capability y puedes ejecutarlo. Puedes crear un chat de proyecto vacío sin mensaje ni llamada al modelo. Abrir el panel no crea un entorno; **Open environment** lo inicia explícitamente. Un ordenador local emparejado usa el mismo panel Desktop: la pantalla en vivo permanece junto al chat, con **Tomar el control** y **Devolver**, y el panel indica si la pantalla está arrancando, desconectada o no disponible.
 
 Browser incluye además una fila de páginas realmente abiertas, separada de las vistas de Workspace. Seleccionar una página conserva sus formularios y su estado de JavaScript. La lista contiene hasta ocho destinos registrados activos de esta conversación; los enlaces históricos y los contextos ajenos nunca se convierten en pestañas. Los metadatos se actualizan por el stream existente en cinco segundos. Cambiar una página inactiva no requiere Take over; el control del agente o la concesión de entrada de otra persona bloquean la selección. La pantalla espera una imagen nueva de la página seleccionada antes de mostrar píxeles o aceptar entradas.
 

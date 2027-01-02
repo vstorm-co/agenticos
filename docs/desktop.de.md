@@ -1,5 +1,5 @@
 ---
-source_sha: "f53065f4ac63"
+source_sha: "dc1a4ba24f11"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -522,7 +522,11 @@ Jeder Desktop, auf dem ein Run arbeitet, dieser eingeschlossen, wird live im Cha
 und in der Live-Ansicht des Runs gezeigt, wo **Übernehmen** ihn Ihnen zwischen den
 Schritten des Agents überlässt und **Zurückgeben** ihn zurückgibt. Die Live-Ansicht
 des Bildschirms dieses Computers gehört nur Ihnen, wer auch immer sonst Runs ansehen
-darf.
+darf. Im Chat kann dieser lokale Bildschirm im Desktop-Panel neben dem Gespräch
+bleiben. Anheften hält das Panel offen; ändern Sie die Größe oder klappen Sie es
+ein, wenn Sie den Platz brauchen. Das Panel bleibt zwischen Nachrichten auf dem
+letzten Bildschirm und sagt, wenn die Umgebung startet, getrennt oder nicht
+verfügbar ist.
 
 ## Anmelden { #signing-in }
 

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   recordedBrowserPage,
+  retainedChatBrowses,
   turnBrowseVisits,
   applyBrowserFrame,
   browseById,
   isRunning,
+  liveDesktopPreview,
+  localDesktopDisconnect,
   withLivePreview,
   type Browse,
 } from "./browse";
@@ -164,6 +167,25 @@ describe("applyBrowserFrame - one browse per call_id", () => {
     expect(browse?.image).toBe("data:image/jpeg;base64,AAA");
   });
 
+  it("clears a failed capture and accepts a new screenshot in the same run", () => {
+    const picture = frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AAA" });
+    const failed = fold(
+      frame({ kind: "browser_opened", step: 0, local_desktop: true }),
+      picture,
+      frame({ kind: "browser_frame", detail: "Screen disconnected" }),
+    );
+    expect(failed[0]).toMatchObject({
+      image: null,
+      captureError: "Screen disconnected",
+      outcome: null,
+    });
+    expect(applyBrowserFrame(failed, picture)[0]).toMatchObject({
+      image: picture.image,
+      captureError: null,
+      outcome: null,
+    });
+  });
+
   it("records the outcome and what it says about the page", () => {
     const [browse] = fold(
       frame({ kind: "browser_opened", step: 0 }),
@@ -310,6 +332,31 @@ it("keeps navigation capability and control errors separate from painted frames"
     step: 0,
   });
   expect(cleared[0]?.controlError).toBeNull();
+});
+
+it("keeps a preview capture failure even when the chat still has a screenshot", () => {
+  const streamed = fold(
+    frame({ kind: "browser_opened", local_desktop: true }),
+    frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AAA" }),
+  )[0]!;
+  const live = { ...streamed, image: null, captureError: "Screen disconnected" };
+  expect(liveDesktopPreview(streamed, live)).toBe(live);
+  expect(
+    liveDesktopPreview(
+      { ...streamed, heldBy: "Ada", heldById: "u1" },
+      { ...live, heldBy: null, heldById: null },
+    ),
+  ).toMatchObject({ captureError: "Screen disconnected", heldById: "u1" });
+  expect(liveDesktopPreview(streamed, { ...streamed, image: null, captureError: null })).toBeNull();
+  expect(
+    localDesktopDisconnect("Your computer is not connected: open the AgenticOS app on it"),
+  ).toBe("Your computer is not connected: open the AgenticOS app on it");
+  expect(localDesktopDisconnect("The model is unavailable")).toBeNull();
+  expect(localDesktopDisconnect(null)).toBeNull();
+  expect(localDesktopDisconnect("")).toBeNull();
+  expect(localDesktopDisconnect("Your computer did not answer in time")).toBe(
+    "Your computer did not answer in time",
+  );
 });
 
 it("keeps completion authoritative while retaining the cached final picture", () => {
@@ -501,4 +548,79 @@ it("preserves a real pointer action at the origin", () => {
     frame({ kind: "browser_pointer", step: 1, x: 0, y: 0 }),
   );
   expect(browse?.pointer).toEqual({ x: 0, y: 0, step: 1 });
+});
+
+it("keeps the last local desktop preview across a follow-up turn", () => {
+  const tab = fold(
+    frame({ kind: "browser_opened", call_id: "tab", step: 0, navigable: true, tab_id: "main" }),
+  )[0]!;
+  const desktop = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "screen",
+      step: 0,
+      local_desktop: true,
+      title: "This computer",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "screen",
+      step: 1,
+      image: "data:image/jpeg;base64,AA==",
+    }),
+  )[0]!;
+  const owned = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "owned",
+      step: 0,
+      environment_id: "22222222-2222-4222-8222-222222222222",
+    }),
+  )[0]!;
+
+  const sandbox = fold(frame({ kind: "browser_opened", call_id: "sandbox", step: 0 }))[0]!;
+
+  expect(retainedChatBrowses([tab, desktop, owned, sandbox]).map((entry) => entry.callId)).toEqual([
+    "tab",
+    "owned",
+  ]);
+  expect(retainedChatBrowses([tab]).map((entry) => entry.callId)).toEqual(["tab"]);
+});
+
+it("keeps the newer managed desktop after switching from local on the next message", () => {
+  const local = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "screen",
+      step: 0,
+      local_desktop: true,
+      title: "This computer",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "screen",
+      step: 1,
+      image: "data:image/jpeg;base64,AA==",
+    }),
+  )[0]!;
+  const managed = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "managed",
+      step: 0,
+      environment_id: "22222222-2222-4222-8222-222222222222",
+      title: "Desktop",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "managed",
+      step: 1,
+      image: "data:image/jpeg;base64,BB==",
+    }),
+  )[0]!;
+
+  expect(retainedChatBrowses([local, managed])).toMatchObject([
+    { callId: "managed", environmentId: "22222222-2222-4222-8222-222222222222" },
+  ]);
+  expect(retainedChatBrowses([local, managed])[0]?.localDesktop).not.toBe(true);
 });

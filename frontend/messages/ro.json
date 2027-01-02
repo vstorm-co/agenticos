@@ -2750,7 +2750,8 @@
       "inReplyTo": "Ca răspuns la {name}",
       "inReplyToYou": "Ca răspuns la tine",
       "replyingTo": "Răspunzi la <strong>{name}</strong>",
-      "replyingToYourself": "Îți răspunzi ție"
+      "replyingToYourself": "Îți răspunzi ție",
+      "replyToSelection": "Răspunde la textul selectat"
     },
     "room": {
       "here": "{count, plural, =1 {Și {name} este aici} few {# persoane sunt aici cu tine} other {# de persoane sunt aici cu tine}}",
@@ -2820,6 +2821,7 @@
     "sendNowHint": "Trimite-l acum în sarcina care rulează, nu după răspuns",
     "sendNowNotWithFiles": "Un mesaj cu fișiere așteaptă răspunsul",
     "sendNowNotWithMentions": "Un mesaj care indică spre ceva așteaptă răspunsul",
+    "sendNowNotWithQuote": "Un mesaj care citează un pasaj așteaptă răspunsul",
     "queuedCount": "{count, plural, =1 {1 mesaj în coadă} few {# mesaje în coadă} other {# de mesaje în coadă}}",
     "sentIntoTask": "trimis în sarcină",
     "moveUp": "Mută în sus",
@@ -2895,7 +2897,9 @@
       "allFiles": "Înapoi la toate fișierele",
       "close": "Închide workspace-ul",
       "desktop": "Desktop",
-      "open": "Deschide workspace-ul"
+      "open": "Deschide workspace-ul",
+      "pinDesktop": "Fixează desktopul",
+      "unpinDesktop": "Anulează fixarea desktopului"
     },
     "visuals": {
       "drawing": "Se desenează…",
