@@ -20,7 +20,7 @@ import { Perm } from "@/types/permissions";
  */
 export function SpendPartsHelp({ period, groupId }: { period: Period; groupId?: string }) {
   const t = useTranslations("pages.runs.spendParts");
-  const tRuns = useTranslations("pages.runs");
+  const tActivity = useTranslations("pages.runs");
   const tOrgs = useTranslations("pages.orgs");
   const { can } = usePermissions();
   const orgId = useOrgStore((state) => state.activeOrgId);
@@ -49,7 +49,7 @@ export function SpendPartsHelp({ period, groupId }: { period: Period; groupId?: 
       <ul className="space-y-3">
         {Object.entries(parts).map(([part, link]) => (
           <li key={part}>
-            {part === "platform" && `${tRuns("platformWorkHint")} `}
+            {part === "platform" && `${tActivity("platformWorkHint")} `}
             {t.rich(part, {
               b: (words) => <strong className="text-foreground font-medium">{words}</strong>,
               link,
