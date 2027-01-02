@@ -47,6 +47,17 @@ export function selectedPassage(root: Element | null): string | null {
   return text.trim() ? replyPassage(text) : null;
 }
 
+/** The saved message a selection belongs to, when a merged turn kept that id. */
+export function selectedPassageMessageId(root: Element | null): string | null {
+  const selected = window.getSelection();
+  if (!root || !selected || selected.isCollapsed || selected.rangeCount === 0) return null;
+  const anchor = selected.anchorNode;
+  const origin = anchor instanceof Element ? anchor : anchor?.parentElement;
+  const body = origin?.closest("[data-message-text]");
+  if (!body || !root.contains(body) || !body.contains(selected.focusNode)) return null;
+  return body.getAttribute("data-source-message-id");
+}
+
 /** Who wrote the quoted message: the reader, a teammate, a chat account, or an agent by its name. */
 function useQuotedAuthor(reply: MessageReply, agents: readonly NamedAgent[]) {
   const me = useAuthStore((state) => state.user?.id);

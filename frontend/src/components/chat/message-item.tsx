@@ -62,7 +62,7 @@ import { TurnExtras } from "./turn-extras";
 import { BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
 import { StartingLine, useTurnElapsed } from "./work-fold";
 import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
-import { selectedPassage } from "./reply-quote";
+import { selectedPassage, selectedPassageMessageId } from "./reply-quote";
 import { SelectionReply } from "./selection-reply";
 import { ReactionChips } from "./reaction-chips";
 import { useToggleReaction } from "@/hooks/use-message-reactions";
@@ -331,6 +331,7 @@ export const MessageItem = memo(function MessageItem({
     asked,
     onRate: () => setRating(true),
     selectedPassage: () => selectedPassage(rowRef.current),
+    selectedPassageMessageId: () => selectedPassageMessageId(rowRef.current),
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
   // The reader's own messages sit on the right and are pulled the other way.
@@ -1032,6 +1033,7 @@ function MessageBody({
               isUser={isUser}
               onCiteClick={onCiteClick}
               mentions={isUser ? message.mentions : undefined}
+              sourceMessageId={message.id}
             />
           )}
         </>

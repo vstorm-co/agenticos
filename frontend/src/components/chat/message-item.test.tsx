@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
-import { MessageList } from "./message-list";
+import { coalesceActivity, MessageList } from "./message-list";
 import { MainChatContext } from "./main-chat-context";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
@@ -1325,6 +1325,70 @@ describe("what a person attached", () => {
     expect(useChatStore.getState().replyTo).toMatchObject({
       messageId: "m-2",
       excerpt: "step two about dates",
+      passage: true,
+    });
+  });
+
+  it("quotes a selected passage from an earlier segment of a merged answer", async () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const first = message({
+      id: "m-early",
+      role: "assistant",
+      runId: "run-1",
+      content: "Checking the unique Poland dates.",
+      conversationId: "c-1",
+    });
+    const last = message({
+      id: "m-final",
+      role: "assistant",
+      runId: "run-1",
+      content: "Finished the plan.",
+      conversationId: "c-1",
+    });
+    const [merged] = coalesceActivity([first, last]);
+    expect(merged?.id).toBe("m-final");
+    item(merged!);
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        x: 8,
+        y: 8,
+        top: 8,
+        left: 8,
+        bottom: 24,
+        right: 80,
+        width: 72,
+        height: 16,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    const bodies = [...document.querySelectorAll("[data-message-text]")];
+    const body = bodies.find((node) => node.textContent?.includes("unique Poland dates"));
+    expect(body).toBeTruthy();
+    const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+    let node: Node | null = walker.nextNode();
+    let found = false;
+    while (node) {
+      const at = node.textContent?.indexOf("unique Poland dates") ?? -1;
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + "unique Poland dates".length);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        found = true;
+        break;
+      }
+      node = walker.nextNode();
+    }
+    expect(found).toBe(true);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.pointerUp(body!);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reply to selected text" }));
+    expect(useChatStore.getState().replyTo).toMatchObject({
+      messageId: "m-early",
+      excerpt: "unique Poland dates",
       passage: true,
     });
   });

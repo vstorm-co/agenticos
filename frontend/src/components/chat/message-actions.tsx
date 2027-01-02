@@ -75,6 +75,8 @@ interface MessageActionsInput {
   onRate: () => void;
   /** The passage selected in this message, when Reply should quote that rather than the start. */
   selectedPassage?: () => string | null;
+  /** The saved segment that passage belongs to, when a merged turn kept that id. */
+  selectedPassageMessageId?: () => string | null;
 }
 
 /**
@@ -98,6 +100,7 @@ export function useMessageActions({
   asked,
   onRate,
   selectedPassage,
+  selectedPassageMessageId,
 }: MessageActionsInput): {
   actions: MessageAction[];
   dialogs: ReactNode;
@@ -278,7 +281,7 @@ export function useMessageActions({
     if (quote) {
       const answer = (passage: string | null) =>
         quote({
-          messageId: message.id,
+          messageId: (passage && selectedPassageMessageId?.()) || message.id,
           role: message.role,
           excerpt: passage ? replyPassage(passage) : replyExcerpt(message.content),
           passage: passage ? true : undefined,

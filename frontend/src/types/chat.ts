@@ -49,6 +49,8 @@ export interface QueuedMessage {
   paused?: boolean;
   /** The room's thread it was written in, kept while it waits. */
   thread?: RoomThread;
+  /** The quote chosen when the message was submitted, kept while it waits. */
+  replyTo?: MessageReply;
 }
 
 /**
@@ -304,6 +306,8 @@ export interface MessagePart {
   phase?: "progress" | "final" | "partial";
   /** Text for "thinking"/"text" parts, and what the person added for a "steer" (#2087). */
   content?: string;
+  /** The saved segment this part came from, when a run is drawn as one turn. */
+  sourceMessageId?: string;
   /** Tool invocation for "tool" parts. */
   toolCall?: ToolCall;
   /** What the agent asked, for an "ask_user" part. */

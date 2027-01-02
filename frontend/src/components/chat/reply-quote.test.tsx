@@ -2,7 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReplyQuote, ReplyingTo, replyExcerpt, replyPassage, selectedPassage } from "./reply-quote";
+import {
+  ReplyQuote,
+  ReplyingTo,
+  replyExcerpt,
+  replyPassage,
+  selectedPassage,
+  selectedPassageMessageId,
+} from "./reply-quote";
 import { useAuthStore } from "@/stores";
 
 const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
@@ -127,6 +134,8 @@ describe("ReplyQuote", () => {
     window.getSelection()?.removeAllRanges();
     window.getSelection()?.addRange(range);
     expect(selectedPassage(root)).toBe("Plan: step two about dates");
+    root.setAttribute("data-source-message-id", "m-early");
+    expect(selectedPassageMessageId(root)).toBe("m-early");
 
     const outside = document.createElement("p");
     outside.textContent = "elsewhere";
