@@ -1,5 +1,5 @@
 ---
-source_sha: "2a32b6260d7b"
+source_sha: "3eaf4c58f140"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -394,6 +394,10 @@ Modellanbieter für alles im Zeitraum außer der Indexierung berechnet hat, auch
 Arbeit der Plattform. Für die Organisation und für eine Gruppe sind es die Beträge aus
 **Nach Anbieter** (By provider) unter **Aktivität → Ausgaben**.
 
+**Was ist das?** (What is this?), auf der Karte und unter **Ausgaben** in Aktivität, erklärt
+jeden Teil: was er ist, was ihn startet und wo man ihn ansieht oder begrenzt. Beträge haben
+zwei Nachkommastellen, vier nur unter einem Cent.
+
 Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
 sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
@@ -586,6 +590,14 @@ zuerst, woher und wann, und die Antworten in der Zeile. Eine Zeile zeigt eine
 Zeile Beschreibung, und ein Druck darauf klappt den Rest auf; eine
 Freigabeanfrage klappt die Argumente des Aufrufs über die Anfrage selbst auf, mit
 **Freigeben** (Approve) und **Ablehnen** (Reject) auf ihrer Höhe.
+
+Eine Freigabeanfrage zeigt vor den Schaltflächen, wohin der Aufruf geht und welchen Text
+er senden oder schreiben würde; ein langer Text ist gekürzt, und **Ganzen Text anzeigen**
+(Show all text) öffnet den Rest. Darunter steht, wer den Aufruf freigeben darf und bis
+wann: Entscheidet niemand rechtzeitig, wird der Aufruf nicht ausgeführt und der Run
+endet. Dieselbe Karte steht unter **Aktivität → Freigaben**. In **Aktivität** nennt ein
+Run, der auf eine Freigabe wartet, die Aktion, auf die er wartet, und verlinkt die
+Anfrage.
 
 Unter **Alle** hat der Posteingang zwei Teile: **Wartet auf dich** (Waiting for you), aus dem etwas erst verschwindet, wenn es erledigt ist, und [**Neu**](#the-bell) (New), aus dem es nach dem Lesen verschwindet. Jeder hat einen eigenen Tab, und **Erledigt** (Done) enthält, was Sie beantwortet oder gelesen haben. Der Punkt neben **Posteingang** in der Seitenleiste erscheint nur, solange etwas auf Sie wartet.
 
@@ -1435,7 +1447,8 @@ Eingabefeld, warum, mit **Erneut versuchen**.
 In **Aktivität (Activity)** ist ein Anruf eine Zeile mit einem Mikrofon-Abzeichen,
 und der Art-Filter (**Text** oder **Sprachanrufe**) grenzt auf Anrufe ein; ein
 Anruf, der sich neu verbunden hat, ist weiterhin eine Zeile, mit Zeit und Kosten
-aller Verbindungen summiert. Die Dashboard-Karte **Sprachminuten (Voice
+aller Verbindungen summiert. Unter **Nach Version (By version)**, über der Liste der
+Runs eines Agents, zählt jede seiner Verbindungen als Run. Die Dashboard-Karte **Sprachminuten (Voice
 minutes)**, im Nutzungsband für jemanden mit `runs:view`, zeigt die
 Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
@@ -1775,7 +1788,13 @@ Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebni
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
 
-Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
+**Probleme** (Problems) im Filter **Status** listet jeden Run, der seine Aufgabe nicht
+erfüllt hat: Er ist fehlgeschlagen, ein Budget oder eine
+[Guardrail](reference/capabilities.md#guardrails) hat ihn gestoppt, oder er wurde
+[gestoppt, weil er sich wiederholte](governance.md#step-limits). Der Verlauf einer Routine
+und das Dashboard nennen dieselben Runs fehlgeschlagen.
+
+Der Filter **Status** listet Teilantworten allein unter **Teilantworten** oder zusammen mit den
 fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
 Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
 ansehen** (See all).

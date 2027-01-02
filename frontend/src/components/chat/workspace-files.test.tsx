@@ -1751,6 +1751,13 @@ describe("files produced in the transcript", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
     expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Files" })).toBeVisible();
+
+    // An answer's file takes the place of one read from the list.
+    await userEvent.click(await within(panel).findByRole("button", { name: /^report\.md/ }));
+    expect(await screen.findByRole("heading", { name: "report.md" })).toBeVisible();
+    await userEvent.click(card);
+    await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
+    expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
   });
 
   it("keeps the project file open while an attachment with the same name is read", async () => {

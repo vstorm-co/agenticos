@@ -488,9 +488,6 @@ Two things are versioned separately from this file and worth knowing about:
 - On **Activity**, approvals keep their count, text and buttons apart beside an
   open run. The current page in the sidebar is no longer hidden under its lower
   edge.
-- A native conversation run no longer fails with a cancel-scope error when the
-  first text arrives. Stopping the stream now ends the run instead of raising
-  `CancelledError`. (#4572)
 
 ### Upgrading
 
@@ -499,6 +496,77 @@ Two things are versioned separately from this file and worth knowing about:
 - Migration `0528_dashboard_layout_view` adds a view to saved dashboard arrangements.
   Existing ones stay the organization view's. `/me/dashboard-layout` takes an
   optional `view`, the organization's when left out.
+
+## [1.139.0] - 2027-01-02
+
+### Added
+
+- An approval request shows the text a call would send or write before **Approve**
+  and **Reject**; a long text is cut, and **Show all text** opens the rest. It also
+  says on whose behalf the call acts, who may approve it and when it lapses. A run
+  that waits for approval names the action and links to the request. `GET
+  /approvals` returns `approvable_by` and `expires_at`. See [the
+  inbox](docs/console.md#the-inbox). (#4552)
+- **What is this?** beside the spend, on the dashboard and in **Activity → Spend**,
+  explains each part of the bill: what it is, what starts it and where to see or
+  limit it. (#4558)
+- Keep a local computer desktop visible in the chat workspace sidebar, with pin,
+  resize, collapse, **Take over** and **Give back**, and a clear starting,
+  disconnected or unavailable state. (#4488)
+- Select a passage in an answer and choose **Reply** to quote that passage instead
+  of the start of the message. The quote is kept with your message, so it stays
+  readable if the answer is regenerated. See [Reactions and message
+  actions](docs/console.md#reactions). (#4568)
+- **Undo** on the notice after archiving or deleting a chat. A deleted chat leaves
+  the lists and the screen at once, and the delete is sent only when the notice has
+  passed. (#4567)
+
+### Changed
+
+- One name and one rule in all of **Activity**, the dashboard and chats: a run
+  stopped by a guardrail counts as a problem everywhere, and a surface has the same
+  name on the dashboard as in Activity. (#4543)
+- Amounts of money have two decimals, and four only below one cent, in a routine's
+  history, **AI & services**, the agent map, budget messages and the usage line
+  under a channel answer. (#4558)
+
+### Fixed
+
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
+- Claude Code as the conversation runtime no longer exits with code 1 when the
+  platform tool catalog is answered around `session/new`. (#4571)
+- Follow-up messages keep the provider's prompt cache. The agent's instructions
+  about the person, skills, delegates and accounts stay on the message they were
+  first sent with, and the current time no longer rewrites the cached part of a
+  conversation. (#4575)
+- **Insert from DOCX** in an App's document reads everything the Word document shows.
+  The numbers of clauses, footnotes, form ticks, equations, the figures of charts,
+  headers, footers and tables inside tables were left out without a word, and text
+  boxes came twice. A value after a merged cell stood under the wrong heading.
+  (#4584)
+- The same import keeps nested lists, links to web and e-mail addresses, and headings
+  whose style has a translated id or is based on a heading. (#4584)
+- **Download DOCX** starts each numbered list from its own number, and keeps links,
+  the alignment of table columns and the depth of lists. It no longer fails on a
+  document with a character Word cannot store. (#4584)
+- A Word document with a very large number of line breaks, links or tables side by side
+  no longer keeps a worker busy for minutes, in a chat, a knowledge base or a workflow.
+  (#4584)
+- **Finish setup** on the dashboard no longer asks for a monthly budget the
+  organization already has. (#4557)
+- A watch that could not save a finding no longer tells its owner that the watch's
+  chat is unavailable. The notice says that it found something and could not save
+  it. (#4531)
+- On Telegram, `_` and `*` inside a link's address stay in the address, and so do
+  brackets, as in many Wikipedia addresses. (#4588, #4589)
+- A latency that rounds to a whole second reads `1 s`, not `1000 ms`. (#4590)
+
+### Security
+
+- Pillow is updated to 13.1.0. In older versions a crafted TIFF could crash an image
+  calculation that AgenticOS does not use. (GHSA-rr9w-vmjp-9cg9)
 
 ## [1.138.0] - 2026-12-31
 
@@ -27273,7 +27341,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.139.0...HEAD
+[1.139.0]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...v1.139.0
 [1.138.0]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...v1.138.0
 [1.137.0]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...v1.137.0
 [1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
