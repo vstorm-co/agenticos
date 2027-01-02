@@ -3520,6 +3520,14 @@ _REPLY_MARKDOWN = MarkdownIt("commonmark").enable(["strikethrough", "table"]).us
 # The console draws a bare `[N]` as a citation badge showing N. A selection
 # across that badge therefore quotes N, not the Markdown marker.
 _SHOWN_CITATION = re.compile(r"\[(\d{1,3})\](?![\(:])")
+# remark-gfm draws both `~text~` and `~~text~~` as strikethrough. markdown-it's
+# strikethrough rule only accepts the doubled marker, so a selected passage from
+# the console can lose the single tildes the stored answer still has.
+_SHOWN_STRIKE = re.compile(r"~~([^~\n]+?)~~|(?<!~)~([^~\n]+?)~(?!~)")
+
+
+def _shown_strike(text: str) -> str:
+    return _SHOWN_STRIKE.sub(lambda match: match.group(1) or match.group(2) or "", text)
 
 
 def _quote(answered: Message, author: User | None, excerpt: str | None = None) -> MessageReplyRef:
@@ -3551,7 +3559,10 @@ def _holds(source: str, passage: str) -> bool:
     folded_source = " ".join(source.split())
     if needle in folded_source:
         return True
-    if needle in " ".join(_SHOWN_CITATION.sub(r"\1", folded_source).split()):
+    shown_source = " ".join(_SHOWN_CITATION.sub(r"\1", folded_source).split())
+    if needle in shown_source:
+        return True
+    if needle in " ".join(_shown_strike(shown_source).split()):
         return True
     rendered = " ".join(
         "".join(
@@ -3567,7 +3578,10 @@ def _holds(source: str, passage: str) -> bool:
     folded = " ".join(rendered.split())
     if needle in folded:
         return True
-    return needle in " ".join(_SHOWN_CITATION.sub(r"\1", folded).split())
+    shown = " ".join(_SHOWN_CITATION.sub(r"\1", folded).split())
+    if needle in shown:
+        return True
+    return needle in " ".join(_shown_strike(shown).split())
 
 
 def accepted_passage(answered: Message, excerpt: str | None) -> str | None:

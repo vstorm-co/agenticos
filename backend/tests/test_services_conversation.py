@@ -1702,6 +1702,8 @@ class TestConversationServiceAddMessage:
             ("```python\n  a__b  = 1\n\nprint(a__b)\n```", "  a__b  = 1\n\nprint(a__b)\n"),
             ("Refunds run thirty days [1].", "thirty days 1"),
             ("Refunds run thirty days [1].", "thirty days [1]"),
+            ("Two ~bad~ dates", "Two bad dates"),
+            ("Two ~~bad~~ dates", "Two bad dates"),
             ("a" * 8001, "a" * 7999 + "…"),
         ],
     )
