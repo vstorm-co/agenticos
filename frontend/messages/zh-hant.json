@@ -1730,6 +1730,7 @@
     },
     "conversationArchived": "此對話已封存",
     "conversationDeleted": "對話已刪除",
+    "undo": "撤銷",
     "conversationRenamed": "對話已重新命名",
     "conversationRestored": "對話已恢復",
     "conversationShared": "對話已分享",
@@ -2566,8 +2567,7 @@
       "inReplyTo": "回覆 {name}",
       "inReplyToYou": "回覆你",
       "replyingTo": "正在回覆 <strong>{name}</strong>",
-      "replyingToYourself": "正在回覆自己",
-      "replyToSelection": "回覆選取的文字"
+      "replyingToYourself": "正在回覆自己"
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在這裡} other {# 人和你在一起}}",
@@ -2623,7 +2623,6 @@
     "sendNowHint": "立即傳送到正在執行的任務，而不是等回答結束後",
     "sendNowNotWithFiles": "帶檔案的訊息需等回答結束後傳送",
     "sendNowNotWithMentions": "帶有指向內容的訊息需等回答結束後傳送",
-    "sendNowNotWithQuote": "引用片段的訊息需等回答結束後傳送",
     "queuedCount": "{count, plural, =1 {1 條訊息排隊中} other {# 條訊息排隊中}}",
     "sentIntoTask": "已傳送到任務中",
     "moveUp": "上移",

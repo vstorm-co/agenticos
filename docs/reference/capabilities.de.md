@@ -1,5 +1,5 @@
 ---
-source_sha: "de4dfe04fef7"
+source_sha: "f840d5b490b5"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -173,8 +173,8 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `http_files` | HTTP-Dateien | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
-arbeitet, statt was es erreichen kann, `clock` schreibt Wochentag, Datum und Uhrzeit in die
-Instruktionen, `tool_search` steuert seine Suchfunktion erst bei, sobald es ein
+arbeitet, statt was es erreichen kann, `clock` nennt dem Agent Wochentag, Datum und Uhrzeit,
+`tool_search` steuert seine Suchfunktion erst bei, sobald es ein
 Toolset umschließt, das zurückgestellte Tools enthält — für sich allein deklariert
 es nichts —, `guardrails` prüft und überschreibt den Text, der durch einen Run
 fließt, `compaction` schreibt die Historie um, die eine Anfrage mitführt, `media`
@@ -3276,15 +3276,16 @@ Zustellung eines Ereignis-Triggers eines Agents), startet keinen.
 
 ## Datum und Uhrzeit { #date-and-time }
 
-Keine Tools. Legt das aktuelle Datum und die aktuelle Uhrzeit in die Instruktionen
-des Agents, damit er aufhört, eines anzunehmen — das Versagen, das dies behebt, ist
-ein Agent, der selbstbewusst über „dieses Quartal“ von seinem Trainingsstand aus
-nachdenkt.
+Keine Tools. Sagt dem Agent das aktuelle Datum und die aktuelle Uhrzeit, damit er
+aufhört, eines anzunehmen — das Versagen, das dies behebt, ist ein Agent, der
+selbstbewusst über „dieses Quartal“ von seinem Trainingsstand aus nachdenkt.
 
 Die Uhrzeit wird einmal beim Start eines Runs gelesen und bleibt für jede Anfrage
-dieses Runs gleich, sodass die Instruktionen Byte für Byte identisch bleiben und
-der Prompt-Cache des Providers über einen langen Run hinweg hält. Die nächste
-Nachricht im Gespräch ist ein neuer Run und liest die Uhrzeit erneut.
+dieses Runs gleich. In einem Text-Run steht die Zeile in der Nachricht dieses
+Zugs, nicht im System-Prompt, damit eine neue Sekunde in der nächsten Nachricht
+das zwischengespeicherte Gespräch des Providers nicht neu schreibt. Die nächste
+Nachricht ist ein neuer Run und liest die Uhrzeit erneut, in ihrer eigenen
+Nachricht. Ein Sprachanruf behält die Zeile in seinen Instruktionen.
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |

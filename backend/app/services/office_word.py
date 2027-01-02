@@ -204,6 +204,55 @@ def _continues_merge(tc: Any) -> bool:
     return merge is not None and merge.get(qn("w:val"), "continue") == "continue"
 
 
+def inner_blocks(container: Any) -> Iterator[Any]:
+    """The paragraphs and tables right under the body, a cell, a header or a footer.
+
+    As `iter_inner_content` gives them. That and the `text` of a paragraph and of a run
+    ask for elements of several kinds with one XPath, which compares every element found
+    with every other: a page of 200,000 line breaks took minutes.
+    """
+    from docx.oxml.ns import qn
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    for element in container._element.iterchildren(qn("w:p"), qn("w:tbl")):
+        kind = Paragraph if element.tag == qn("w:p") else Table
+        yield kind(element, container)
+
+
+def paragraph_runs(paragraph: Any) -> Iterator[tuple[Any, Any]]:
+    """Each run of a paragraph, with the link it stands in or `None`."""
+    from docx.oxml.ns import qn
+
+    for child in paragraph._p.iterchildren(qn("w:r"), qn("w:hyperlink")):
+        if child.tag == qn("w:r"):
+            yield child, None
+        else:
+            for run in child.iterchildren(qn("w:r")):
+                yield run, child
+
+
+def run_text(run: Any) -> str:
+    """The text of one run, its tabs and line breaks with it."""
+    from docx.oxml.ns import qn
+
+    written = {qn("w:tab"): "\t", qn("w:ptab"): "\t", qn("w:noBreakHyphen"): "-", qn("w:cr"): "\n"}
+    parts: list[str] = []
+    for child in run:
+        if child.tag == qn("w:t"):
+            parts.append(child.text or "")
+        elif child.tag != qn("w:br"):
+            parts.append(written.get(child.tag, ""))
+        elif child.get(qn("w:type"), "textWrapping") == "textWrapping":
+            parts.append("\n")
+    return "".join(parts)
+
+
+def paragraph_text(paragraph: Any) -> str:
+    """The text of one paragraph."""
+    return "".join(run_text(run) for run, _ in paragraph_runs(paragraph))
+
+
 def markdown_row(texts: list[str]) -> str:
     """One row of a markdown table."""
     return "| " + " | ".join(text.replace("|", "\\|") for text in texts) + " |"
@@ -283,7 +332,7 @@ class WordReader:
         for story in (
             iter(self.watermarks),
             self._running(self._headers),
-            self._blocks(self._document, blank_lines=self._blank_lines),
+            self._blocks(self._document._body, blank_lines=self._blank_lines),
             self._running(self._footers),
         ):
             opened = False
@@ -297,7 +346,7 @@ class WordReader:
 
     def blocks(self) -> Iterator[Any]:
         """The paragraphs and tables of the body, in document order."""
-        return self._document.iter_inner_content()
+        return inner_blocks(self._document._body)
 
     def _note_text(self, note: Any, part: Any) -> str:
         """The text of a footnote, an endnote or a comment on one line, as a table cell's is."""
@@ -315,12 +364,18 @@ class WordReader:
         """The lists the document defines, or `None` where it has none that can be read."""
         from docx.opc.constants import RELATIONSHIP_TYPE
 
-        roots = dict.fromkeys((RELATIONSHIP_TYPE.NUMBERING, RELATIONSHIP_TYPE.STYLES))
+        lists = self._related(RELATIONSHIP_TYPE.NUMBERING)
+        if lists is None:
+            return None
+        return Numbering(lists, self._related(RELATIONSHIP_TYPE.STYLES))
+
+    def _related(self, kind: str) -> Any:
+        """The root of the part the document names as its `kind`, or `None`."""
+        root = None
         for relationship in self._document.part.rels.values():
-            if relationship.reltype in roots and not relationship.is_external:
-                roots[relationship.reltype] = getattr(relationship.target_part, "element", None)
-        lists = roots[RELATIONSHIP_TYPE.NUMBERING]
-        return None if lists is None else Numbering(lists, roots[RELATIONSHIP_TYPE.STYLES])
+            if relationship.reltype == kind and not relationship.is_external:
+                root = getattr(relationship.target_part, "element", None)
+        return root
 
     def _number(self, root: Any, boxed: set[Any], notes: Any = None) -> None:
         """Write before each paragraph of a list the number Word draws there.
@@ -340,14 +395,23 @@ class WordReader:
             if paragraph in unseen:
                 continue
             label = (boxes if paragraph in boxed else count).label(paragraph)
-            if not label:
-                continue
-            written = text_run(f"{label} ")
-            properties = paragraph.find(qn("w:pPr"))
-            if properties is None:
-                paragraph.insert(0, written)
-            else:
-                properties.addnext(written)
+            if label:
+                self._write_label(paragraph, label)
+
+    def _write_label(self, paragraph: Any, label: str) -> None:
+        """Put the number of a list before the text of its `paragraph`."""
+        from docx.oxml.ns import qn
+
+        written = text_run(f"{label} ")
+        properties = paragraph.find(qn("w:pPr"))
+        if properties is None:
+            paragraph.insert(0, written)
+        else:
+            properties.addnext(written)
+
+    def _paragraph_text(self, paragraph: Any) -> str:
+        """The text of one paragraph, in the body or in a table cell."""
+        return paragraph_text(paragraph)
 
     def _prepared(self, kind: str) -> list[Any]:
         """The header or footer parts that are shown, with everything in them as text."""
@@ -416,9 +480,9 @@ class WordReader:
         from docx.table import Table
 
         after_table: bool | None = None
-        for block in container.iter_inner_content():
+        for block in inner_blocks(container):
             is_table = isinstance(block, Table)
-            lines = self._table_lines(block) if is_table else iter((block.text,))
+            lines = self._table_lines(block) if is_table else iter((self._paragraph_text(block),))
             for position, line in enumerate(lines):
                 if not (line.strip() or blank_lines):
                     continue
@@ -506,7 +570,7 @@ class WordReader:
         from docx.table import Table
 
         parts: list[str] = []
-        for block in cell.iter_inner_content():
+        for block in inner_blocks(cell):
             if isinstance(block, Table):
                 rows: list[str] = []
                 for texts in self.rows(block):
@@ -517,5 +581,5 @@ class WordReader:
                 if self.capped:
                     break
             else:
-                parts.append(" ".join(block.text.split()))
+                parts.append(" ".join(self._paragraph_text(block).split()))
         return " ".join(filter(None, parts))

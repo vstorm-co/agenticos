@@ -1910,6 +1910,7 @@
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",
     "conversationDeleted": "Unterhaltung gelöscht",
+    "undo": "Rückgängig",
     "conversationRenamed": "Unterhaltung umbenannt",
     "conversationRestored": "Unterhaltung wiederhergestellt",
     "conversationShared": "Unterhaltung geteilt",
@@ -2746,8 +2747,7 @@
       "inReplyTo": "Antwort an {name}",
       "inReplyToYou": "Antwort an dich",
       "replyingTo": "Antwort an <strong>{name}</strong>",
-      "replyingToYourself": "Antwort auf deine eigene Nachricht",
-      "replyToSelection": "Auf ausgewählten Text antworten"
+      "replyingToYourself": "Antwort auf deine eigene Nachricht"
     },
     "room": {
       "here": "{count, plural, =1 {{name} ist auch hier} other {# Personen sind mit dir hier}}",
@@ -2817,7 +2817,6 @@
     "sendNowHint": "Jetzt in die laufende Aufgabe senden, statt nach der Antwort",
     "sendNowNotWithFiles": "Eine Nachricht mit Dateien wartet auf die Antwort",
     "sendNowNotWithMentions": "Eine Nachricht mit Verweisen wartet auf die Antwort",
-    "sendNowNotWithQuote": "Eine Nachricht mit einem Zitat wartet auf die Antwort",
     "queuedCount": "{count, plural, =1 {1 Nachricht in der Warteschlange} other {# Nachrichten in der Warteschlange}}",
     "sentIntoTask": "in die Aufgabe gesendet",
     "moveUp": "Nach oben",

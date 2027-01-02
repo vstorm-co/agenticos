@@ -1368,7 +1368,6 @@ async def fork_payload_bytes(db: AsyncSession, *, source_id: UUID, ordinal: int)
             func.coalesce(
                 func.sum(
                     func.octet_length(func.coalesce(Message.content, ""))
-                    + func.octet_length(func.coalesce(Message.quoted_excerpt, ""))
                     + func.octet_length(func.coalesce(Message.thinking, ""))
                     + func.octet_length(func.coalesce(Message.attachment_context, ""))
                     + func.octet_length(func.coalesce(Message.model_content, ""))
@@ -1758,7 +1757,6 @@ async def fork_conversation(
             reply_to_message_id=copied.get(original.reply_to_message_id)
             if original.reply_to_message_id is not None
             else None,
-            quoted_excerpt=original.quoted_excerpt,
             interrupted=original.interrupted,
             guardrail_refused=original.guardrail_refused,
             model_content=original.model_content,
@@ -3074,7 +3072,6 @@ async def create_message(
     author_user_id: UUID | None = None,
     reply_to_message_id: UUID | None = None,
     quoted_message_id: UUID | None = None,
-    quoted_excerpt: str | None = None,
     attachment_context: str | None = None,
 ) -> Message:
     """Create a new message."""
@@ -3097,7 +3094,6 @@ async def create_message(
         author_user_id=author_user_id,
         reply_to_message_id=reply_to_message_id,
         quoted_message_id=quoted_message_id,
-        quoted_excerpt=quoted_excerpt,
         thinking=thinking,
         parts=parts,
         model_name=model_name,
@@ -3438,22 +3434,7 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
     # A pin quotes the message and a poll asks it: neither outlives its words.
     await db.execute(sql_delete(RoomMark).where(RoomMark.message_id.in_(ids)))
     await db.execute(sql_delete(RoomPoll).where(RoomPoll.message_id.in_(ids)))
-    # Replies can hold both the excerpt and a screened prompt containing it.
-    # Do not fall back to replaying raw content in place of a screened prompt.
-    await db.execute(
-        sql_update(Message)
-        .where(
-            Message.conversation_id == messages[0].conversation_id,
-            func.coalesce(Message.quoted_message_id, Message.reply_to_message_id).in_(ids),
-            Message.quoted_excerpt.is_not(None),
-        )
-        .values(
-            quoted_excerpt=None,
-            model_content=case((Message.model_content.is_not(None), ""), else_=None),
-        )
-    )
     for row in messages:
-        row.quoted_excerpt = None
         row.room_removed = True
         row.content = ""
         row.model_content = row.thinking = row.attachment_context = row.parts = None
@@ -3466,22 +3447,6 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
 async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
     """Delete a message, and the checkpoint that would still replay it to the model."""
     await _invalidate_history_from(db, message.conversation_id, message.ordinal)
-    # The foreign key clears `quoted_message_id` and leaves `quoted_excerpt`. A
-    # surviving reply would then show the deleted words as a quote of the thread
-    # root, and replay them to the model. Clear the quote while the id still
-    # names the message being removed.
-    await db.execute(
-        sql_update(Message)
-        .where(
-            Message.conversation_id == message.conversation_id,
-            func.coalesce(Message.quoted_message_id, Message.reply_to_message_id) == message.id,
-            Message.quoted_excerpt.is_not(None),
-        )
-        .values(
-            quoted_excerpt=None,
-            model_content=case((Message.model_content.is_not(None), ""), else_=None),
-        )
-    )
     await db.delete(message)
     await db.flush()
 

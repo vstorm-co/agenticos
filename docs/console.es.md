@@ -1,5 +1,5 @@
 ---
-source_sha: "01369464bf9b"
+source_sha: "346d62c004f4"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1391,8 +1391,7 @@ again**.
 En **Activity**, una llamada es una fila con una insignia de micrófono, y el
 filtro de tipo (**Text** o **Voice calls**) se limita a las llamadas; una llamada
 que se reconectó sigue siendo una fila, con el tiempo y el coste de todas sus
-conexiones sumados. En **By version**, encima de la lista de runs de un agent, cada
-una de sus conexiones cuenta como un run. La tarjeta de panel **Voice minutes**, en la banda de Uso
+conexiones sumados. La tarjeta de panel **Voice minutes**, en la banda de Uso
 para quien tenga `runs:view`, muestra los minutos de llamada y las llamadas del
 periodo y los tres agents principales.
 
@@ -1401,8 +1400,6 @@ periodo y los tres agents principales.
 Cada mensaje es una burbuja: la de un agent en un tono claro del color de su avatar con un fino contorno de ese color, la de un compañero sobre blanco y la suya en gris suave, sobre un fondo liso. La hora aparece sobre el primer mensaje, en cada día nuevo y tras una hora sin mensajes, en lugar de bajo cada mensaje.
 
 Señale un mensaje para reaccionar: la cara abre seis emoji (**+** ofrece más). En la misma fila puede elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta.
-
-Seleccione texto en un mensaje y elija **Responder** en la selección para citar ese pasaje en lugar del inicio del mensaje. La cita encima del cuadro de mensaje muestra exactamente lo que se enviará. Un pasaje de más de 8000 caracteres se corta ahí, y el cuadro muestra el texto cortado. Sin selección, **Responder** sigue citando el inicio del mensaje. El pasaje citado se guarda con su mensaje, así que sigue siendo legible si la respuesta se regenera.
 
 Si una respuesta falla después de un traspaso, **Reintentar** dirige la pregunta guardada y sus archivos adjuntos al agente que falló. Si el modelo devuelve HTTP 404, selecciona un modelo disponible antes de reintentar.
 
@@ -1726,12 +1723,7 @@ los [estados del run](concepts.md#run)). En el dashboard, **Outcomes** tiene una
 Partial para ellos; las cuotas de completados en las tarjetas Summary y Activity
 cuentan solo los completados limpios.
 
-**Problems**, en el filtro **Status**, muestra todos los runs que no hicieron su trabajo:
-fallaron, los detuvo un presupuesto o un [guardrail](reference/capabilities.md#guardrails),
-o [se detuvieron por repetirse](governance.md#step-limits). El historial de una rutina y el
-dashboard marcan como fallidos los mismos runs.
-
-El filtro **Status** muestra las respuestas parciales solas en **Partial answers**, o junto a los runs que
+El filtro **Status** los muestra solos en **Partial answers**, o junto a los runs que
 fallaron en **Problems and partial answers**. Lo segundo es lo que muestra **Recent
 failures** en el dashboard, y lo que abre su **See all**.
 

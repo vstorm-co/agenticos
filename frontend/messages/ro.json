@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "Această conversație este arhivată",
     "conversationDeleted": "Conversație ștearsă",
+    "undo": "Anulează",
     "conversationRenamed": "Conversație redenumită",
     "conversationRestored": "Conversație restaurată",
     "conversationShared": "Conversație partajată",
@@ -2750,8 +2751,7 @@
       "inReplyTo": "Ca răspuns la {name}",
       "inReplyToYou": "Ca răspuns la tine",
       "replyingTo": "Răspunzi la <strong>{name}</strong>",
-      "replyingToYourself": "Îți răspunzi ție",
-      "replyToSelection": "Răspunde la textul selectat"
+      "replyingToYourself": "Îți răspunzi ție"
     },
     "room": {
       "here": "{count, plural, =1 {Și {name} este aici} few {# persoane sunt aici cu tine} other {# de persoane sunt aici cu tine}}",
@@ -2821,7 +2821,6 @@
     "sendNowHint": "Trimite-l acum în sarcina care rulează, nu după răspuns",
     "sendNowNotWithFiles": "Un mesaj cu fișiere așteaptă răspunsul",
     "sendNowNotWithMentions": "Un mesaj care indică spre ceva așteaptă răspunsul",
-    "sendNowNotWithQuote": "Un mesaj care citează un pasaj așteaptă răspunsul",
     "queuedCount": "{count, plural, =1 {1 mesaj în coadă} few {# mesaje în coadă} other {# de mesaje în coadă}}",
     "sentIntoTask": "trimis în sarcină",
     "moveUp": "Mută în sus",

@@ -1,5 +1,5 @@
 ---
-source_sha: "01369464bf9b"
+source_sha: "346d62c004f4"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1434,8 +1434,7 @@ Eingabefeld, warum, mit **Erneut versuchen**.
 In **Aktivität (Activity)** ist ein Anruf eine Zeile mit einem Mikrofon-Abzeichen,
 und der Art-Filter (**Text** oder **Sprachanrufe**) grenzt auf Anrufe ein; ein
 Anruf, der sich neu verbunden hat, ist weiterhin eine Zeile, mit Zeit und Kosten
-aller Verbindungen summiert. Unter **Nach Version (By version)**, über der Liste der
-Runs eines Agents, zählt jede seiner Verbindungen als Run. Die Dashboard-Karte **Sprachminuten (Voice
+aller Verbindungen summiert. Die Dashboard-Karte **Sprachminuten (Voice
 minutes)**, im Nutzungsband für jemanden mit `runs:view`, zeigt die
 Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
@@ -1444,8 +1443,6 @@ Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seiner Avatarfarbe mit einer feinen Linie darin, die eines Teammitglieds auf Weiß und Ihre eigene in sanftem Grau, auf einem einfarbigen Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
 
 Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort.
-
-Markieren Sie Text in einer Nachricht und wählen Sie dann **Antworten** an der Markierung, um diesen Abschnitt zu zitieren statt den Anfang der Nachricht. Das Zitat über dem Nachrichtenfeld zeigt genau, was gesendet wird. Ein Abschnitt länger als 8.000 Zeichen wird dort gekürzt, und das Feld zeigt den gekürzten Text. Ohne Markierung zitiert **Antworten** weiter den Anfang der Nachricht. Der zitierte Abschnitt bleibt bei Ihrer Nachricht, damit er lesbar bleibt, wenn die Antwort neu erzeugt wird.
 
 Nach einer fehlgeschlagenen Übergabe richtet **Erneut versuchen** die gespeicherte Frage mit ihren Anhängen an den Agenten, dessen Antwort fehlgeschlagen ist. Wählen Sie bei einem Modellfehler (HTTP 404) zuerst ein verfügbares Modell.
 
@@ -1771,13 +1768,7 @@ Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebni
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
 
-**Probleme** (Problems) im Filter **Status** listet jeden Run, der seine Aufgabe nicht
-erfüllt hat: Er ist fehlgeschlagen, ein Budget oder eine
-[Guardrail](reference/capabilities.md#guardrails) hat ihn gestoppt, oder er wurde
-[gestoppt, weil er sich wiederholte](governance.md#step-limits). Der Verlauf einer Routine
-und das Dashboard nennen dieselben Runs fehlgeschlagen.
-
-Der Filter **Status** listet Teilantworten allein unter **Teilantworten** oder zusammen mit den
+Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
 fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
 Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
 ansehen** (See all).

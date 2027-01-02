@@ -15,6 +15,7 @@ import { useRoomCallStore } from "./room-call-store";
 import { useStepUpStore } from "./step-up-store";
 import { useSourcesPanelStore } from "./sources-panel-store";
 import { useTableViewStore } from "./table-view-store";
+import { useConversationPendingStore } from "./conversation-pending-store";
 import { resetVisualState } from "./visual-stream-store";
 import { useUnsavedChangesStore } from "./unsaved-changes-store";
 import { useWorkOnStore } from "./work-on-store";
@@ -67,6 +68,8 @@ export function resetTenantState(): void {
   // A conflict banner names a record id and holds its values, both of another
   // tenant's table once the switch has happened.
   useTableViewStore.getState().reset();
+  // A chat hidden for a pending delete belongs to the organization that asked.
+  useConversationPendingStore.getState().reset();
   // Visuals' pictures and saved apps are keyed by the provider's call id, which
   // another tenant's thread may reuse.
   resetVisualState();

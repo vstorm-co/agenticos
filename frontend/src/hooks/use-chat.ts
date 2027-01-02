@@ -210,12 +210,7 @@ export function askedAgent(
 }
 
 /** The message a reply names to the server, which finds the thread it is in. */
-const answeredId = (reply: MessageReply): string => (reply.quoted ?? reply).messageId;
-
-const quotedExcerpt = (reply: MessageReply | null): string | undefined => {
-  const answered = reply?.quoted ?? reply;
-  return answered?.passage ? answered.excerpt : undefined;
-};
+const answeredId = (reply: MessageReply): string => reply.quoted?.messageId ?? reply.messageId;
 
 /** An answer's place under the question `messageId` asked in a room. */
 const questionReply = (messageId: string): MessageReply => ({
@@ -2896,11 +2891,8 @@ export function useChat(options: UseChatOptions = {}) {
       id: string = clientId(),
       fileIds?: string[],
       files?: ChatMessageFile[],
-      savedReply?: MessageReply | null,
     ): string => {
-      const replyTo =
-        savedReply !== undefined ? savedReply : (thread?.root ?? chatApi.getState().replyTo);
-      const excerpt = quotedExcerpt(replyTo);
+      const replyTo = thread?.root ?? chatApi.getState().replyTo;
       const delivered = sendMessage({
         type: "room_message",
         ...(fileIds?.length ? { file_ids: fileIds } : {}),
@@ -2908,7 +2900,6 @@ export function useChat(options: UseChatOptions = {}) {
         message: content,
         client_message_id: id,
         ...(replyTo ? { reply_to: answeredId(replyTo) } : {}),
-        ...(excerpt === undefined ? {} : { quoted_excerpt: excerpt }),
         // A room is reached by joining it: naming somebody never shares it.
         ...(mentions?.length
           ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
@@ -2924,13 +2915,12 @@ export function useChat(options: UseChatOptions = {}) {
             mentions,
             ...(thread ? { thread } : {}),
             ...(fileIds?.length ? { fileIds, files } : {}),
-            ...(replyTo ? { replyTo } : {}),
           },
           ...messageQueueRef.current,
         ]);
         return id;
       }
-      if (savedReply === undefined) chatApi.getState().setReplyTo(null);
+      chatApi.getState().setReplyTo(null);
       const author = useAuthStore.getState().user;
       addMessage({
         id,
@@ -2960,7 +2950,6 @@ export function useChat(options: UseChatOptions = {}) {
           mentions,
           ...(thread ? { thread } : {}),
           ...(fileIds?.length ? { fileIds, files } : {}),
-          ...(replyTo ? { replyTo } : {}),
         },
         conversationId: conversationId ?? null,
         sentAt: Date.now(),
@@ -2982,11 +2971,10 @@ export function useChat(options: UseChatOptions = {}) {
       retryOf?: string,
       thread?: RoomThread,
       queuedId?: string,
-      savedReply?: MessageReply | null,
     ): string => {
       const roomAgent = inRoomRef.current ? askedAgent(mentions, thread) : undefined;
       if (inRoomRef.current && !retryOf && roomAgent === undefined)
-        return sendInRoom(content, mentions, thread, queuedId, fileIds, files, savedReply);
+        return sendInRoom(content, mentions, thread, queuedId, fileIds, files);
       retryingRef.current = retryOf !== undefined;
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
@@ -3031,15 +3019,12 @@ export function useChat(options: UseChatOptions = {}) {
       }
       const userMessageId = retryOf ?? clientId();
       currentUserMessageIdRef.current = retryOf ? null : userMessageId;
-      // A queued or regenerated turn keeps the quote chosen when it was submitted.
-      // A later composer selection belongs to the next message, not this one.
-      const replyTo =
-        savedReply !== undefined
-          ? savedReply
-          : retryOf
-            ? (thread?.root ?? null)
-            : (thread?.root ?? chatApi.getState().replyTo);
-      if (!retryOf && savedReply === undefined) chatApi.getState().setReplyTo(null);
+      // Read at send time, as the agent is: a reply chosen while the turn was
+      // queued is the one it answers. Spent by this turn either way.
+      const replyTo = retryOf
+        ? (thread?.root ?? null)
+        : (thread?.root ?? chatApi.getState().replyTo);
+      if (!retryOf) chatApi.getState().setReplyTo(null);
       // A question asked outside a thread is answered under itself.
       turnThreadRef.current = inRoomRef.current ? (replyTo ?? questionReply(userMessageId)) : null;
       const author = useAuthStore.getState().user;
@@ -3078,8 +3063,6 @@ export function useChat(options: UseChatOptions = {}) {
       };
       if (fileIds?.length) payload.file_ids = fileIds;
       if (replyTo) payload.reply_to = answeredId(replyTo);
-      const excerpt = quotedExcerpt(replyTo);
-      if (excerpt !== undefined) payload.quoted_excerpt = excerpt;
       // Only on the turn that starts the conversation: the server files a new
       // chat into the project and ignores the field on every turn after.
       const projectId = conversationApi.getState().pendingProjectId;
@@ -3217,7 +3200,6 @@ export function useChat(options: UseChatOptions = {}) {
       mentions?: Mentionable[],
       retryOf?: string,
       thread?: RoomThread,
-      replyTo?: MessageReply | null,
     ) => {
       // A repeated click while this retry is running must not enqueue another run.
       if (
@@ -3227,9 +3209,7 @@ export function useChat(options: UseChatOptions = {}) {
         return;
       // A thread follows its own replies. Preserve the reader's place in
       // the main room when sending from the side panel.
-      const pendingReply =
-        replyTo !== undefined ? replyTo : (thread?.root ?? chatApi.getState().replyTo);
-      const followMain = !inRoomRef.current || !(thread || pendingReply);
+      const followMain = !inRoomRef.current || !(thread || chatApi.getState().replyTo);
       // People can pass an agent wait, but never a held message or a post
       // already waiting for the queue timer, even just after a manual retry.
       const waitForRoomQueue =
@@ -3244,15 +3224,7 @@ export function useChat(options: UseChatOptions = {}) {
         askedAgent(mentions, thread) === undefined &&
         isConnected
       ) {
-        const sentId = sendInRoom(
-          content,
-          mentions,
-          thread,
-          undefined,
-          fileIds,
-          files,
-          replyTo !== undefined ? replyTo : undefined,
-        );
+        const sentId = sendInRoom(content, mentions, thread, undefined, fileIds, files);
         if (followMain) setSentTurnId(sentId);
         return;
       }
@@ -3288,24 +3260,11 @@ export function useChat(options: UseChatOptions = {}) {
             ...(retryOf ? { retryOf, agentId: selectionApi.getState().selectedAgentId } : {}),
             ...(paused ? { paused: true } : {}),
             ...(thread ? { thread } : {}),
-            ...(pendingReply && !retryOf ? { replyTo: pendingReply } : {}),
           },
         ]);
-        if (!retryOf && replyTo === undefined && pendingReply && !thread)
-          chatApi.getState().setReplyTo(null);
         return;
       }
-      const sentId = doSend(
-        content,
-        fileIds,
-        files,
-        mentions,
-        undefined,
-        retryOf,
-        thread,
-        undefined,
-        replyTo,
-      );
+      const sentId = doSend(content, fileIds, files, mentions, undefined, retryOf, thread);
       if (followMain) setSentTurnId(sentId);
     },
     [isConnected, doSend, sendInRoom, setQueue, selectionApi, chatApi],
@@ -3334,8 +3293,6 @@ export function useChat(options: UseChatOptions = {}) {
         queued.roomUnconfirmed ||
         queued.fileIds?.length ||
         queued.mentions?.length ||
-        // A steer carries text alone, so a quote would be dropped.
-        queued.replyTo ||
         // A thread's reply is for that thread's agent, which may not be the one working.
         queued.thread
       )
@@ -5111,7 +5068,6 @@ export function useChat(options: UseChatOptions = {}) {
         next.retryOf,
         next.thread,
         next.id,
-        next.replyTo ?? null,
       );
       // A room opens the thread of a question asked from its main view, sent now or later.
       if (inRoomRef.current && !next.thread && !humanRoomPost(next)) setSentTurnId(bubbleId);

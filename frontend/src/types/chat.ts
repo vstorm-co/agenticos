@@ -49,8 +49,6 @@ export interface QueuedMessage {
   paused?: boolean;
   /** The room's thread it was written in, kept while it waits. */
   thread?: RoomThread;
-  /** The quote chosen when the message was submitted, kept while it waits. */
-  replyTo?: MessageReply;
 }
 
 /**
@@ -79,8 +77,6 @@ export interface MessageReply {
   role: MessageRole;
   /** A short line of it: whitespace folded, the tail cut. */
   excerpt: string;
-  /** True when `excerpt` is a passage the person selected, not the start of the message. */
-  passage?: boolean;
   /** Who wrote it, for a person's message; absent for the agent's. */
   sender?: ChatPerson;
   /** The chat account that wrote it, for a message from a channel. */
@@ -306,8 +302,6 @@ export interface MessagePart {
   phase?: "progress" | "final" | "partial";
   /** Text for "thinking"/"text" parts, and what the person added for a "steer" (#2087). */
   content?: string;
-  /** The saved segment this part came from, when a run is drawn as one turn. */
-  sourceMessageId?: string;
   /** Tool invocation for "tool" parts. */
   toolCall?: ToolCall;
   /** What the agent asked, for an "ask_user" part. */

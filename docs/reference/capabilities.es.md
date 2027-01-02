@@ -1,5 +1,5 @@
 ---
-source_sha: "de4dfe04fef7"
+source_sha: "f840d5b490b5"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -173,7 +173,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `http_files` | Archivos HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
-el modelo, no qué puede alcanzar, `clock` añade el día de la semana, la fecha y la hora a las instrucciones,
+el modelo, no qué puede alcanzar, `clock` indica al agent el día de la semana, la fecha y la hora,
 `tool_search` aporta su función de búsqueda solo cuando envuelve un toolset con
 herramientas diferidas — por sí sola no declara nada —, `guardrails` inspecciona y
 reescribe el texto que circula por un run, `compaction` reescribe el historial que
@@ -3135,14 +3135,16 @@ de un trigger de eventos de un agente) no inicia ninguno.
 
 ## Fecha y hora { #date-and-time }
 
-Sin herramientas. Pone la fecha y la hora actuales en las instrucciones del agent,
-para que deje de suponerlas; el fallo que arregla es un agent razonando con
-seguridad sobre «este trimestre» a partir de su fecha de corte de entrenamiento.
+Sin herramientas. Indica al agent la fecha y la hora actuales, para que deje de
+suponerlas; el fallo que arregla es un agent razonando con seguridad sobre «este
+trimestre» a partir de su fecha de corte de entrenamiento.
 
 La hora se lee una vez, al empezar un run, y no cambia en ninguna petición de ese
-run, así que las instrucciones quedan idénticas byte a byte y la caché de prompts
-del proveedor se mantiene durante un run largo. El siguiente mensaje de la
-conversación es un run nuevo y vuelve a leer la hora.
+run. En un run de texto la línea va en el mensaje de ese turno, no en el prompt
+de sistema, para que un segundo nuevo en el mensaje siguiente no reescriba la
+conversación en caché del proveedor. El siguiente mensaje es un run nuevo y
+vuelve a leer la hora, en su propio mensaje. Una llamada de voz conserva la
+línea en sus instrucciones.
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |

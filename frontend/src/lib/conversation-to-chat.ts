@@ -386,7 +386,6 @@ export interface WireReply {
   sender?: ChatPerson | null;
   author?: RawMessageAuthor | null;
   agent_id?: string | null;
-  passage?: boolean;
   quoted?: WireReply | null;
 }
 
@@ -397,7 +396,6 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         messageId: reply.message_id,
         role: reply.role,
         excerpt: reply.excerpt,
-        ...(reply.passage ? { passage: true } : {}),
         sender: reply.sender ?? undefined,
         account: accountFromWire(reply.author),
         agentId: reply.agent_id ?? undefined,
