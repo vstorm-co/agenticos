@@ -50,6 +50,7 @@ const props = () => ({
   conversationId: "chat",
   active: true,
   disabled: false,
+  buttonSlot: document.body,
   onConversation: vi.fn(),
   onActiveChange: vi.fn(),
 });

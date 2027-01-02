@@ -26,6 +26,7 @@ import {
   DialogFooter,
 } from "@/components/ui";
 import { SectionCard } from "@/components/settings/settings-section";
+import { useArrival } from "@/hooks/use-arrival";
 import { useShell } from "@/hooks/use-shell";
 import { useAgents } from "@/hooks/use-agents";
 import { useTenantId } from "@/hooks/use-organizations";
@@ -238,13 +239,12 @@ function Gate({ platform }: { platform: string }) {
     () => undefined,
   );
   const signature = JSON.stringify([key, fingerprint]);
-  const open =
-    !!key &&
-    reviewed !== undefined &&
-    settled &&
-    fingerprint !== "[]" &&
-    reviewed !== fingerprint &&
-    dismissed !== signature;
+  const due = !!key && reviewed !== undefined && fingerprint !== "[]" && reviewed !== fingerprint;
+  const answered = dismissed === signature;
+  const open = useArrival(
+    "setup",
+    answered ? "none" : !settled ? "checking" : due ? "ready" : "none",
+  );
   const close = () => {
     if (key) {
       try {

@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "desktop_state",
     "set_appearance",
     "set_blobby",
+    "set_blobby_turn",
     "save_blobby_position",
     "resize_blobby",
     "blobby_menu",

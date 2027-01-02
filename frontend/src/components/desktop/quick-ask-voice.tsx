@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useVoiceReadiness } from "@/hooks/use-voice-readiness";
 import { useVoiceSession } from "@/hooks/use-voice-session";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -14,6 +15,7 @@ import {
 } from "@/components/voice/voice-call-view";
 import { Perm } from "@/types/permissions";
 import { AGENT_CALLS_ANCHOR } from "@/components/agents/voice-card";
+import { cn } from "@/lib/utils";
 import { reportShellFailure } from "@/lib/desktop/shell";
 import type { VoiceSavedTurn } from "@/types/voice";
 
@@ -22,6 +24,7 @@ export function QuickAskVoice({
   conversationId,
   active,
   disabled,
+  buttonSlot,
   onConversation,
   onActiveChange,
 }: {
@@ -29,6 +32,8 @@ export function QuickAskVoice({
   conversationId: string | null;
   active: boolean;
   disabled: boolean;
+  /** The composer's row, where the call button stands beside the microphone. */
+  buttonSlot: HTMLElement | null;
   onConversation: (id: string) => void;
   onActiveChange: (active: boolean) => void;
 }) {
@@ -87,25 +92,29 @@ export function QuickAskVoice({
   };
   const hidden = new Set(messages.map((message) => message.id));
   return (
-    <div className="border-border border-t px-3 py-2">
-      {live ? (
+    <div className={cn((live || session.call.phase !== "idle") && "px-3 pb-2")}>
+      {live && (
         <VoiceCallBar
           session={session}
           agentName={agent?.name ?? ""}
           canDecide={canDecide}
           onShowApproval={showVoiceApproval}
         />
-      ) : (
-        <VoiceCallButton
-          readiness={readiness}
-          failed={failed}
-          disabled={disabled || !active}
-          onStart={start}
-          setUpHref={
-            agentId && can(Perm.agentsEdit) ? `/agents/${agentId}#${AGENT_CALLS_ANCHOR}` : null
-          }
-        />
       )}
+      {!live &&
+        buttonSlot &&
+        createPortal(
+          <VoiceCallButton
+            readiness={readiness}
+            failed={failed}
+            disabled={disabled || !active}
+            onStart={start}
+            setUpHref={
+              agentId && can(Perm.agentsEdit) ? `/agents/${agentId}#${AGENT_CALLS_ANCHOR}` : null
+            }
+          />,
+          buttonSlot,
+        )}
       {session.call.phase !== "idle" && (
         <div className="max-h-52 overflow-y-auto text-sm">
           <VoiceCallFeed

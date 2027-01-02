@@ -1,5 +1,5 @@
 ---
-source_sha: "17c50e15a517"
+source_sha: "7bd398041cd6"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -353,6 +353,12 @@ gesprächig sie ist und ob sie überhaupt Aktivität zeigt.
 Sein Fenster ist transparent, was auf macOS `macOSPrivateApi` in `tauri.conf.json`
 braucht - und das schließt den Mac App Store aus, wohin eine selbst gehostete
 Konsole ohnehin nicht wollte.
+
+Blobby erscheint als Letztes. Nach der Anmeldung öffnet die App ein Fenster nach dem
+anderen: zuerst die Berechtigungen, die sie noch braucht, dann die Neuerungen dieser
+Version und erst danach Blobby. Browser und Telefon-App halten dieselbe Reihenfolge
+ein; der Hinweis des Architect und das Angebot, die Konsole zu installieren, kommen
+nach den Neuerungen. Was Sie selbst öffnen, auch Blobby, öffnet sich sofort.
 
 ## Schnelle Frage und Sprache { #quick-ask-and-voice }
 

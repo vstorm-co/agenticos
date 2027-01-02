@@ -228,6 +228,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Open one window at a time after signing in, on the web, the desktop and the phone: first the permissions the app needs, then what is new, then the Architect's hint and the offer to install. Blobby comes out last. Blobby is now drawn as the blob the agents wear, and Quick Ask looks like the chat, with a greeting, the same composer and a single header row.
 - The phone and desktop apps show the saved conversations, rooms, Inbox and agents
   at once and replace them with the server's answer, instead of waiting for it. The
   Inbox can now be read without a network as well, and the saved copy is also shown

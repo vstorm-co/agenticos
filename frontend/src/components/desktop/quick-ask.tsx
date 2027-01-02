@@ -21,7 +21,6 @@ import {
   Mic,
   Quote,
   ShieldCheck,
-  Square,
   Paperclip,
   Pin,
   PinOff,
@@ -29,6 +28,7 @@ import {
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { toast } from "sonner";
+import { QuickAskGreeting } from "./quick-ask-greeting";
 import { QuickAskVoice } from "./quick-ask-voice";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { getErrorMessage } from "@/lib/api-error";
@@ -89,6 +89,15 @@ import { cn } from "@/lib/utils";
 import { reportShellFailure, SHELL_EVENTS } from "@/lib/desktop/shell";
 import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 
+/** A round button in the panel's header row. */
+export const HEADER_BUTTON =
+  "text-muted-foreground hover:bg-foreground/8 hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 disabled:opacity-50 [&_svg]:size-4";
+/** The chat composer's own two: a quiet round button, and the one filled one. */
+const COMPOSER_BUTTON =
+  "text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-4";
+const PRIMARY_BUTTON =
+  "bg-action text-action-foreground hover:bg-action-hover active:bg-action-active focus-visible:ring-ring grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 disabled:opacity-30";
+
 function run(what: string, command: () => Promise<void>) {
   command().catch((error: unknown) => reportShellFailure(what, error));
 }
@@ -117,10 +126,19 @@ export interface QuickAskTabState {
   processing: boolean;
   agentId: string | null;
 }
+/** What the workspace puts in the panel's header. */
+export interface QuickAskHeader {
+  /** The open conversations, where a lone panel has its title. */
+  tabs?: ReactNode;
+  historyButton?: ReactNode;
+  historyPanel?: ReactNode;
+}
 export function QuickAsk({
   active = true,
   initialConversationId = null,
-  toolbar,
+  tabs,
+  historyButton,
+  historyPanel,
   historyControl,
   onNewConversation,
   newDisabled = false,
@@ -128,12 +146,11 @@ export function QuickAsk({
 }: {
   active?: boolean;
   initialConversationId?: string | null;
-  toolbar?: ReactNode;
   historyControl?: ReactNode;
   onNewConversation?: () => void;
   newDisabled?: boolean;
   onTabState?: (state: QuickAskTabState) => void;
-} = {}) {
+} & QuickAskHeader = {}) {
   const t = useTranslations("desktop.quickAsk");
   const account = useAuthStore((s) => s.user?.id);
   const tenant = useTenantId();
@@ -142,6 +159,7 @@ export function QuickAsk({
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
   const [question, setQuestion] = useState("");
   const [voiceActive, setVoiceActive] = useState(false);
+  const [callSlot, setCallSlot] = useState<HTMLElement | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [pinned, setPinned] = useState(false);
@@ -222,6 +240,8 @@ export function QuickAsk({
   if (pendingComputerAccess && !accessRefused) setAccessRefused(true);
   const asked = messages.some((message) => message.role === "user");
   const signedOut = !isLoading && !isAuthenticated;
+  /** Something is said already, so the transcript stands where the greeting would. */
+  const started = asked || !!initialConversationId || queuedMessages?.length > 0;
   useEffect(() => {
     const node = scroller.current;
     if (node && !scrolledUp.current) node.scrollTop = node.scrollHeight;
@@ -646,10 +666,15 @@ export function QuickAsk({
           void uploadFiles(incoming);
         }}
       />
-      <header className="flex shrink-0 items-center gap-2 px-3 py-2" data-tauri-drag-region="deep">
-        <span className="text-muted-foreground mr-1 text-xs font-medium">{t("title")}</span>
-        {!signedOut && active && <AgentPicker />}
+      <header
+        className="flex shrink-0 items-center gap-0.5 px-2.5 pt-2.5 pb-1"
+        data-tauri-drag-region="deep"
+      >
+        {tabs ?? (
+          <span className="text-muted-foreground px-1.5 text-sm font-medium">{t("title")}</span>
+        )}
         <div className="flex-1" />
+        {historyButton}
         {!signedOut && (
           <button
             type="button"
@@ -664,11 +689,11 @@ export function QuickAsk({
             }
             // i18n-exempt: WAI-ARIA machine-readable key combinations
             aria-keyshortcuts="Meta+N Control+N"
+            aria-label={t("newConversation")}
             title={t("newConversationHint")}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs outline-none focus-visible:ring-2 disabled:opacity-50"
+            className={HEADER_BUTTON}
           >
-            <Plus className="size-3.5" aria-hidden />
-            {t("newConversation")}
+            <Plus aria-hidden />
           </button>
         )}
         {asked && !signedOut && (
@@ -678,9 +703,9 @@ export function QuickAsk({
             onClick={openConversation}
             aria-label={t("continueInConsole")}
             title={t("continueInConsole")}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring rounded-md p-2 outline-none focus-visible:ring-2 disabled:opacity-50"
+            className={HEADER_BUTTON}
           >
-            <ArrowUpRight className="size-4" aria-hidden />
+            <ArrowUpRight aria-hidden />
           </button>
         )}
         <button
@@ -692,34 +717,30 @@ export function QuickAsk({
           aria-label={pinned ? t("unpin") : t("pin")}
           aria-pressed={pinned}
           title={pinned ? t("unpin") : t("pin")}
-          className={cn(
-            "hover:bg-muted focus-visible:ring-ring rounded-md p-2 outline-none focus-visible:ring-2 disabled:opacity-50",
-            pinned ? "text-foreground bg-muted" : "text-muted-foreground",
-          )}
+          className={cn(HEADER_BUTTON, pinned && "text-foreground bg-foreground/8")}
         >
-          {pinned ? (
-            <PinOff className="size-4" aria-hidden />
-          ) : (
-            <Pin className="size-4" aria-hidden />
-          )}
+          {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
         </button>
         <button
           type="button"
           onClick={() => run("could not put quick ask away", hideQuickAsk)}
           aria-label={t("dismiss")}
           title={t("dismissHint")}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring rounded-md p-2 outline-none focus-visible:ring-2"
+          className={HEADER_BUTTON}
         >
-          <X className="size-4" aria-hidden />
+          <X aria-hidden />
         </button>
       </header>
-      {toolbar}
+      {historyPanel}
+      {!signedOut && !historyPanel && !started && !context && (
+        <QuickAskGreeting agentId={selectedAgentId} />
+      )}
       <div
         ref={scroller}
-        hidden={(!asked && !initialConversationId && !(queuedMessages?.length > 0)) || signedOut}
+        hidden={!started || signedOut}
         role="region"
         aria-label={t("conversation")}
-        className="border-border min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-4 py-3 text-sm"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-3 text-sm"
       >
         {historyControl}
         <LiveBrowsesProvider value={{ browses }}>
@@ -775,25 +796,12 @@ export function QuickAsk({
         )}
       </div>
 
-      {(files.length > 0 || pendingFiles.length > 0) && (
-        <div className="mx-3 mb-2 flex shrink-0 gap-2 overflow-x-auto py-1">
-          {files.map((file) => (
-            <AttachmentCard
-              key={file.id}
-              file={file}
-              onRemove={() => setFiles((current) => current.filter((item) => item.id !== file.id))}
-            />
-          ))}
-          {pendingFiles.map((file) => (
-            <PendingAttachmentCard key={file.key} name={file.name} size={file.size} />
-          ))}
-        </div>
-      )}
       {!signedOut && (
         <QuickAskVoice
           agentId={selectedAgentId}
           conversationId={conversationId}
           active={active}
+          buttonSlot={callSlot}
           disabled={
             isProcessing ||
             attaching ||
@@ -805,19 +813,23 @@ export function QuickAsk({
           onActiveChange={setVoiceActive}
         />
       )}
-      <div className="focus-within:ring-ring/30 border-border bg-background/70 mx-3 mb-2 flex shrink-0 items-end gap-2 rounded-xl border px-3 py-2 focus-within:ring-2">
-        <button
-          type="button"
-          onClick={() => {
-            void chooseFiles();
-          }}
-          disabled={!isAuthenticated || attaching}
-          aria-label={tInput("attachFile")}
-          title={tInput("attachFileHint")}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-30"
-        >
-          <Paperclip className="size-4" aria-hidden />
-        </button>
+      <div className="panel composer-box focus-within:border-foreground/20 mx-3 mb-3 shrink-0 rounded-2xl transition-colors">
+        {(files.length > 0 || pendingFiles.length > 0) && (
+          <div className="flex gap-2 overflow-x-auto px-3 pt-3">
+            {files.map((file) => (
+              <AttachmentCard
+                key={file.id}
+                file={file}
+                onRemove={() =>
+                  setFiles((current) => current.filter((item) => item.id !== file.id))
+                }
+              />
+            ))}
+            {pendingFiles.map((file) => (
+              <PendingAttachmentCard key={file.key} name={file.name} size={file.size} />
+            ))}
+          </div>
+        )}
         <textarea
           ref={input}
           rows={1}
@@ -847,83 +859,101 @@ export function QuickAsk({
           onKeyDown={onKeyDown}
           placeholder={signedOut ? t("signedOut") : t("placeholder")}
           aria-label={t("placeholder")}
-          className="text-foreground placeholder:text-muted-foreground field-sizing-content max-h-28 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-base leading-6 outline-none"
+          className="text-foreground placeholder:text-muted-foreground block field-sizing-content max-h-32 min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-base leading-6 outline-none"
         />
-        <button
-          type="button"
-          aria-label={listening ? t("stopDictation") : t("startDictation")}
-          title={listening ? t("stopDictation") : t("startDictation")}
-          aria-pressed={listening}
-          disabled={signedOut || voiceActive || phase === "transcribing" || isProcessing}
-          onClick={() => {
-            if (listening) {
-              held.current = false;
-              stopDictation();
-            } else if (dictation.engine === "server") {
-              held.current = true;
-              setNoDictation(false);
-              void dictation.actions.start();
-            } else setNoDictation(true);
-          }}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-40"
-        >
-          <Mic className={cn("size-4", listening && "text-destructive")} aria-hidden />
-        </button>
-        {listening ? (
-          <Mic
-            className="text-destructive mb-2 size-4 shrink-0 animate-pulse"
-            aria-label={t("listening")}
-          />
-        ) : null}
-        {isProcessing ? (
+        <div className="flex items-center gap-1 px-2 pb-2">
           <button
             type="button"
-            onClick={stopGeneration}
-            disabled={isStopping}
-            aria-label={
-              isStopping
-                ? tInput("stopping")
-                : isFollowingOtherTurn
-                  ? tInput("stopFollowing")
-                  : tInput("stopGenerating")
-            }
-            className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-50"
-          >
-            {isStopping ? (
-              <Spinner className="size-4" aria-hidden />
-            ) : (
-              <Square className="size-4" aria-hidden />
-            )}
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={tInput("send")}
-            disabled={
-              signedOut ||
-              voiceActive ||
-              !selectedAgentId ||
-              (!question.trim() && !files.length) ||
-              pendingFiles.length > 0 ||
-              attaching ||
-              listening ||
-              phase === "transcribing"
-            }
             onClick={() => {
-              const text = question.trim();
-              if ((text || files.length) && !attaching) void ask(text);
+              void chooseFiles();
             }}
-            className="bg-foreground text-background focus-visible:ring-ring shrink-0 rounded-lg p-2 outline-none focus-visible:ring-2 disabled:opacity-30"
+            disabled={!isAuthenticated || attaching}
+            aria-label={tInput("attachFile")}
+            title={tInput("attachFileHint")}
+            className={COMPOSER_BUTTON}
           >
-            <ArrowUp className="size-4" aria-hidden />
+            <Paperclip aria-hidden />
           </button>
-        )}
+          {!signedOut && active && <AgentPicker />}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <span ref={setCallSlot} className="contents" />
+            <button
+              type="button"
+              aria-label={listening ? t("stopDictation") : t("startDictation")}
+              title={listening ? t("stopDictation") : t("startDictation")}
+              aria-pressed={listening}
+              disabled={signedOut || voiceActive || phase === "transcribing" || isProcessing}
+              onClick={() => {
+                if (listening) {
+                  held.current = false;
+                  stopDictation();
+                } else if (dictation.engine === "server") {
+                  held.current = true;
+                  setNoDictation(false);
+                  void dictation.actions.start();
+                } else setNoDictation(true);
+              }}
+              className={COMPOSER_BUTTON}
+            >
+              <Mic className={cn(listening && "text-destructive")} aria-hidden />
+            </button>
+            {listening ? (
+              <Mic
+                className="text-destructive size-4 shrink-0 motion-safe:animate-pulse"
+                aria-label={t("listening")}
+              />
+            ) : null}
+            {isProcessing ? (
+              <button
+                type="button"
+                onClick={stopGeneration}
+                disabled={isStopping}
+                aria-label={
+                  isStopping
+                    ? tInput("stopping")
+                    : isFollowingOtherTurn
+                      ? tInput("stopFollowing")
+                      : tInput("stopGenerating")
+                }
+                className={PRIMARY_BUTTON}
+              >
+                {isStopping ? (
+                  <Spinner className="size-4" aria-hidden />
+                ) : (
+                  <span className="size-3 rounded-[3px] bg-current" aria-hidden />
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label={tInput("send")}
+                disabled={
+                  signedOut ||
+                  voiceActive ||
+                  !selectedAgentId ||
+                  (!question.trim() && !files.length) ||
+                  pendingFiles.length > 0 ||
+                  attaching ||
+                  listening ||
+                  phase === "transcribing"
+                }
+                onClick={() => {
+                  const text = question.trim();
+                  if ((text || files.length) && !attaching) void ask(text);
+                }}
+                className={PRIMARY_BUTTON}
+              >
+                <ArrowUp className="size-4.5 stroke-[2.5]" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
       {!signedOut &&
         (!selectedAgentId || dictation.state.reason === "mic_denied" || noDictation) && (
           <button
             type="button"
-            className="text-muted-foreground border-t px-4 py-2 text-left text-xs hover:underline"
+            className="text-muted-foreground px-5 pb-3 text-left text-xs hover:underline"
             onClick={() =>
               run("opening feature setup", () =>
                 openInConsole(
@@ -960,22 +990,22 @@ export function QuickAsk({
         />
       ) : null}
       {attaching || attachFailed ? (
-        <p role="status" className="border-border text-muted-foreground border-t px-4 py-2 text-xs">
+        <p role="status" className="text-muted-foreground px-5 pb-3 text-xs">
           {attaching ? t("context.attaching") : t("context.attachFailed")}
         </p>
       ) : null}
       {listening || phase === "transcribing" || noDictation ? (
-        <p role="status" className="border-border text-muted-foreground border-t px-4 py-2 text-xs">
+        <p role="status" className="text-muted-foreground px-5 pb-3 text-xs">
           {noDictation ? t("noDictation") : listening ? t("listening") : t("transcribing")}
         </p>
       ) : null}
       {accessRefused ? (
-        <p role="status" className="border-border text-muted-foreground border-t px-4 py-2 text-xs">
+        <p role="status" className="text-muted-foreground px-5 pb-3 text-xs">
           {t("computerAccessInConsole")}
         </p>
       ) : null}
       {signedOut ? (
-        <div className="border-border border-t px-4 py-3">
+        <div className="px-5 pb-4">
           <button
             type="button"
             onClick={() => run("could not bring the console forward", showConsole)}
@@ -986,11 +1016,10 @@ export function QuickAsk({
         </div>
       ) : null}
 
-      {!signedOut && (
-        <div className="text-muted-foreground flex shrink-0 items-center justify-between gap-3 px-4 pb-3 text-xs">
-          <span>{t("sendHint")}</span>
-          <span>{!isConnected ? t("offline") : t("mentionHint")}</span>
-        </div>
+      {!signedOut && (!isConnected || !started) && (
+        <p className="text-muted-foreground shrink-0 px-5 pb-3 text-xs">
+          {isConnected ? t("hint") : t("offline")}
+        </p>
       )}
       {active && (
         <>

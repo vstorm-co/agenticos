@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 
 import type { ChatPrompt } from "@/components/chat/chat-container";
+import { useArrival } from "@/hooks/use-arrival";
 import { useShell } from "@/hooks/use-shell";
 import { usePermissions } from "@/hooks/use-permissions";
 import { isDesktopShell } from "@/lib/desktop/shell";
@@ -31,8 +32,8 @@ import { AssistantBubble } from "./assistant-bubble";
 import { architectName, AssistantLauncher, WidgetRoot } from "./assistant-launcher";
 import { AssistantWindow } from "./assistant-window";
 
-/** How long a page is looked at before the bubble speaks. */
-const BUBBLE_DELAY_MS = 3000;
+/** How long a page is looked at before the bubble asks for its turn to speak. */
+const BUBBLE_DELAY_MS = 2200;
 
 /** How long the button waits, untouched, before it tucks itself into the edge. */
 export const DOCK_AFTER_MS = 45_000;
@@ -188,7 +189,7 @@ function ConversationWidget({
   // out - and a bubble pointing at a launcher that is not there is a message
   // floating over the composer with nothing to answer it from.
   const overComposer = pageOf(pathname).startsWith("/chat") || pageOf(pathname) === ROUTES.ROOM;
-  const speaking =
+  const wantsToSpeak =
     !phone &&
     !overComposer &&
     readyOn === pathname &&
@@ -198,6 +199,7 @@ function ConversationWidget({
     bubble !== null &&
     !preferences.off &&
     !preferences.silenced.includes(pageOf(pathname));
+  const speaking = useArrival("architect", wantsToSpeak ? "ready" : "none");
 
   const openWindow = () => {
     dock(false);
@@ -252,7 +254,7 @@ function ConversationWidget({
           {t("setup.bubble")}
         </button>
       )}
-      {speaking && assistant.status === "ready" && (
+      {speaking && bubble !== null && assistant.status === "ready" && (
         <AssistantBubble
           bubble={bubble}
           values={{ run: failedRun ?? "", form: signals.stuckIn ?? "" }}

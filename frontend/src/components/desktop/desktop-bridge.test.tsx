@@ -7,6 +7,7 @@ import type { Notification } from "@/lib/notifications-api";
 
 import { useComposerIntentStore } from "@/stores/composer-intent-store";
 
+import { useArrivalsStore } from "@/stores/arrivals-store";
 import { DesktopBridge } from "./desktop-bridge";
 import { MAC_MAIN } from "./fixtures";
 
@@ -25,6 +26,7 @@ const env = vi.hoisted(() => ({
   push: vi.fn(),
   notify: vi.fn(async (_notice: unknown) => {}),
   setBadge: vi.fn(async () => {}),
+  setBlobbyTurn: vi.fn(async (_ready: boolean) => {}),
   report: vi.fn(),
   list: vi.fn(),
   recordApp: vi.fn(async (_shell: unknown) => {}),
@@ -66,6 +68,7 @@ vi.mock("@/lib/desktop/commands", async (original) => ({
   ...(await original<typeof import("@/lib/desktop/commands")>()),
   notify: env.notify,
   setBadge: env.setBadge,
+  setBlobbyTurn: env.setBlobbyTurn,
 }));
 vi.mock("@/lib/desktop/shell", async (original) => ({
   ...(await original<typeof import("@/lib/desktop/shell")>()),
@@ -393,5 +396,27 @@ it("delivers a live question only for its account and a safe console path", asyn
   act(() => env.listeners.get("desktop:question")?.(question));
   await waitFor(() =>
     expect(env.report).toHaveBeenCalledWith("notifying a live question", expect.any(Error)),
+  );
+});
+
+it("keeps blobby back until the windows that open by themselves are through", async () => {
+  env.shell = MAC_MAIN;
+  env.setBlobbyTurn.mockClear();
+  useArrivalsStore.getState().ask("setup", "ready");
+  mount();
+  expect(env.setBlobbyTurn.mock.calls).toEqual([[false]]);
+  act(() => useArrivalsStore.getState().ask("setup", "none"));
+  await waitFor(() => expect(env.setBlobbyTurn).toHaveBeenLastCalledWith(true), { timeout: 3000 });
+});
+
+it("carries on when an older app does not know blobby's turn", async () => {
+  env.shell = MAC_MAIN;
+  env.setBlobbyTurn.mockRejectedValueOnce(new Error("unknown command"));
+  mount();
+  await waitFor(() =>
+    expect(env.report).toHaveBeenCalledWith(
+      "could not say when blobby may come out",
+      expect.any(Error),
+    ),
   );
 });

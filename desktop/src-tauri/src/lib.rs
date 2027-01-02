@@ -1426,6 +1426,7 @@ fn start_companions(app: &AppHandle, server: &Url, settings: &Settings) {
     if let Err(e) = blobby::sync(app, Some(server), &settings.blobby) {
         eprintln!("blobby: {e}");
     }
+    blobby::wait_for_turn(app);
     if app.get_webview_window(quick_ask::WINDOW).is_none() {
         if let Err(e) = quick_ask::prepare(app, server, settings.appearance) {
             eprintln!("quick ask: {e}");
@@ -1704,8 +1705,10 @@ pub fn reflect_pinned(app: &AppHandle, pinned: &[pinned::PinnedAgent]) -> Result
     tray.set_menu(Some(menu)).map_err(|e| e.to_string())
 }
 
-/// Blobby's settings changed: the checkmarks, then the window.
+/// Blobby's settings changed: the checkmarks, then the window - at once, since
+/// somebody asked for it.
 pub fn reflect_blobby(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    blobby::called_for(app);
     app.state::<ShellMenu>()
         .blobby
         .reflect(&settings.blobby)
@@ -1934,6 +1937,7 @@ pub fn run() {
             console::desktop_state,
             console::set_appearance,
             console::set_blobby,
+            console::set_blobby_turn,
             console::save_blobby_position,
             console::resize_blobby,
             console::blobby_menu,
@@ -2063,6 +2067,7 @@ pub fn run() {
                 _ => console_start(handle, settings.server_url.clone()),
             };
             app.manage(StartupNotice(Mutex::new(notice.or(unreadable))));
+            app.manage(blobby::Arrival::default());
             app.manage(PendingScreenshot(Mutex::new(None)));
             let reached = !matches!(start, WebviewUrl::App(_));
             if let (true, Some(server)) = (reached, settings.server_url.as_ref()) {

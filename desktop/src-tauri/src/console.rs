@@ -51,6 +51,7 @@ pub const GRANTS: &[(&str, &[&str])] = &[
             "allow-change-server",
             "allow-set-appearance",
             "allow-set-blobby",
+            "allow-set-blobby-turn",
             "allow-set-shortcut",
             "allow-set-window-preferences",
             "allow-notify",
@@ -370,6 +371,12 @@ pub fn resize_blobby(app: AppHandle, size: f64) -> Result<(), String> {
     let size = blobby::clamp_scale(size);
     let (settings, ()) = settings::update(&app, |settings| settings.blobby.size = size)?;
     crate::reflect_blobby(&app, &settings)
+}
+
+/// The console says whether the windows it opens by itself are through.
+#[tauri::command(async)]
+pub fn set_blobby_turn(app: AppHandle, ready: bool) -> Result<(), String> {
+    blobby::take_turn(&app, blobby::Turn::from_page(ready))
 }
 
 #[tauri::command]

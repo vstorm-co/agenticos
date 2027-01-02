@@ -37,7 +37,9 @@ vi.mock("./quick-ask-history", () => ({
 }));
 vi.mock("./quick-ask", () => ({
   QuickAsk: ({
-    toolbar,
+    tabs,
+    historyButton,
+    historyPanel,
     onNewConversation,
     onTabState,
     initialConversationId,
@@ -57,7 +59,9 @@ vi.mock("./quick-ask", () => ({
     }, [draft, initialConversationId, agent, onTabState]);
     return (
       <div>
-        {toolbar}
+        {tabs}
+        {historyButton}
+        {historyPanel}
         {historyControl}
         <textarea aria-label="Draft" value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button onClick={() => setFiles((n) => n + 1)}>Attach {files}</button>
@@ -66,6 +70,7 @@ vi.mock("./quick-ask", () => ({
       </div>
     );
   },
+  HEADER_BUTTON: "",
 }));
 beforeEach(() => {
   env.tenant = "org";

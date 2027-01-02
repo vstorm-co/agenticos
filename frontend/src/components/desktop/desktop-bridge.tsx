@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useArrivalsOver } from "@/hooks/use-arrival";
 import { useAssistantSignals } from "@/hooks/use-assistant-signals";
 import { useShellEvent } from "@/hooks/use-desktop";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
@@ -20,7 +21,7 @@ import { useApprovals } from "@/hooks/use-runs";
 import { useOpenShared } from "@/hooks/use-open-shared";
 import { useShell } from "@/hooks/use-shell";
 import { approvalSummary } from "@/lib/agent-step-captions";
-import { parseApprovalDecision, setBadge } from "@/lib/desktop/commands";
+import { parseApprovalDecision, setBadge, setBlobbyTurn } from "@/lib/desktop/commands";
 import {
   argumentsPreview,
   newApprovals,
@@ -211,6 +212,14 @@ function Bridge({ shell }: { shell: ShellInfo }) {
     openShared();
   }, [openShared]);
   useShellEvent(SHELL_EVENTS.dropped, openShared);
+
+  // Blobby is the last to arrive: after what the app needs and what is new.
+  const arrivalsOver = useArrivalsOver();
+  useEffect(() => {
+    setBlobbyTurn(arrivalsOver).catch((error: unknown) =>
+      reportShellFailure("could not say when blobby may come out", error),
+    );
+  }, [arrivalsOver]);
 
   useShellEvent(SHELL_EVENTS.approval, (payload) => {
     try {

@@ -332,6 +332,12 @@ Its window is transparent, which on macOS needs `macOSPrivateApi` in
 `tauri.conf.json` - and that rules out the Mac App Store, not a place a self-hosted
 console was going.
 
+Blobby is the last thing to arrive. After you sign in the app opens one window at a
+time: first the permissions it still needs, then what is new in this version, and
+only then blobby. A browser and the phone app keep the same order, with the
+Architect's hint and the offer to install the console after the release notes.
+Anything you open yourself, blobby included, opens at once.
+
 ## Quick ask and voice
 
 **Open AgenticOS** (`⌘⇧O` on macOS, `Ctrl+Shift+O` elsewhere) brings the console

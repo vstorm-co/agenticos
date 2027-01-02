@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Blobatar } from "@blobatar/react";
 
+import { AvatarFace } from "@/components/ui/avatar-face";
 import { AvatarColorPicker } from "@/components/ui/avatar-color-picker";
 import { Input } from "@/components/ui/input";
 import { useAgents } from "@/hooks/use-agents";
@@ -12,7 +12,6 @@ import { BLOBBY_CAST, faceOf, type Face } from "@/lib/desktop/blobby-cast";
 import type { BlobbyCharacter } from "@/lib/desktop/commands";
 import { cn } from "@/lib/utils";
 
-import "blobatar/motion.css";
 import { Label } from "@/components/ui/label";
 
 /**
@@ -26,7 +25,9 @@ const SEED_LIMIT = 64;
 
 export function Face({ face, size }: { face: Face; size: number }) {
   return (
-    <Blobatar name={face.seed} hue={face.hue} traits={face.traits} size={size} animate="always" />
+    <span className="block shrink-0" style={{ width: size, height: size }}>
+      <AvatarFace seed={face.seed} colorSlot={face.colorSlot} background={false} />
+    </span>
   );
 }
 

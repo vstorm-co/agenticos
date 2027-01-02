@@ -297,7 +297,6 @@ names no author is in the evidence column below.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
-| @blobatar/react | 2.7.0 | MIT | https://github.com/Alain00/blobatar | package.json license |
 | @eloqnt/config | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/configuration | package.json license |
 | @eloqnt/format-json | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/configuration | package.json license |
 | @eloqnt/format-po | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/formats/po | package.json license |

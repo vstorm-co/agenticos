@@ -3,30 +3,26 @@
  *
  * The cast is `blobby-cast.json`, which the desktop shell also compiles in for
  * its menu (`blobby.rs`): one list, so the menu and this page cannot offer
- * different creatures under one name. Each member is a `blobatar` with its shape
- * and hue pinned, so it is the same creature on every machine.
+ * different creatures under one name. Each member is the agents' own blob in a
+ * colour of its own, so blobby is one of the family the console draws.
  */
 
-import { AVATAR_TRAITS, portraitHue } from "@/lib/avatar-policy";
-import type { TraitOverrides } from "blobatar";
 import cast from "@/lib/desktop/blobby-cast.json";
 import type { BlobbyCharacter } from "@/lib/desktop/commands";
 
 export interface CastMember {
   id: string;
   name: string;
-  /** The `shape` trait, 0..1, which picks the silhouette (`blobatar`'s bands). */
-  shape: number;
-  hue: number;
+  /** Its colour, from the ten the avatar picker offers. */
+  color_slot: number;
 }
 
 export const BLOBBY_CAST: readonly CastMember[] = cast;
 
-/** What a `<Blobatar>` is drawn from for a character. */
+/** What an `AvatarFace` is drawn from for a character. */
 export interface Face {
   seed: string;
-  hue: number | undefined;
-  traits: TraitOverrides;
+  colorSlot: number | null;
 }
 
 export function faceOf(character: BlobbyCharacter): Face {
@@ -34,21 +30,13 @@ export function faceOf(character: BlobbyCharacter): Face {
     case "cast": {
       // A member a newer shell knows and this console does not draws the first.
       const member = BLOBBY_CAST.find((m) => m.id === character.id) ?? BLOBBY_CAST[0]!;
-      return { seed: member.id, hue: member.hue, traits: { shape: member.shape } };
+      return { seed: member.id, colorSlot: member.color_slot };
     }
     case "agent":
       // The handle, as `AgentAvatar` draws it: the same face the agent wears everywhere.
-      return {
-        seed: character.slug,
-        hue: portraitHue(character.slug, character.color_slot),
-        traits: AVATAR_TRAITS,
-      };
+      return { seed: character.slug, colorSlot: character.color_slot };
     case "custom":
-      return {
-        seed: character.seed,
-        hue: portraitHue(character.seed, character.color_slot),
-        traits: AVATAR_TRAITS,
-      };
+      return { seed: character.seed, colorSlot: character.color_slot };
   }
 }
 

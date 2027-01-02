@@ -73,6 +73,8 @@ export interface AvatarFaceProps {
    * face in a list, where a row of them moving would read as notifications.
    */
   alive?: boolean;
+  /** Where an `alive` face looks, in page coordinates, in place of the page's own pointer. */
+  lookAt?: { x: number; y: number } | null;
   className?: string;
 }
 
@@ -119,10 +121,11 @@ export function AvatarFace({
   mood,
   background = true,
   alive = false,
+  lookAt,
   className,
 }: AvatarFaceProps) {
   const look = blobLook(seed, colorSlot);
-  const gaze = useBlobGaze<SVGSVGElement>(alive);
+  const gaze = useBlobGaze<SVGSVGElement>(alive, lookAt);
   const reduced = useReducedMotion();
   // A hiccup or a yawn is played for whoever saw it happen. A face that is drawn
   // already failed - an old answer read back - takes the pose and holds still.
@@ -163,7 +166,7 @@ export function AvatarFace({
       ref={alive ? gaze : undefined}
       viewBox="0 0 100 100"
       aria-hidden="true"
-      onPointerDown={alive ? hop : undefined}
+      onPointerDown={alive && lookAt === undefined ? hop : undefined}
       className={cn(
         "mo-avatar h-full w-full",
         styles.face,
@@ -178,7 +181,7 @@ export function AvatarFace({
       <g className={cn("mo-root", styles.bob)}>
         <g transform={blobTransform(look, background)}>
           <path d={BLOB_BODY} style={{ fill: look.body }} />
-          <path d={BLOB_SHEEN} fill="#fff" fillOpacity={0.4} />
+          <path className="mo-sheen" d={BLOB_SHEEN} fill="#fff" fillOpacity={0.4} />
           {/* Thinking looks up and to the side, the pose of somebody working
               something out. The group stays for every mood, so the eyes glide
               from one to the next. */}

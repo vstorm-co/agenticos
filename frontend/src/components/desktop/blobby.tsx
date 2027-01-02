@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 const DRAG_THRESHOLD = 2;
 const DOUBLE_CLICK_MS = 350;
 /** The face at blobby's natural size; the window grows and shrinks with it. */
-const FACE_SIZE = 112;
+const FACE_SIZE = 148;
 
 interface Bubble {
   text: string;
@@ -204,13 +204,13 @@ export function Blobby({
       ref={resizeRef}
       className="blobby group flex h-full flex-col items-center justify-end pb-2 select-none"
     >
-      <div role="status" className="relative h-16 w-full">
+      <div role="status" className="relative z-10 h-16 w-full">
         {bubble ? (
           <button
             type="button"
             onClick={onBubble}
             className={cn(
-              "blobby-bubble absolute inset-x-2 bottom-0 mx-auto w-fit max-w-full rounded-xl px-3 py-1.5 text-center text-xs leading-snug",
+              "blobby-bubble absolute inset-x-2 bottom-0 mx-auto w-fit max-w-full px-3.5 py-2 text-center leading-snug",
               bubble.path ? "cursor-pointer" : "cursor-default",
             )}
           >
@@ -223,44 +223,47 @@ export function Blobby({
               motion.react("hop", HOP_MS);
               run("could not open a new chat", openChat);
             }}
-            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
           >
             <Plus className="size-3.5" aria-hidden />
             {t("newChat")}
           </button>
         ) : null}
       </div>
-      {/* A button, so the keyboard can greet it too: Enter waves, as a click does. */}
-      <button
-        type="button"
-        aria-label={t("label")}
-        data-state={motion.state}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          pressed.current = null;
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
+      <div className="blobby-stand relative">
+        {/* A button, so the keyboard can greet it too: Enter waves, as a click does. */}
+        <button
+          type="button"
+          aria-label={t("label")}
+          data-state={motion.state}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            pressed.current = null;
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              greet();
+            }
+          }}
+          onContextMenu={(event) => {
             event.preventDefault();
-            greet();
-          }
-        }}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          run("could not open blobby's menu", showBlobbyMenu);
-        }}
-        className="blobby-body cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] active:cursor-grabbing"
-        style={{ scale: motion.state === "stroll" && motion.facing < 0 ? "-1 1" : undefined }}
-      >
-        <BlobbyFace
-          face={faceOf(settings.character)}
-          expression={expression}
-          gaze={motion.gaze}
-          size={Math.round(FACE_SIZE * shownSize)}
-        />
-      </button>
+            run("could not open blobby's menu", showBlobbyMenu);
+          }}
+          className="blobby-body cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] active:cursor-grabbing"
+          style={{ scale: motion.state === "stroll" && motion.facing < 0 ? "-1 1" : undefined }}
+        >
+          <BlobbyFace
+            face={faceOf(settings.character)}
+            expression={expression}
+            gaze={motion.gaze}
+            size={Math.round(FACE_SIZE * shownSize)}
+          />
+        </button>
+        <span className="blobby-ground" aria-hidden />
+      </div>
     </div>
   );
 }

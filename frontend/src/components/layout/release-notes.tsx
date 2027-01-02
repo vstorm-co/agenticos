@@ -6,6 +6,7 @@ import { useConsolePresentation } from "@/components/settings/console-experience
 import { useAuthStore } from "@/stores/auth-store";
 import { useReleaseNotesStore } from "@/stores/release-notes-store";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { useArrival } from "@/hooks/use-arrival";
 import { useCurrentRelease } from "@/hooks/use-current-release";
 import { isNewerRelease, memberReleaseNotes } from "@/lib/releases";
 import { isAppAdmin } from "@/lib/utils";
@@ -51,8 +52,7 @@ function AccountReleaseNotes({ userId }: { userId: string }) {
   useEffect(() => {
     if (firstVisit) acknowledge(userId, version);
   }, [firstVisit, acknowledge, userId]);
-  const { data } = useCurrentRelease(unseen);
-  const [open, setOpen] = useState(false);
+  const { data, isLoading } = useCurrentRelease(unseen);
   const release = data?.release;
   // Upgrade steps and migration notes are for whoever runs the deployment; a
   // release that holds only those has nothing to tell anyone else.
@@ -63,28 +63,12 @@ function AccountReleaseNotes({ userId }: { userId: string }) {
   useEffect(() => {
     if (unseen && nothingForReader) acknowledge(userId, version);
   }, [unseen, nothingForReader, acknowledge, userId]);
-  useEffect(() => {
-    if (!unseen || !notes || open) return;
-    const tryOpen = () => {
-      if (!document.querySelector('[role="dialog"], [role="alertdialog"], .driver-popover'))
-        setOpen(true);
-    };
-    // Let onboarding/readiness take priority; show after its dialog is dismissed.
-    const observer = new MutationObserver(tryOpen);
-    const timer = setTimeout(() => {
-      tryOpen();
-      observer.observe(document.body, { childList: true, subtree: true });
-    }, 800);
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [unseen, notes, open]);
+  const open = useArrival(
+    "whatsNew",
+    !unseen || (!isLoading && !notes) ? "none" : isLoading ? "checking" : "ready",
+  );
   if (!release || !notes) return null;
-  const close = () => {
-    acknowledge(userId, version);
-    setOpen(false);
-  };
+  const close = () => acknowledge(userId, version);
   return (
     <Dialog
       open={open}

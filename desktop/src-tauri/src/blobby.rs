@@ -2,14 +2,14 @@
 //!
 //! It replaced the pixel pets. The window is the shell's - transparent, always on
 //! top, on every workspace - and what is drawn in it is a page of the console,
-//! `/desktop/blobby`, so it wears the same `blobatar` faces the agents do, can
+//! `/desktop/blobby`, so it wears the same blob the agents do, can
 //! wear one of your agents' faces, and reads what your agents are doing with the
 //! console's own session rather than with a credential of the shell's.
 //!
 //! Who it is, whether it is shown and where it was left are the shell's to keep:
 //! the menu picks from the cast, and the menu works while no page is loaded.
 
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tauri::menu::{CheckMenuItem, IsMenuItem, MenuItem, Submenu};
@@ -346,9 +346,100 @@ pub fn open(app: &AppHandle, server: &Url, blobby: &BlobbySettings) -> tauri::Re
     Ok(window)
 }
 
+/// How long a console that never says it is through keeps blobby back: an older
+/// server's, or its sign-in page.
+const UNTOLD_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Whether blobby may be on the screen yet. It is the last thing to arrive, after
+/// the permissions and the release notes the console opens by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Turn {
+    /// The console has not said anything.
+    #[default]
+    Untold,
+    /// The console is still showing something of its own.
+    Held,
+    /// Out, and it stays out: a reloaded console does not send it away again.
+    Out,
+}
+
+impl Turn {
+    pub fn from_page(ready: bool) -> Self {
+        if ready {
+            Self::Out
+        } else {
+            Self::Held
+        }
+    }
+
+    fn then(self, next: Self) -> Self {
+        if self == Self::Out {
+            self
+        } else {
+            next
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Arrival(Mutex<Turn>);
+
+impl Arrival {
+    fn turn(&self) -> Turn {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Record what was said. Answers whether blobby comes out because of it.
+    fn take(&self, next: Turn) -> bool {
+        let mut turn = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = *turn;
+        *turn = before.then(next);
+        before != Turn::Out && *turn == Turn::Out
+    }
+
+    /// Nobody said anything in time.
+    fn waited(&self) -> bool {
+        self.turn() == Turn::Untold && self.take(Turn::Out)
+    }
+}
+
+/// Somebody asked for blobby, so it does not wait for its turn.
+pub fn called_for(app: &AppHandle) {
+    app.state::<Arrival>().take(Turn::Out);
+}
+
+/// Let blobby out, or hear that it is not its turn yet.
+pub fn take_turn(app: &AppHandle, turn: Turn) -> Result<(), String> {
+    if app.state::<Arrival>().take(turn) {
+        come_out(app)?;
+    }
+    Ok(())
+}
+
+fn come_out(app: &AppHandle) -> Result<(), String> {
+    let settings = crate::settings::current(app);
+    sync(app, settings.server_url.as_ref(), &settings.blobby)
+}
+
+/// Let blobby out after a while if the console never says whether it may.
+pub fn wait_for_turn(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(UNTOLD_WAIT);
+        if app.state::<Arrival>().waited() {
+            if let Err(error) = come_out(&app) {
+                eprintln!("blobby: {error}");
+            }
+        }
+    });
+}
+
 /// Bring blobby's window in line with the settings: open, closed, or told who it is now.
 pub fn sync(app: &AppHandle, server: Option<&Url>, blobby: &BlobbySettings) -> Result<(), String> {
     if blobby.enabled {
+        if app.state::<Arrival>().turn() != Turn::Out {
+            return Ok(());
+        }
         if let Some(console) = app.get_webview_window(crate::WINDOW) {
             if crate::page_surface(&console.url().map_err(|e| e.to_string())?) == appearance::Surface::Setup {
                 if let Some(window) = app.get_webview_window(WINDOW) {
@@ -406,7 +497,26 @@ pub fn say(app: &AppHandle, line: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cast, cast_from_menu_id, validate, BlobbySettings, Character, Chatter, CAST_MENU_PREFIX};
+    use super::{
+        cast, cast_from_menu_id, validate, Arrival, BlobbySettings, Character, Chatter, Turn, CAST_MENU_PREFIX,
+    };
+
+    #[test]
+    fn blobby_waits_for_the_console_and_then_stays_out() {
+        let arrival = Arrival::default();
+        assert!(!arrival.take(Turn::from_page(false)));
+        assert!(!arrival.waited(), "a console showing something keeps it back");
+        assert!(arrival.take(Turn::from_page(true)));
+        assert!(!arrival.take(Turn::from_page(false)));
+        assert_eq!(arrival.turn(), Turn::Out, "a reload does not send it away");
+    }
+
+    #[test]
+    fn a_console_that_says_nothing_does_not_keep_blobby_for_ever() {
+        let arrival = Arrival::default();
+        assert!(arrival.waited());
+        assert_eq!(arrival.turn(), Turn::Out);
+    }
 
     #[test]
     fn the_cast_file_parses_and_names_six_distinct_creatures() {

@@ -13,6 +13,7 @@ import {
   DialogFooter,
 } from "@/components/ui";
 import { useDesktopSetup } from "@/hooks/use-desktop-setup";
+import { useArrival } from "@/hooks/use-arrival";
 import { useShellEvent } from "@/hooks/use-desktop";
 import { useDesktopPreferencesStore } from "@/stores/desktop-preferences-store";
 import { ReadinessPanel } from "./readiness-panel";
@@ -55,7 +56,19 @@ export function DesktopSetupGate() {
     !!setup.scope &&
     setup.revision !== undefined &&
     reviewed !== setup.revision;
-  const open = requestedOpen || (reviewDue && needsSetup && !acceptingInvitation);
+  // Answered for this connection already, so nothing waits for the checks.
+  const answered = setup.revision !== undefined && reviewed === setup.revision;
+  const turn = useArrival(
+    "setup",
+    acceptingInvitation || answered
+      ? "none"
+      : !settled
+        ? "checking"
+        : reviewDue && needsSetup
+          ? "ready"
+          : "none",
+  );
+  const open = requestedOpen || turn;
   useEffect(() => {
     if (reviewDue && !needsSetup && setup.scope && setup.revision !== undefined)
       mark(setup.scope, setup.revision);

@@ -75,6 +75,7 @@ const env = vi.hoisted(() => ({
   })),
   resize: null as null | ((entries: { contentRect: { height: number } }[]) => void),
 }));
+vi.mock("./quick-ask-greeting", () => ({ QuickAskGreeting: () => <p>Greeting</p> }));
 vi.mock("./quick-ask-voice", () => ({ QuickAskVoice: () => null }));
 vi.mock("sonner", () => ({ toast: { error: env.toastError } }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => "org" }));

@@ -1,5 +1,5 @@
 ---
-source_sha: "17c50e15a517"
+source_sha: "7bd398041cd6"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -338,6 +338,12 @@ postać, jak bardzo jest gadatliwy i czy w ogóle pokazuje aktywność.
 Jego okno jest przezroczyste, co na macOS wymaga `macOSPrivateApi` w
 `tauri.conf.json` - a to wyklucza Mac App Store, dokąd samodzielnie hostowana
 konsola i tak się nie wybierała.
+
+Blobby pojawia się na samym końcu. Po zalogowaniu aplikacja otwiera jedno okno
+naraz: najpierw uprawnienia, których jeszcze potrzebuje, potem nowości w tej wersji,
+a dopiero na końcu blobby. Przeglądarka i aplikacja na telefon trzymają tę samą
+kolejność, a podpowiedź Architecta i propozycja zainstalowania konsoli przychodzą po
+nowościach. To, co otwierasz samodzielnie, także blobby, otwiera się od razu.
 
 ## Szybkie pytanie i głos { #quick-ask-and-voice }
 

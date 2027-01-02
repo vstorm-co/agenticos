@@ -1,28 +1,27 @@
-import { AVATAR_TRAITS, portraitHue } from "@/lib/avatar-policy";
 import { describe, expect, it } from "vitest";
 
-import { avatarHue } from "@/lib/avatar-color";
+import { AVATAR_COLOR_COUNT } from "@/lib/avatar-color";
 
 import { BLOBBY_CAST, faceOf, LINES_PER_VOICE, pickLine, voiceOf } from "./blobby-cast";
 
 describe("the cast", () => {
-  it("is six distinct creatures, each a shape and a hue", () => {
+  it("is six distinct creatures, each in a colour of its own", () => {
     expect(new Set(BLOBBY_CAST.map((m) => m.id)).size).toBe(BLOBBY_CAST.length);
     expect(BLOBBY_CAST.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(BLOBBY_CAST.map((m) => m.color_slot)).size).toBe(BLOBBY_CAST.length);
     for (const member of BLOBBY_CAST) {
-      expect(member.shape).toBeGreaterThanOrEqual(0);
-      expect(member.shape).toBeLessThan(1);
+      expect(member.color_slot).toBeGreaterThanOrEqual(1);
+      expect(member.color_slot).toBeLessThanOrEqual(AVATAR_COLOR_COUNT);
     }
   });
 });
 
 describe("faceOf", () => {
-  it("pins a cast member's shape and hue", () => {
+  it("gives a cast member its colour", () => {
     const [first, second] = BLOBBY_CAST;
     expect(faceOf({ kind: "cast", id: second!.id })).toEqual({
       seed: second!.id,
-      hue: second!.hue,
-      traits: { shape: second!.shape },
+      colorSlot: second!.color_slot,
     });
     expect(faceOf({ kind: "cast", id: "from-a-newer-shell" }).seed).toBe(first!.id);
   });
@@ -30,14 +29,13 @@ describe("faceOf", () => {
   it("draws an agent from its handle in its colour, as AgentAvatar does", () => {
     expect(
       faceOf({ kind: "agent", agent_id: "a1", slug: "support", name: "Support", color_slot: 3 }),
-    ).toEqual({ seed: "support", hue: avatarHue(3), traits: AVATAR_TRAITS });
+    ).toEqual({ seed: "support", colorSlot: 3 });
   });
 
   it("draws a face of your own from its name", () => {
     expect(faceOf({ kind: "custom", seed: "kacper", color_slot: null })).toEqual({
       seed: "kacper",
-      hue: portraitHue("kacper"),
-      traits: AVATAR_TRAITS,
+      colorSlot: null,
     });
   });
 });

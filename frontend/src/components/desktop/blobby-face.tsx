@@ -1,40 +1,39 @@
 "use client";
 
-import { Blobatar } from "@blobatar/react";
-import { useGaze } from "@blobatar/react/gaze";
-import { happy, love, sleepy, surprised, thinking } from "blobatar/expression";
-
-import "blobatar/motion.css";
-import "blobatar/gaze.css";
-
+import { AvatarFace, type AvatarMood } from "@/components/ui/avatar-face";
 import type { Expression } from "@/lib/desktop/blobby-engine";
 import type { Face } from "@/lib/desktop/blobby-cast";
 
-const EXPRESSIONS = { happy, love, sleepy, surprised, thinking } as const;
+/** The agents' own poses, for what blobby feels. An approval waits on the person, so it does too. */
+const MOODS: Record<Expression, AvatarMood | undefined> = {
+  idle: undefined,
+  happy: "done",
+  love: "done",
+  sleepy: "asleep",
+  thinking: "thinking",
+  surprised: "waiting",
+};
 
 interface BlobbyFaceProps {
   face: Face;
   expression: Expression;
-  /** Where to look, in this page's coordinates; `null` hands the eyes back to their own idle glance. */
+  /** Where to look, in this page's coordinates; `null` rests the eyes. */
   gaze: { x: number; y: number } | null;
   size: number;
 }
 
-/**
- * Blobby's face: a `blobatar`, alive, wearing whatever expression the moment
- * calls for, with its eyes on the cursor when it is standing about.
- */
+/** Blobby's face: the blob the agents wear in the console, alive, with its eyes on the cursor. */
 export function BlobbyFace({ face, expression, gaze, size }: BlobbyFaceProps) {
-  const { ref } = useGaze({ travel: 3, lookAt: gaze });
   return (
-    <Blobatar
-      ref={ref}
-      name={face.seed}
-      hue={face.hue}
-      traits={face.traits}
-      size={size}
-      animate="always"
-      expression={expression === "idle" ? undefined : EXPRESSIONS[expression]}
-    />
+    <span className="block" style={{ width: size, height: size }}>
+      <AvatarFace
+        seed={face.seed}
+        colorSlot={face.colorSlot}
+        background={false}
+        alive
+        mood={MOODS[expression]}
+        lookAt={gaze}
+      />
+    </span>
   );
 }

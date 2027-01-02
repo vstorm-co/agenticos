@@ -12,6 +12,7 @@ import { Perm } from "@/types/permissions";
 
 import { BUBBLE_VISIBLE_MS } from "./assistant-bubble";
 import { AssistantFace, WidgetRoot } from "./assistant-launcher";
+import { ARRIVAL_PAUSE_MS } from "@/stores/arrivals-store";
 import { AssistantWidget, DOCK_AFTER_MS } from "./assistant-widget";
 
 const state = vi.hoisted(() => ({
@@ -132,6 +133,10 @@ function assistant(overrides: Partial<AssistantState> = {}): AssistantState {
 function lookAtThePage() {
   act(() => {
     vi.advanceTimersByTime(3000);
+  });
+  // Its turn among the windows that open by themselves.
+  act(() => {
+    vi.advanceTimersByTime(ARRIVAL_PAUSE_MS);
   });
 }
 

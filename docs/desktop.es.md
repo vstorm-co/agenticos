@@ -1,5 +1,5 @@
 ---
-source_sha: "17c50e15a517"
+source_sha: "7bd398041cd6"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -354,6 +354,12 @@ pestaña en Ajustes elige el personaje, cuánto habla y si muestra actividad.
 Su ventana es transparente, lo que en macOS necesita `macOSPrivateApi` en
 `tauri.conf.json` - y eso descarta la Mac App Store, adonde una consola
 autoalojada no iba a ir de todos modos.
+
+Blobby es lo último en aparecer. Después de iniciar sesión, la app abre una ventana
+cada vez: primero los permisos que aún necesita, luego las novedades de esta versión
+y solo entonces blobby. El navegador y la app del teléfono siguen el mismo orden, con
+la sugerencia del Architect y la oferta de instalar la consola después de las
+novedades. Lo que abres tú, blobby incluido, se abre al momento.
 
 ## Pregunta rápida y voz { #quick-ask-and-voice }
 

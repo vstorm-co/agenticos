@@ -289,6 +289,15 @@ export async function changeServer(): Promise<void> {
   await invokeShell("change_server");
 }
 
+/**
+ * Whether the windows the console opens by itself are through, so blobby may come out.
+ * The shell keeps it back while it hears `false`, and lets it out on its own when a
+ * page never says.
+ */
+export async function setBlobbyTurn(ready: boolean): Promise<void> {
+  await invokeShell("set_blobby_turn", { ready });
+}
+
 export async function saveBlobbyPosition(x: number, y: number): Promise<void> {
   await invokeShell("save_blobby_position", { x, y });
 }

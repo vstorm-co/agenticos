@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
+import { useArrival } from "@/hooks/use-arrival";
 import { useShell } from "@/hooks/use-shell";
 
 const DISMISSED = "install-prompt-dismissed";
@@ -85,7 +86,9 @@ export function InstallPrompt() {
     };
   }, [shell]);
 
-  if (!productNotices || !onOverview || hidden || (event === null && !ios)) return null;
+  const offers = productNotices && onOverview && !hidden && (event !== null || ios);
+  const open = useArrival("install", offers ? "ready" : "none");
+  if (!open) return null;
 
   const close = () => {
     remember();
