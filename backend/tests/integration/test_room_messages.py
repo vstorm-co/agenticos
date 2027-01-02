@@ -492,6 +492,57 @@ async def test_live_replies_respect_each_reader_even_when_the_root_is_on_an_olde
     assert socket.send_json.await_args.args[0]["data"]["room_removed"]
 
 
+async def test_live_replay_never_returns_a_passage_a_moderator_permanently_deleted(
+    db: AsyncSession,
+) -> None:
+    """A permanent delete removes the row. The saved live trace still names that
+    id, so a member who joins the running reply must not receive the passage."""
+    org = await _org(db, "ada", "grace")
+    owner, member = org.ctx("ada"), org.ctx("grace")
+    service = RoomService(db)
+    room = await service.create(owner, RoomCreate(name="Drafts", member_ids=[member.subject_id]))
+    quoted, _ = await service.post_message(
+        owner, room.id, RoomMessagePost(content="Ship the confidential Friday plan")
+    )
+    reply, _ = await service.post_message(
+        member,
+        room.id,
+        RoomMessagePost(
+            content="Change Friday",
+            reply_to_message_id=quoted.id,
+            quoted_excerpt="confidential Friday plan",
+        ),
+    )
+    prompt = {
+        "conversation_id": str(room.id),
+        "message_id": str(reply.id),
+        "in_room": True,
+        "content": reply.content,
+        "reply_to": {
+            "message_id": str(quoted.id),
+            "role": "user",
+            "excerpt": "confidential Friday plan",
+            "passage": True,
+        },
+    }
+
+    @asynccontextmanager
+    async def current_db() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    quoted_row = await db.get(Message, quoted.id)
+    assert quoted_row is not None
+    await conversation_repo.remove_message_from_history(db, quoted_row)
+
+    socket = MagicMock(send_json=AsyncMock())
+    session = AgentSession(socket, org.people["grace"], org.organization)
+    with patch("app.services.agent_session.get_db_context", current_db):
+        await session._send_chat_frame("turn_prompt", prompt)
+    shown = socket.send_json.await_args.args[0]["data"]
+    assert shown["reply_to"]["excerpt"] == ""
+    assert "confidential Friday plan" not in str(shown)
+
+
 async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member(
     db: AsyncSession,
 ) -> None:
