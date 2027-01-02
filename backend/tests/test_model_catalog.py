@@ -1023,6 +1023,7 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
         "voight",
         "xindu",
         "aiapi_network",
+        "quicksilverpro",
     ],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
@@ -1036,6 +1037,7 @@ async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) ->
             "id": model,
             "type": "text",
             "supported_endpoints": ["/v1/chat/completions"],
+            "supported_apis": ["chat.completions"],
             "uniblock": {"endpoint_families": ["chat_completions"]},
         }
         return httpx.Response(200, json={"data": [row]})
@@ -1505,6 +1507,52 @@ async def test_aiapi_network_lists_only_text_models_for_the_selected_key(
         )
     ]
     endpoint = (base_url or "https://api.aiapi.network/v1").rstrip("/")
+    (request,) = received
+    assert str(request.url) == f"{endpoint}/models"
+    assert request.headers["Authorization"] == "Bearer test-key"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("base_url", [None, "https://quicksilverpro.example/v1/"])
+async def test_quicksilverpro_lists_only_chat_models_for_the_selected_key(
+    base_url: str | None,
+) -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek-v4.1-flash-1214",
+                        "supported_apis": ["chat.completions", "responses"],
+                        "context_length": 1048576,
+                    },
+                    {"id": "jev-1.13", "supported_apis": ["systemone"], "context_length": 32000},
+                    {"id": "flux.2-pro", "supported_apis": ["images.generations"]},
+                    {"id": "whisper-large-v3-turbo", "supported_apis": ["audio.transcriptions"]},
+                    {"id": "unknown", "context_length": 1048576},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("quicksilverpro", base_url=base_url) == ([], "unlisted")
+            models, source = await models_for(
+                "quicksilverpro", api_key="test-key", base_url=base_url
+            )
+    assert source == "live"
+    assert models == [
+        model_catalog.CatalogModel(
+            id="deepseek-v4.1-flash-1214",
+            name="deepseek-v4.1-flash-1214",
+            context_length=1048576,
+        )
+    ]
+    endpoint = (base_url or "https://api.quicksilverpro.io/v1").rstrip("/")
     (request,) = received
     assert str(request.url) == f"{endpoint}/models"
     assert request.headers["Authorization"] == "Bearer test-key"

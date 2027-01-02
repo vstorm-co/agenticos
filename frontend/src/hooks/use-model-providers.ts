@@ -399,6 +399,7 @@ export const KEYED_LISTINGS = [
   "voight",
   "xindu",
   "aiapi_network",
+  "quicksilverpro",
   ...KEYED_PLAN_ENDPOINTS,
 ];
 

@@ -114,6 +114,10 @@ Two things are versioned separately from this file and worth knowing about:
   say how many runs that was and what they cost. The name of the exported file
   says that platform work is missing. A run that waits for a person is still
   listed. (#4386)
+- Use [QuickSilver Pro](docs/models.md#hosted) as an OpenAI-compatible provider
+  with a vault key and the default endpoint or your own URL. The model picker
+  lists the chat models available to that key. Set token prices on the profile
+  to use a spending limit.
 
 ### Changed
 

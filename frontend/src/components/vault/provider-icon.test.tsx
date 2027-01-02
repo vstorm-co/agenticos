@@ -128,6 +128,7 @@ describe("ProviderIcon", () => {
     "trustedrouter",
     "xindu",
     "aiapi_network",
+    "quicksilverpro",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {
