@@ -2623,6 +2623,7 @@
     "sendNowHint": "立即发送到正在运行的任务，而不是等回答结束后",
     "sendNowNotWithFiles": "带文件的消息需等回答结束后发送",
     "sendNowNotWithMentions": "带有指向内容的消息需等回答结束后发送",
+    "sendNowNotWithQuote": "引用片段的消息需等回答结束后发送",
     "queuedCount": "{count, plural, =1 {1 条消息排队中} other {# 条消息排队中}}",
     "sentIntoTask": "已发送到任务中",
     "moveUp": "上移",

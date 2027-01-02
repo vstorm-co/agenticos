@@ -2821,6 +2821,7 @@
     "sendNowHint": "Invialo subito all'attività in corso, senza aspettare la risposta",
     "sendNowNotWithFiles": "Un messaggio con allegati attende la risposta",
     "sendNowNotWithMentions": "Un messaggio che fa riferimento a qualcosa attende la risposta",
+    "sendNowNotWithQuote": "Un messaggio che cita un passaggio attende la risposta",
     "queuedCount": "{count, plural, =1 {1 messaggio in coda} other {# messaggi in coda}}",
     "sentIntoTask": "inviato all'attività in corso",
     "moveUp": "Sposta su",

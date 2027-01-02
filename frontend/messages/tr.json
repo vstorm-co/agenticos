@@ -13237,6 +13237,7 @@
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
     "sendNowNotWithMentions": "Bir öğeye işaret eden mesaj için yanıt beklenir",
+    "sendNowNotWithQuote": "Bir pasajı alıntılayan ileti yanıtı bekler",
     "queuedCount": "{count, plural, =1 {1 mesaj sıraya alındı} other {# mesaj sıraya alındı}}",
     "sentIntoTask": "göreve gönderildi",
     "moveUp": "Yukarı taşı",
