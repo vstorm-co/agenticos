@@ -2046,6 +2046,17 @@
     "icon": ""
   },
   {
+    "key": "claude-mem",
+    "name": "Claude-Mem",
+    "description": "Search and save persistent cross-session memory for coding agents across sessions and tools. Connects to the hosted Cloud Sync server at cmem.ai (free local open-source server also available).",
+    "category": "knowledge",
+    "auth": "oauth",
+    "url": "https://cmem.ai/api/mcp",
+    "docs_url": "https://cmem.ai/docs/claude",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
     "key": "custom",
     "name": "Custom server",
     "description": "Any MCP server reachable by URL. Its tools are introspected on connect.",
