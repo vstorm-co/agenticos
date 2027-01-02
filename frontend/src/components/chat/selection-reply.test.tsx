@@ -184,4 +184,54 @@ describe("SelectionReply", () => {
     select("step two about dates");
     expect(screen.queryByRole("button", { name: "Reply to selected text" })).toBeNull();
   });
+
+  it("offers nothing for a selection scrolled out of the visible pane", () => {
+    render(<Host onReply={vi.fn()} />);
+    select("step two about dates");
+    Range.prototype.getBoundingClientRect = () => box({ top: -80, bottom: -20, right: 80 });
+    fireEvent(document, new Event("selectionchange"));
+    expect(screen.queryByRole("button", { name: "Reply to selected text" })).toBeNull();
+  });
+
+  it("waits for a message that is not on the page yet", () => {
+    function Detached() {
+      const host = useRef<HTMLDivElement>(null);
+      return <SelectionReply host={host} enabled onReply={vi.fn()} />;
+    }
+    const { container } = render(<Detached />);
+    fireEvent(document, new Event("selectionchange"));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("leaves the arrow keys alone where the browser has no selection", () => {
+    render(<Host onReply={vi.fn()} />);
+    const none = vi.spyOn(window, "getSelection").mockReturnValue(null);
+    try {
+      const body = screen.getByText(/step two about dates/).parentElement!;
+      // `fireEvent` answers false only when the handler took the key for itself.
+      expect(fireEvent.keyDown(body, { key: "ArrowRight" })).toBe(true);
+    } finally {
+      none.mockRestore();
+    }
+  });
+
+  it("keeps the selection inside its message when a key would carry it out", () => {
+    render(<Host onReply={vi.fn()} />);
+    select("step two");
+    const node = screen.getByText(/step two about dates/).firstChild!;
+    const body = node.parentElement!.parentElement!;
+    const other = screen.getByText("Working on the plan").firstChild!;
+    const selected = window.getSelection()!;
+    Object.defineProperty(selected, "modify", {
+      value: () => selected.extend(other, 0),
+      configurable: true,
+    });
+    try {
+      fireEvent.keyDown(body, { key: "ArrowUp", shiftKey: true });
+      expect(body.contains(selected.focusNode)).toBe(true);
+      expect(selected.toString()).toBe("step two");
+    } finally {
+      Reflect.deleteProperty(selected, "modify");
+    }
+  });
 });

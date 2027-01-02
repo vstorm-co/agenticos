@@ -127,6 +127,7 @@ describe("ReplyQuote", () => {
     root.textContent = "Plan: step two about dates";
     document.body.append(root);
     expect(selectedPassage(null)).toBeNull();
+    expect(selectedPassageMessageId(null)).toBeNull();
     expect(selectedPassage(root)).toBeNull();
 
     const range = document.createRange();
@@ -145,6 +146,7 @@ describe("ReplyQuote", () => {
     window.getSelection()?.removeAllRanges();
     window.getSelection()?.addRange(other);
     expect(selectedPassage(root)).toBeNull();
+    expect(selectedPassageMessageId(root)).toBeNull();
 
     root.textContent = "   ";
     const blank = document.createRange();
